@@ -5,7 +5,7 @@
 <h1 align="center">ecoGram</h1>
 
 <p align="center">
-  Telegram for iOS based on <a href="https://github.com/Swiftgram/Telegram-iOS">Swiftgram</a>, with <a href="https://github.com/AyuGram">AyuGram</a> features
+  Telegram for iOS built on <a href="https://github.com/TelegramMessenger/Telegram-iOS">Telegram's own releases</a>, with <a href="https://github.com/AyuGram">AyuGram</a> features
 </p>
 
 <p align="center">
@@ -14,65 +14,86 @@
 
 ---
 
+> This branch moves ecoGram from Swiftgram to Telegram's release tags. Features from Swiftgram are rebuilt as ecoGram's own and sorted into ecoGram's settings.
+
 ## Features
 
-<img src="Branding/Readme/swiftgram.png" width="16" height="16"> Swiftgram &nbsp; <img src="Branding/Readme/ayugram.svg" width="16" height="16"> AyuGram &nbsp; <img src="Branding/Readme/ecogram.svg" width="16" height="16"> ecoGram
+<img src="Branding/Readme/ayugram.svg" width="16" height="16"> AyuGram &nbsp; <img src="Branding/Readme/ecogram.svg" width="16" height="16"> ecoGram
 
-### <img src="Branding/Readme/swiftgram.png" width="20" height="20"> Swiftgram
-
-- The base: every Swiftgram feature and setting is kept
-
-### <img src="Branding/Readme/ayugram.svg" width="20" height="20"> Ghost essentials
-
-- Don't send read receipts, online status, typing or story views, each on its own
-- Per-chat exceptions for every option
-- Keep chats unread on this device too
-- Read on interact: replying or reacting marks the chat as read
+Every setting lives in one ecoGram screen, grouped by category, each showing how many of its options are on.
 
 ### <img src="Branding/Readme/ayugram.svg" width="20" height="20"> Spy essentials
 
+AyuGram
+
+- Ghost mode: don't send read receipts, online status, typing or story views, each on its own, with per-chat exceptions
+- Keep chats unread on this device too, read on interact
 - Deleted messages stay in the chat, marked as deleted
 - Edit history of edited messages, for channels optional
 - One-time and self-destructing photos and videos are kept and can be reopened
-- <img src="Branding/Readme/ecogram.svg" width="14" height="14"> In ghost mode, opening them neither tells the sender nor starts the timer
-- <img src="Branding/Readme/ecogram.svg" width="14" height="14"> Protected chats: screenshots, copying text and saving media where content is restricted
-- <img src="Branding/Readme/ecogram.svg" width="14" height="14"> Forward from protected chats as a Shot image
 
-### <img src="Branding/Readme/ecogram.svg" width="20" height="20"> Chat
+ecoGram
 
-- Selection bar: choose and reorder its buttons
-- Message menu: choose and reorder its actions
-- <img src="Branding/Readme/ayugram.svg" width="14" height="14"> Shot: share messages as an image, from the selection bar or the message menu
-- <img src="Branding/Readme/ecogram.svg" width="14" height="14"> Shot options: theme, message tails, reactions, edited marks, your messages on either side, hidden names and photos, hidden badges, Shot from Here, up to 100 messages
-
-### <img src="Branding/Readme/ecogram.svg" width="20" height="20"> Notifications
-
-- Local notifications while ecoGram stays in the background
-- Cleared once the chat is read on another device
-
-### <img src="Branding/Readme/ecogram.svg" width="20" height="20"> Storage
-
-- ecoGram Usage in Data and Storage: what deleted messages, their media, disappearing media and edit history take up, cleared like Telegram's cache
-- Chats list like Telegram's: what each chat saved, opened per chat or selected and cleared together
-- Delete saved data older than a chosen period, from one day to a year
-- Clear everything ecoGram saved on each cold launch
+- In ghost mode, opening them neither tells the sender nor starts the timer
+- Protected chats: screenshots, copying text and saving media where content is restricted
+- Forward from protected chats as a Shot image
 
 ### <img src="Branding/Readme/ecogram.svg" width="20" height="20"> Appearance
 
-- Dynamic Island profile animation on any iPhone
-- Hide profile suggestions in Settings
+- Profile: Dynamic Island animation on any iPhone, hidden profile suggestions, profile ID, data center, registration and creation dates, phone hidden in Settings, account color saturation with a live preview
+- Tabs: hide the tab bar, Contacts and Calls tabs, tab names, search button, wide tab bar
+- Chat folders: folders at the bottom, hide or rename "All Chats", compact names, open the last folder
+- Chat list: compact list, one-line previews, swipe actions
+- Stories: hide stories, no swipe to record, ask before viewing, stealth mode, Repost to Story in sharing
+- Badges: ecoGram badges for the developer, the official channel and the first 30 users, AyuGram badges, whose to show and in what order
+- Experiments: Telegram's Profile v2 and its Dynamic Island effect next to ecoGram's
 
-### <img src="Branding/Readme/ecogram.svg" width="20" height="20"> Badges
+### <img src="Branding/Readme/ecogram.svg" width="20" height="20"> Chat
 
-- ecoGram badges: developer, official channel and the first 30 users
-- <img src="Branding/Readme/ayugram.svg" width="14" height="14"> AyuGram badges
-- Choose whose badges to show and their order next to Telegram's
+- Selection bar and message menu: choose and reorder their buttons, Save to Cloud, Hide Sender Names, Select from Author, Restrict, JSON
+- Shot: share messages as an image with its own theme, tails, reactions, edited marks, sides, hidden names, photos and badges, up to 100 messages
+- Messages: seconds in timestamps, double-tap to edit, wide channel posts, compact reactions, deletion effect, "Send as" button, voice button, send with Return, channel bottom panel, pull to the next channel or topic
+
+### <img src="Branding/Readme/ecogram.svg" width="20" height="20"> Media
+
+- Photos: quality of sent photos and stories, HD photos by default
+- Stickers and emoji: sticker size, sticker time, emoji tab first, standard emoji first
+- Round videos: start with the rear camera
+- Viewer: photos, videos and GIFs in one gallery, video controls at the bottom, swipe for Picture in Picture
+- Camera in the gallery and its live preview, each on its own
+
+### <img src="Branding/Readme/ecogram.svg" width="20" height="20"> Translation
+
+- Service: Telegram, Google or the system translator
+- Quick translate button on messages
+- Translate whole chats without Premium
+
+### <img src="Branding/Readme/ecogram.svg" width="20" height="20"> Voice and calls
+
+- Voice-to-text by Telegram or on the device, without Premium
+- Always record with the device microphone
+- Calls over TCP
+
+### <img src="Branding/Readme/ecogram.svg" width="20" height="20"> Confirmations
+
+- Ask before audio and video calls
+
+### <img src="Branding/Readme/ecogram.svg" width="20" height="20"> Notifications
+
+- Local notifications while ecoGram stays in the background, cleared once the chat is read elsewhere
+- Hide the account name in notifications
+
+### <img src="Branding/Readme/ecogram.svg" width="20" height="20"> Data and Storage
+
+- ecoGram Usage: what deleted messages, their media, disappearing media and edit history take up, per chat, cleared like Telegram's cache
+- Delete saved data older than a chosen period, or on every launch
+- Upload and download boost
 
 ## Privacy
 
 No analytics. Message history stays on the device.
 
-The only ecoGram server is `api.ecogram.cc`. It serves the public badge list, and the app sends it your Telegram ID to hand out the early user badge until the server answers. AyuGram badges come from the AyuGram server, or exteraGram's as a fallback. Turning a badge source off stops its requests.
+The only ecoGram server is `api.ecogram.cc`. It serves the public badge list, and the app sends it your Telegram ID to hand out the early user badge until the server answers. AyuGram badges come from the AyuGram server, or exteraGram's as a fallback. Turning a badge source off stops its requests. The Google translator is used only when it is chosen as the translation service.
 
 ## Install
 
@@ -80,9 +101,9 @@ Download the IPA from [releases](../../releases) and sign it with SideStore, Alt
 
 ## Build
 
-GitHub Actions: run the `Build` workflow with the `TELEGRAM_API_ID` and `TELEGRAM_API_HASH` secrets set. Swiftgram updates are pinned daily by the `Upstream` workflow.
+GitHub Actions: run the `Build` workflow with the `TELEGRAM_API_ID` and `TELEGRAM_API_HASH` secrets set. `upstream.json` pins the newest `release-*` tag of Telegram-iOS.
 
-Locally, on a Mac with Python 3.11+, `librsvg` (`brew install librsvg`) and the Xcode version from Swiftgram's `versions.json`:
+Locally, on a Mac with Python 3.11+, `librsvg` (`brew install librsvg`) and the Xcode version from Telegram's `versions.json`:
 
 ```bash
 python -m Tools.ecogram prepare
@@ -92,7 +113,7 @@ python -m Tools.ecogram prepare
 TELEGRAM_API_ID=… TELEGRAM_API_HASH=… python -m Tools.ecogram build
 ```
 
-Editing patches: check out the pinned Swiftgram with patches applied, commit changes there, then write them back to `Patches/`.
+Editing patches: check out the pinned Telegram release with patches applied, commit changes there, then write them back to `Patches/`.
 
 ```bash
 python -m Tools.ecogram sync
@@ -113,13 +134,13 @@ python -m Tools.ecogram export
 | `EcoGram/Notifications/` | Local notifications |
 | `EcoGram/Badges/` | ecoGram badges |
 | `EcoGram/Strings/` | Strings: en, ru, ja |
-| `Patches/` | Swiftgram patches |
+| `Patches/` | Telegram patches |
 | `Branding/` | Icons and names |
 | `Tools/ecogram/` | Build tooling |
 
 ## Credits
 
-[Telegram](https://github.com/TelegramMessenger/Telegram-iOS), [Swiftgram](https://github.com/Swiftgram/Telegram-iOS), [AyuGram](https://github.com/AyuGram/AyuGramDesktop).
+[Telegram](https://github.com/TelegramMessenger/Telegram-iOS), [AyuGram](https://github.com/AyuGram/AyuGramDesktop), and [Swiftgram](https://github.com/Swiftgram/Telegram-iOS), whose features ecoGram rebuilt.
 
 ## License
 

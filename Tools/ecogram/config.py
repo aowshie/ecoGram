@@ -47,6 +47,5 @@ def make_configuration() -> dict:
         "app_specific_url_scheme": brand.url_scheme,
         "premium_iap_product_id": "",
         "enable_siri": False,
-        "enable_icloud": False,
-        "sg_config": "",
+        "enable_icloud": False
     }

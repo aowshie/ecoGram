@@ -15,7 +15,7 @@ INTRO_DIRECTORIES = ("Telegram/Telegram-iOS/Resources/intro", "submodules/RMIntr
 INTRO_LOGO = "telegram_sphere@2x.png"
 INTRO_OVERLAY = "telegram_plane1@2x.png"
 INTRO_CORNER_RATIO = 0.2237
-UPSTREAM_NAME = "Swiftgram"
+UPSTREAM_NAME = re.compile(r"(?<![\w.])Telegram(?![\w'])(?! iOS)")
 APP_BADGE_SOURCE = BRANDING / "AppBadge" / "ecoBadge.png"
 APP_BADGE_TARGET = "submodules/TelegramUI/Images.xcassets/Components/AppBadge.imageset/AppBadge@3x.png"
 STRING_VALUE = re.compile(r"(<string>)([^<]*)(</string>)")
@@ -31,7 +31,7 @@ def _replace_list(text: str, variable: str, values: list[str]) -> str:
 
 
 def _rename(text: str, pattern: re.Pattern, name: str) -> str:
-    return pattern.sub(lambda m: m.group(1) + m.group(2).replace(UPSTREAM_NAME, name) + m.group(3), text)
+    return pattern.sub(lambda m: m.group(1) + UPSTREAM_NAME.sub(name, m.group(2)) + m.group(3), text)
 
 
 def _brand_build_file(tree: Path, name: str) -> None:
@@ -43,9 +43,9 @@ def _brand_build_file(tree: Path, name: str) -> None:
 
 
 def _brand_strings(tree: Path, name: str) -> None:
-    for strings in (tree / "Telegram/Telegram-iOS").glob("*.lproj/*.strings"):
+    for strings in (tree / "Telegram/Telegram-iOS").glob("*.lproj/InfoPlist.strings"):
         text = strings.read_text(encoding="utf-8")
-        if UPSTREAM_NAME in text:
+        if UPSTREAM_NAME.search(text):
             strings.write_text(_rename(text, STRINGS_ENTRY, name), encoding="utf-8")
 
 

@@ -1,5 +1,5 @@
 {
-  "repository": "https://github.com/Swiftgram/Telegram-iOS.git",
-  "branch": "master",
-  "commit": "b460f1d8948e725331b34981cc2a563aeeae97fd"
+  "repository": "https://github.com/TelegramMessenger/Telegram-iOS.git",
+  "release": "13.5",
+  "commit": "4334a025cfdfcbf10ed5d98d5f07914797e7c19f"
 }

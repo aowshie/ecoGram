@@ -19,7 +19,7 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Pin latest Swiftgram
+      - name: Pin latest Telegram release
         id: bump
         run: |
           python -m Tools.ecogram bump
@@ -47,8 +47,8 @@ jobs:
         run: |
           set -euo pipefail
           commit="$(python -c 'import json; print(json.load(open("upstream.json"))["commit"])')"
-          title="Swiftgram update does not apply"
-          body="Syncing Swiftgram $commit failed. Check the Upstream run log; if a patch conflicts, run \`python -m Tools.ecogram sync\` locally, resolve it and \`python -m Tools.ecogram export\`."
+          title="Telegram update does not apply"
+          body="Syncing Telegram $commit failed. Check the Upstream run log; if a patch conflicts, run \`python -m Tools.ecogram sync\` locally, resolve it and \`python -m Tools.ecogram export\`."
           issue="$(gh issue list --state open --search "\"$title\" in:title" --json number --jq '.[0].number // empty')"
           if [[ -n "$issue" ]]; then
             gh issue comment "$issue" --body "$body"

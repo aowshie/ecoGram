@@ -63,9 +63,9 @@ def run_build(tree: Path, output: Path, configuration: str) -> Path:
     finally:
         configuration_file.unlink(missing_ok=True)
         (tree / "build-input/configuration-repository/variables.bzl").unlink(missing_ok=True)
-    built = tree / "bazel-bin/Telegram/Swiftgram.ipa"
+    built = tree / "bazel-bin/Telegram/Telegram.ipa"
     if not built.is_file():
-        raise RuntimeError("Build finished without bazel-bin/Telegram/Swiftgram.ipa")
+        raise RuntimeError("Build finished without bazel-bin/Telegram/Telegram.ipa")
     target = output / f"{brand.artifact_prefix}-{versions['app']}-{number}.ipa"
     shutil.copyfile(built, target)
     target.chmod(0o644)
