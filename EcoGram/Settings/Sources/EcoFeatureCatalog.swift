@@ -1,0 +1,278 @@
+import Foundation
+import UIKit
+import Display
+import EcoPreferences
+import EcoStrings
+
+let ecoHasDynamicIsland = DeviceMetrics(screenSize: UIScreen.main.bounds.size, scale: UIScreen.main.scale, statusBarHeight: 0.0, onScreenNavigationHeight: nil).hasDynamicIsland
+
+enum EcoFeatureCategory: String, CaseIterable {
+    case profile
+    case tabs
+    case folders
+    case chatList
+    case stories
+    case experiments
+    case messages
+    case photos
+    case stickers
+    case roundVideos
+    case calls
+    case translation
+    case other
+
+    static let interface: [EcoFeatureCategory] = [.profile, .tabs, .folders, .chatList, .stories, .experiments]
+    static let media: [EcoFeatureCategory] = [.photos, .stickers, .roundVideos, .calls, .translation]
+
+    var icon: String {
+        switch self {
+        case .profile:
+            return "Chat/Context Menu/User"
+        case .tabs:
+            return "Chat/Context Menu/Apps"
+        case .folders:
+            return "Chat/Context Menu/Folder"
+        case .chatList:
+            return "Chat/Context Menu/Chats"
+        case .stories:
+            return "Chat/Context Menu/Stories"
+        case .experiments:
+            return "Chat/Context Menu/Settings"
+        case .messages:
+            return "Chat/Context Menu/MessageBubble"
+        case .photos:
+            return "Chat/Context Menu/Image"
+        case .stickers:
+            return "Chat/Context Menu/Smile"
+        case .roundVideos:
+            return "Chat/Context Menu/VideoCall"
+        case .calls:
+            return "Chat/Context Menu/PhoneCall"
+        case .translation:
+            return "Chat/Context Menu/Translate"
+        case .other:
+            return "Chat/Context Menu/More"
+        }
+    }
+
+    func title(_ strings: EcoSettingsStrings) -> String {
+        switch self {
+        case .profile:
+            return strings.get(.profile)
+        case .tabs:
+            return strings.get(.tabs)
+        case .folders:
+            return strings.get(.folders)
+        case .chatList:
+            return strings.get(.chatList)
+        case .stories:
+            return strings.get(.stories)
+        case .experiments:
+            return strings.get(.experiments)
+        case .messages:
+            return strings.get(.messages)
+        case .photos:
+            return strings.get(.photos)
+        case .stickers:
+            return strings.get(.stickers)
+        case .roundVideos:
+            return strings.get(.roundVideos)
+        case .calls:
+            return strings.get(.calls)
+        case .translation:
+            return strings.get(.translation)
+        case .other:
+            return strings.get(.other)
+        }
+    }
+}
+
+struct EcoFeatureEnvironment {
+    let profileV2: Bool
+    let setProfileV2: (Bool) -> Void
+}
+
+func ecoFeatureSections(_ category: EcoFeatureCategory, strings: EcoSettingsStrings, legacyStrings: EcoStrings, environment: EcoFeatureEnvironment) -> [EcoFeatureSection] {
+    let s = strings.get
+    switch category {
+    case .profile:
+        var appearance = [EcoFeatureToggle(legacyStrings.get(.hideProfileShortcuts), \.hideProfileShortcuts)]
+        if !ecoHasDynamicIsland {
+            appearance.append(EcoFeatureToggle(legacyStrings.get(.islandAvatarAnimation), \.islandAvatarAnimation))
+        }
+        return [
+            EcoFeatureSection(.toggles(appearance), footer: ecoHasDynamicIsland ? nil : legacyStrings.get(.islandAvatarFooter)),
+            EcoFeatureSection(header: s(.profileHeader), .toggles([
+                EcoFeatureToggle(s(.showProfileId), \.showProfileId),
+                EcoFeatureToggle(s(.showDataCenter), \.showDataCenter),
+                EcoFeatureToggle(s(.showCreationDate), \.showCreationDate),
+                EcoFeatureToggle(s(.showRegistrationDate), \.showRegistrationDate)
+            ]), footer: s(.showCreationDateFooter) + " " + s(.showRegistrationDateFooter)),
+            EcoFeatureSection(.toggles([EcoFeatureToggle(s(.hidePhoneInSettings), \.hidePhoneInSettings)]), footer: s(.hidePhoneInSettingsFooter)),
+            EcoFeatureSection(header: s(.accountColorsHeader), .slider(EcoFeatureSlider(\.accountColorsSaturation, range: 0 ... 100)), footer: s(.accountColorsFooter))
+        ]
+    case .experiments:
+        var sections = [
+            EcoFeatureSection(.toggles([EcoFeatureToggle(id: "profileV2", title: s(.profileV2), value: environment.profileV2, apply: environment.setProfileV2)]), footer: s(.profileV2Footer))
+        ]
+        if !ecoHasDynamicIsland {
+            sections.append(EcoFeatureSection(header: s(.islandStyleHeader), .choice(EcoFeatureChoice(\.islandEffectStyle, title: { style in
+                switch style {
+                case .ecogram:
+                    return s(.islandStyleEcogram)
+                case .telegram:
+                    return s(.islandStyleTelegram)
+                }
+            })), footer: s(.islandStyleFooter)))
+        }
+        return sections
+    case .tabs:
+        return [
+            EcoFeatureSection(.toggles([
+                EcoFeatureToggle(s(.hideTabBar), \.hideTabBar),
+                EcoFeatureToggle(s(.showTabNames), \.showTabNames),
+                EcoFeatureToggle(s(.tabBarSearch), \.tabBarSearchEnabled),
+                EcoFeatureToggle(s(.wideTabBar), \.wideTabBar)
+            ]), footer: s(.wideTabBarFooter))
+        ]
+    case .folders:
+        return [
+            EcoFeatureSection(.toggles([
+                EcoFeatureToggle(s(.compactFolderNames), \.compactFolderNames),
+                EcoFeatureToggle(s(.allChatsHidden), \.allChatsHidden),
+                EcoFeatureToggle(s(.rememberLastFolder), \.rememberLastFolder)
+            ]), footer: s(.rememberLastFolderFooter)),
+            EcoFeatureSection(header: s(.allChatsTitleHeader), .choice(EcoFeatureChoice(\.allChatsTitleLength, title: { length in
+                switch length {
+                case .none:
+                    return s(.allChatsTitleDefault)
+                case .short:
+                    return s(.allChatsTitleShort)
+                case .long:
+                    return s(.allChatsTitleLong)
+                }
+            })))
+        ]
+    case .chatList:
+        return [
+            EcoFeatureSection(.toggles([
+                EcoFeatureToggle(s(.compactChatList), \.compactChatList),
+                EcoFeatureToggle(s(.disableChatSwipeOptions), \.disableChatSwipeOptions),
+                EcoFeatureToggle(s(.disableDeleteChatSwipeOption), \.disableDeleteChatSwipeOption)
+            ])),
+            EcoFeatureSection(header: s(.chatListLinesHeader), .choice(EcoFeatureChoice(\.chatListLines, title: { lines in
+                switch lines {
+                case .one:
+                    return s(.chatListLinesOne)
+                case .two:
+                    return s(.chatListLinesTwo)
+                case .three:
+                    return s(.chatListLinesThree)
+                }
+            })))
+        ]
+    case .stories:
+        return [
+            EcoFeatureSection(.toggles([
+                EcoFeatureToggle(s(.hideStories), \.hideStories),
+                EcoFeatureToggle(s(.warnOnStoriesOpen), \.warnOnStoriesOpen),
+                EcoFeatureToggle(s(.disableSwipeToRecordStory), \.disableSwipeToRecordStory)
+            ])),
+            EcoFeatureSection(.toggles([EcoFeatureToggle(s(.storyStealthMode), \.storyStealthMode)]), footer: s(.storyStealthModeFooter))
+        ]
+    case .messages:
+        return [
+            EcoFeatureSection(.toggles([
+                EcoFeatureToggle(s(.secondsInMessages), \.secondsInMessages),
+                EcoFeatureToggle(s(.wideChannelPosts), \.wideChannelPosts),
+                EcoFeatureToggle(s(.compactReactions), \.compactReactions),
+                EcoFeatureToggle(s(.disableDeletionEffect), \.disableDeletionEffect)
+            ])),
+            EcoFeatureSection(.toggles([
+                EcoFeatureToggle(s(.sendWithReturnKey), \.sendWithReturnKey),
+                EcoFeatureToggle(s(.disableSendAsButton), \.disableSendAsButton),
+                EcoFeatureToggle(s(.hideRecordingButton), \.hideRecordingButton),
+                EcoFeatureToggle(s(.hideChannelBottomButton), \.hideChannelBottomButton)
+            ])),
+            EcoFeatureSection(.toggles([
+                EcoFeatureToggle(s(.disableScrollToNextChannel), \.disableScrollToNextChannel),
+                EcoFeatureToggle(s(.disableScrollToNextTopic), \.disableScrollToNextTopic)
+            ])),
+            EcoFeatureSection(header: s(.doubleTapHeader), .choice(EcoFeatureChoice(\.outgoingDoubleTapAction, title: { action in
+                switch action {
+                case .default:
+                    return s(.doubleTapDefault)
+                case .none:
+                    return s(.doubleTapNone)
+                case .edit:
+                    return s(.doubleTapEdit)
+                }
+            })))
+        ]
+    case .photos:
+        return [
+            EcoFeatureSection(.toggles([EcoFeatureToggle(s(.sendLargePhotos), \.sendLargePhotos)]), footer: s(.sendLargePhotosFooter)),
+            EcoFeatureSection(header: s(.photoQualityHeader), .slider(EcoFeatureSlider(\.outgoingPhotoQuality, range: EcoPreferences.photoQualityRange)), footer: s(.photoQualityFooter))
+        ]
+    case .stickers:
+        return [
+            EcoFeatureSection(header: s(.stickerSizeHeader), .slider(EcoFeatureSlider(\.stickerSize, range: EcoPreferences.stickerSizeRange))),
+            EcoFeatureSection(.toggles([
+                EcoFeatureToggle(s(.stickerTimestamp), \.stickerTimestamp),
+                EcoFeatureToggle(s(.forceEmojiTab), \.forceEmojiTab),
+                EcoFeatureToggle(s(.defaultEmojisFirst), \.defaultEmojisFirst)
+            ]), footer: s(.defaultEmojisFirstFooter))
+        ]
+    case .roundVideos:
+        return [
+            EcoFeatureSection(.toggles([EcoFeatureToggle(s(.roundVideosRearCamera), \.roundVideosStartWithRearCamera)]))
+        ]
+    case .calls:
+        return [
+            EcoFeatureSection(.toggles([EcoFeatureToggle(s(.confirmCalls), \.confirmCalls)]), footer: s(.confirmCallsFooter)),
+            EcoFeatureSection(.toggles([EcoFeatureToggle(s(.forceBuiltInMicrophone), \.forceBuiltInMicrophone)]), footer: s(.forceBuiltInMicrophoneFooter))
+        ]
+    case .translation:
+        return [
+            EcoFeatureSection(header: s(.translationServiceHeader), .choice(EcoFeatureChoice(\.translationService, title: { service in
+                switch service {
+                case .telegram:
+                    return s(.translationServiceTelegram)
+                case .google:
+                    return s(.translationServiceGoogle)
+                case .system:
+                    return s(.translationServiceSystem)
+                }
+            })), footer: s(.translationServiceFooter))
+        ]
+    case .other:
+        return [
+            EcoFeatureSection(.toggles([
+                EcoFeatureToggle(s(.disableGalleryCamera), \.disableGalleryCamera),
+                EcoFeatureToggle(s(.disableGalleryCameraPreview), \.disableGalleryCameraPreview),
+                EcoFeatureToggle(s(.hideAccountInNotifications), \.hideAccountInNotifications),
+                EcoFeatureToggle(s(.uploadSpeedBoost), \.uploadSpeedBoost)
+            ])),
+            EcoFeatureSection(header: s(.pipSwipeHeader), .choice(EcoFeatureChoice(\.videoPictureInPictureSwipe, title: { direction in
+                switch direction {
+                case .up:
+                    return s(.pipSwipeUp)
+                case .down:
+                    return s(.pipSwipeDown)
+                case .none:
+                    return s(.pipSwipeNone)
+                }
+            }))),
+            EcoFeatureSection(header: s(.downloadBoostHeader), .choice(EcoFeatureChoice(\.downloadSpeedBoost, title: { boost in
+                switch boost {
+                case .none:
+                    return s(.downloadBoostNone)
+                case .medium:
+                    return s(.downloadBoostMedium)
+                case .maximum:
+                    return s(.downloadBoostMaximum)
+                }
+            })), footer: s(.downloadBoostFooter))
+        ]
+    }
+}

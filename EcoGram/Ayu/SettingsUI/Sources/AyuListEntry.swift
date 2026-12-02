@@ -2,9 +2,7 @@ import Foundation
 import EcoListUI
 
 enum AyuListAction: Hashable {
-    case openGhost
-    case openHistory
-    case openBadges
+    case manageStorage
     case addException
     case deleteExceptions
     case removeException

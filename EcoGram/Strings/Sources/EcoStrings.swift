@@ -3,6 +3,8 @@ import Foundation
 public struct EcoStrings {
     public enum Key: CaseIterable {
         case settingsTitle
+        case selectFromAuthor
+        case saveToCloud
         case ayuTitle
         case ghostMode
         case ghostHideRead
@@ -177,6 +179,8 @@ public struct EcoStrings {
         .editHistory: ("Edit History", "История изменений", "編集履歴"),
         .editOriginal: ("Original", "Исходное", "元の内容"),
         .editEdited: ("Edited", "Изменено", "編集"),
+        .selectFromAuthor: ("Select from Author", "Выбрать от автора", "作成者のメッセージを選択"),
+        .saveToCloud: ("Save to Cloud", "Сохранить в Избранное", "保存済みに保存"),
         .editCurrent: ("Current", "Сейчас", "現在"),
         .labelDeleted: ("deleted", "удалено", "削除済み"),
         .labelExpired: ("expired", "истекло", "期限切れ"),
@@ -191,7 +195,7 @@ public struct EcoStrings {
         .chatFooter: ("Choose which buttons are shown and in what order.", "Выберите, какие кнопки показывать и в каком порядке.", "表示するボタンと順番を選べます。"),
         .selectionFooter: ("Buttons shown at the bottom while messages are selected. Check up to 5 and drag to reorder.", "Кнопки внизу экрана при выделении сообщений. Отметьте до 5 кнопок и перетащите, чтобы изменить порядок.", "メッセージ選択中に下部に表示されるボタンです。最大5つまでチェックでき、ドラッグで並べ替えます。"),
         .selectionLimit: ("You can enable up to 5 buttons", "Можно включить не больше 5 кнопок", "有効にできるボタンは5つまでです"),
-        .contextFooter: ("Items shown when you hold a message. Check the ones you need and drag to reorder. Unchecked items are hidden, and the switches match the Swiftgram section.", "Пункты, которые появляются при удержании сообщения. Отметьте нужные и перетащите, чтобы изменить порядок. Неотмеченные пункты скрыты, переключатели совпадают с разделом Swiftgram.", "メッセージを長押ししたときに表示される項目です。必要なものにチェックを入れ、ドラッグで並べ替えます。チェックしない項目は非表示になり、Swiftgramの設定と連動します。"),
+        .contextFooter: ("Items shown when you hold a message. Check the ones you need and drag to reorder. Unchecked items are hidden.", "Пункты, которые появляются при удержании сообщения. Отметьте нужные и перетащите, чтобы изменить порядок. Неотмеченные пункты скрыты.", "メッセージを長押ししたときに表示される項目です。必要なものにチェックを入れ、ドラッグで並べ替えます。チェックしない項目は非表示になります。"),
         .appearanceHeader: ("APPEARANCE", "ОФОРМЛЕНИЕ", "外観"),
         .appearanceTitle: ("Appearance", "Оформление", "外観"),
         .spyTitle: ("Spy Essentials", "Шпион", "スパイ"),

@@ -34,7 +34,6 @@ public enum EcoContextAction: String, CaseIterable {
     case viewReplies
     case saveToCloud
     case hideForwardName
-    case json
     case sendLogs
 
     static let enabledByDefault: Set<EcoContextAction> = [.reply, .copy, .pin, .copyLink, .forward, .shot, .shotFromHere, .restrict, .delete, .selectFromAuthor, .select, .editHistory]

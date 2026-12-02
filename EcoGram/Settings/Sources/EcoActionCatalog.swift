@@ -2,7 +2,6 @@ import Foundation
 import UIKit
 import TelegramPresentationData
 import AppBundle
-import SGStrings
 import EcoPreferences
 import EcoStrings
 
@@ -78,7 +77,7 @@ struct EcoActionCatalog {
         case .delete:
             return self.strings.Conversation_ContextMenuDelete
         case .selectFromAuthor:
-            return i18n("ContextMenu.SelectFromUser", self.strings.baseLanguageCode)
+            return self.ecoStrings.get(.selectFromAuthor)
         case .select:
             return self.strings.Conversation_ContextMenuSelect
         case .editHistory:
@@ -94,11 +93,9 @@ struct EcoActionCatalog {
         case .viewReplies:
             return self.strings.Conversation_ContextViewThread
         case .saveToCloud:
-            return i18n("ContextMenu.SaveToCloud", self.strings.baseLanguageCode)
+            return self.ecoStrings.get(.saveToCloud)
         case .hideForwardName:
             return self.strings.NotificationSettings_Stories_CompactHideName
-        case .json:
-            return "JSON"
         case .sendLogs:
             return "Send Logs"
         }
@@ -140,11 +137,9 @@ struct EcoActionCatalog {
         case .viewReplies:
             name = "Replies"
         case .saveToCloud:
-            name = "Fave"
+            name = "Cloud"
         case .hideForwardName:
             name = "Forward"
-        case .json:
-            name = "Settings"
         case .sendLogs:
             name = "Message"
         }

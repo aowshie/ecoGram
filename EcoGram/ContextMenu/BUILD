@@ -9,7 +9,6 @@ swift_library(
     deps = [
         "//EcoGram/Preferences:EcoPreferences",
         "//EcoGram/Strings:EcoStrings",
-        "//Swiftgram/SGStrings:SGStrings",
         "//submodules/ContextUI:ContextUI",
         "//submodules/TelegramPresentationData:TelegramPresentationData",
     ],

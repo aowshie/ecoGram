@@ -10,6 +10,8 @@ swift_library(
         "//EcoGram/Strings:EcoStrings",
         "//submodules/SSignalKit/SwiftSignalKit:SwiftSignalKit",
         "//submodules/Display:Display",
+        "//submodules/AsyncDisplayKit:AsyncDisplayKit",
+        "//submodules/LegacyComponents:LegacyComponents",
         "//submodules/AppBundle:AppBundle",
         "//submodules/TelegramCore:TelegramCore",
         "//submodules/TelegramPresentationData:TelegramPresentationData",

@@ -6,9 +6,6 @@ swift_library(
     srcs = glob([
         "Sources/**/*.swift",
     ]),
-    deps = [
-        "//Swiftgram/SGSimpleSettings:SGSimpleSettings",
-    ],
     visibility = [
         "//visibility:public",
     ],

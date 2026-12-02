@@ -1,0 +1,558 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: ecoGram <build@ecogram.app>
+Date: Wed, 2 Dec 2026 03:54:27 +0200
+Subject: [PATCH] Ayu core
+
+
+diff --git a/submodules/TelegramCore/BUILD b/submodules/TelegramCore/BUILD
+index 35c6c76a66374c31c48608a2f3770fe4236ccafc..3408101208947835462492697843c0186a5c324c 100644
+--- a/submodules/TelegramCore/BUILD
++++ b/submodules/TelegramCore/BUILD
+@@ -10,7 +10,10 @@ swift_library(
+     srcs = glob(
+         ["Sources/**/*.swift"],
+         exclude = ["Sources/**/SwiftPMGenerated/**"],
+-    ) + ["//submodules/TelegramCore/SyncCore:SyncCoreBindingsSwift"],
++    ) + [
++        "//submodules/TelegramCore/SyncCore:SyncCoreBindingsSwift",
++        "//EcoGram/Ayu/Core:AyuCore",
++    ],
+     copts = [
+         "-warnings-as-errors",
+         "-DTELEGRAM_NEWS_FEED_API",
+@@ -36,6 +39,9 @@ swift_library(
+         "//submodules/TelegramCore/FlatBuffers",
+         "//submodules/TelegramCore/FlatSerialization",
+         "//submodules/MurMurHash32",
++        "//EcoGram/Ayu/Settings:AyuSettings",
++        "//EcoGram/Ayu/History:AyuHistory",
++        "//EcoGram/Preferences:EcoPreferences",
+     ],
+     visibility = [
+         "//visibility:public",
+diff --git a/submodules/TelegramCore/Sources/Account/AccountManager.swift b/submodules/TelegramCore/Sources/Account/AccountManager.swift
+index 6e92795fe54fb12506144f2ecc236d6c32c55c24..0bb8c2dda7ab9f1d1b4777e3687ffa61186d1ed1 100644
+--- a/submodules/TelegramCore/Sources/Account/AccountManager.swift
++++ b/submodules/TelegramCore/Sources/Account/AccountManager.swift
+@@ -140,6 +140,8 @@ private var declaredEncodables: Void = {
+     declareEncodable(SourceReferenceMessageAttribute.self, f: { SourceReferenceMessageAttribute(decoder: $0) })
+     declareEncodable(SourceAuthorInfoMessageAttribute.self, f: { SourceAuthorInfoMessageAttribute(decoder: $0) })
+     declareEncodable(EditedMessageAttribute.self, f: { EditedMessageAttribute(decoder: $0) })
++    declareEncodable(AyuDeletedMessageAttribute.self, f: { AyuDeletedMessageAttribute(decoder: $0) })
++    declareEncodable(AyuExpiredMediaAttribute.self, f: { AyuExpiredMediaAttribute(decoder: $0) })
+     declareEncodable(ReplyMarkupMessageAttribute.self, f: { ReplyMarkupMessageAttribute(decoder: $0) })
+     declareEncodable(OutgoingChatContextResultMessageAttribute.self, f: { OutgoingChatContextResultMessageAttribute(decoder: $0) })
+     declareEncodable(HttpReferenceMediaResource.self, f: { HttpReferenceMediaResource(decoder: $0) })
+diff --git a/submodules/TelegramCore/Sources/ApiUtils/StoreMessage_Telegram.swift b/submodules/TelegramCore/Sources/ApiUtils/StoreMessage_Telegram.swift
+index 554b7bf6009e6f921c603b27e6956ba93f077a09..0bfd2371a44e3d68a1a5f502a6fa9018480cdc62 100644
+--- a/submodules/TelegramCore/Sources/ApiUtils/StoreMessage_Telegram.swift
++++ b/submodules/TelegramCore/Sources/ApiUtils/StoreMessage_Telegram.swift
+@@ -461,6 +461,7 @@ extension StoreMessage {
+ 
+                     if let expirationTimer, expirationTimer > 0 {
+                         attributes.append(AutoclearTimeoutMessageAttribute(timeout: expirationTimer, countdownBeginTime: nil))
++                        AyuHistoryCapture.addSelfDestructSpoiler(attributes: &attributes, peerId: peerId)
+                     }
+ 
+                     if let nonPremium, nonPremium {
+@@ -1222,6 +1223,7 @@ extension StoreMessage {
+                     
+                         if let expirationTimer = expirationTimer, expirationTimer > 0 {
+                             attributes.append(AutoclearTimeoutMessageAttribute(timeout: expirationTimer, countdownBeginTime: nil))
++                            AyuHistoryCapture.addSelfDestructSpoiler(attributes: &attributes, peerId: peerId, isOutgoing: (flags & (1 << 1)) != 0)
+                             consumableContent = (true, false)
+                         }
+                         
+diff --git a/submodules/TelegramCore/Sources/PendingMessages/EnqueueMessage.swift b/submodules/TelegramCore/Sources/PendingMessages/EnqueueMessage.swift
+index 3c5082c58c6f2c7301ef9b261d5c31119a01d101..eba55a6d2fce91f266e707db9c1edafb42ded29f 100644
+--- a/submodules/TelegramCore/Sources/PendingMessages/EnqueueMessage.swift
++++ b/submodules/TelegramCore/Sources/PendingMessages/EnqueueMessage.swift
+@@ -817,6 +817,9 @@ public func enqueueMessages(account: Account, peerId: PeerId, messages: [Enqueue
+             return (resultIds, ephemeralMessageIds)
+         }
+         |> map { resultIds, ephemeralMessageIds -> [MessageId?] in
++            if messages.contains(where: { !$0.1.attributes.contains(where: { $0 is OutgoingScheduleInfoMessageAttribute }) }) {
++                ayuReadOnInteract(account: account, peerId: peerId)
++            }
+             for messageId in ephemeralMessageIds {
+                 let _ = _internal_sendEphemeralOutgoingMessage(account: account, messageId: messageId).startStandalone()
+             }
+diff --git a/submodules/TelegramCore/Sources/State/Core/SyncCoreReadStateExecutors.swift b/submodules/TelegramCore/Sources/State/Core/SyncCoreReadStateExecutors.swift
+index 737a85f0da92bf77381417327202edfa0d99075d..a950a21dce312aefb259c74af26eda5f6fde3dee 100644
+--- a/submodules/TelegramCore/Sources/State/Core/SyncCoreReadStateExecutors.swift
++++ b/submodules/TelegramCore/Sources/State/Core/SyncCoreReadStateExecutors.swift
+@@ -1,4 +1,5 @@
+ import Foundation
++import AyuSettings
+ import Postbox
+ import SwiftSignalKit
+ internal import TelegramApi
+@@ -139,6 +140,9 @@ private func syncCorePeerReadPush(postbox: Postbox, network: Network, peerId: Pe
+             return .single(.pushed(content: SyncCoreReadStateAnswerBox(.nothing)))
+         }
+         let pushed = SyncCoreReadStateAnswerBox(.pushed(namespace: namespace, state: readState))
++        if AyuSettings.shared.suppressReadReceipts(peerId: peerId.toInt64()) {
++            return .single(.pushed(content: pushed))
++        }
+         let sent: Signal<Void, SyncCoreRequestError>
+         if peerId.namespace == Namespaces.Peer.SecretChat {
+             // A read date of zero (nothing read yet, or a push no read accompanied) is not one the server takes
+diff --git a/submodules/TelegramCore/Sources/State/HistoryFillReconciliation.swift b/submodules/TelegramCore/Sources/State/HistoryFillReconciliation.swift
+index d808db17e929b4b772e306e711475bcc3029166e..facf42afcedb668b7b65ca64549149acdab26044 100644
+--- a/submodules/TelegramCore/Sources/State/HistoryFillReconciliation.swift
++++ b/submodules/TelegramCore/Sources/State/HistoryFillReconciliation.swift
+@@ -337,7 +337,7 @@ func historyFillCandidates(transaction: Transaction, peer: Peer, peerInput: Fetc
+         storedIds = []
+     }
+     return storedIds.filter { id in
+-        return id.peerId == peer.id && id.namespace == namespace && filledRange.contains(id.id) && !answerIds.contains(id)
++        return id.peerId == peer.id && id.namespace == namespace && filledRange.contains(id.id) && !answerIds.contains(id) && !AyuHistoryCapture.isKept(transaction: transaction, id: id)
+     }
+ }
+ 
+diff --git a/submodules/TelegramCore/Sources/State/HistoryViewStateValidation.swift b/submodules/TelegramCore/Sources/State/HistoryViewStateValidation.swift
+index 436b47dbb574c59c29f6dfb81ebd567e92b9f39d..de48941dfded19510dcf9ac57dfdbec06a6296fc 100644
+--- a/submodules/TelegramCore/Sources/State/HistoryViewStateValidation.swift
++++ b/submodules/TelegramCore/Sources/State/HistoryViewStateValidation.swift
+@@ -1045,7 +1045,7 @@ private func validateBatch(postbox: Postbox, network: Network, transaction: Tran
+                                         return .update(StoreMessage(id: currentMessage.id, customStableId: nil, globallyUniqueId: currentMessage.globallyUniqueId, groupingKey: currentMessage.groupingKey, threadId: currentMessage.threadId, timestamp: currentMessage.timestamp, flags: StoreMessageFlags(currentMessage.flags), tags: updatedTags, globalTags: currentMessage.globalTags, localTags: currentMessage.localTags, forwardInfo: storeForwardInfo, authorId: currentMessage.author?.id, text: currentMessage.text, attributes: attributes, media: currentMessage.media))
+                                     })
+                                 } else {
+-                                    _internal_deleteMessages(transaction: transaction, mediaBox: postbox.mediaBox, ids: [id])
++                                    AyuHistoryCapture.deleteDetected(transaction: transaction, mediaBox: postbox.mediaBox, id: id)
+                                     Logger.shared.log("HistoryValidation", "deleting message \(id) in \(id.peerId)")
+                                 }
+                             }
+@@ -1249,7 +1249,7 @@ private func validateReplyThreadBatch(postbox: Postbox, network: Network, transa
+                 
+                     for id in removedMessageIds {
+                         if !validMessageIds.contains(id) {
+-                            _internal_deleteMessages(transaction: transaction, mediaBox: postbox.mediaBox, ids: [id])
++                            AyuHistoryCapture.deleteDetected(transaction: transaction, mediaBox: postbox.mediaBox, id: id)
+                             Logger.shared.log("HistoryValidation", "deleting thread message \(id) in \(id.peerId)")
+                         }
+                     }
+diff --git a/submodules/TelegramCore/Sources/State/ManagedAccountPresence.swift b/submodules/TelegramCore/Sources/State/ManagedAccountPresence.swift
+index 7256668bf953823b2c324642f04290174fbf3825..639b6c97f1ce6426b5ff1da4436d19a6067f036c 100644
+--- a/submodules/TelegramCore/Sources/State/ManagedAccountPresence.swift
++++ b/submodules/TelegramCore/Sources/State/ManagedAccountPresence.swift
+@@ -1,4 +1,5 @@
+ import Foundation
++import AyuSettings
+ internal import TelegramApi
+ import Postbox
+ import SwiftSignalKit
+@@ -17,32 +18,50 @@ private final class AccountPresenceManagerImpl {
+     private var onlineTimer: SignalKitTimer?
+     
+     private var wasOnline: Bool = false
++    private var requestedOnline: Bool = false
++    private var ayuSettingsObserver: NSObjectProtocol?
+     
+     init(queue: Queue, shouldKeepOnlinePresence: Signal<Bool, NoError>, network: Network) {
+         self.queue = queue
+         self.network = network
+         
++        self.ayuSettingsObserver = NotificationCenter.default.addObserver(forName: AyuSettings.didChange, object: nil, queue: nil, using: { [weak self] _ in
++            self?.queue.async { [weak self] in
++                self?.applyRequestedPresence()
++            }
++        })
++        
+         self.shouldKeepOnlinePresenceDisposable = (shouldKeepOnlinePresence
+         |> distinctUntilChanged
+         |> deliverOn(self.queue)).start(next: { [weak self] value in
+             guard let `self` = self else {
+                 return
+             }
+-            if self.wasOnline != value {
+-                self.wasOnline = value
+-                self.updatePresence(value)
+-            }
++            self.requestedOnline = value
++            self.applyRequestedPresence()
+         })
+     }
+     
+     deinit {
+         assert(self.queue.isCurrent())
++        if let ayuSettingsObserver = self.ayuSettingsObserver {
++            NotificationCenter.default.removeObserver(ayuSettingsObserver)
++        }
+         self.shouldKeepOnlinePresenceDisposable?.dispose()
+         self.currentRequestDisposable.dispose()
+         self.onlineTimer?.invalidate()
+     }
+     
+-    private func updatePresence(_ isOnline: Bool) {
++    private func applyRequestedPresence() {
++        let value = self.requestedOnline && !AyuSettings.shared.suppressOnline
++        if self.wasOnline != value {
++            self.wasOnline = value
++            self.updatePresence(value)
++        }
++    }
++    
++    private func updatePresence(_ requestedOnline: Bool) {
++        let isOnline = requestedOnline && !AyuSettings.shared.suppressOnline
+         let request: Signal<Api.Bool, MTRpcError>
+         if isOnline {
+             let timer = SignalKitTimer(timeout: 30.0, repeat: false, completion: { [weak self] in
+diff --git a/submodules/TelegramCore/Sources/State/ManagedAutoremoveMessageOperations.swift b/submodules/TelegramCore/Sources/State/ManagedAutoremoveMessageOperations.swift
+index 580977cf6a089d6722c243d0b87e838038fe9a7c..80db3d7bfe2e15cb7849e4002ba821925cd0d1dc 100644
+--- a/submodules/TelegramCore/Sources/State/ManagedAutoremoveMessageOperations.swift
++++ b/submodules/TelegramCore/Sources/State/ManagedAutoremoveMessageOperations.swift
+@@ -82,6 +82,9 @@ func managedAutoremoveMessageOperations(network: Network, postbox: Postbox, isRe
+                     Logger.shared.log("Autoremove", "Performing autoremove for \(entry.messageId), isRemove: \(isRemove)")
+ 
+                     if let message = transaction.getMessage(entry.messageId) {
++                        if AyuHistoryCapture.keepSelfDestructing(transaction: transaction, mediaBox: postbox.mediaBox, message: message, isRemove: isRemove) {
++                            return
++                        }
+                         if message.id.peerId.namespace == Namespaces.Peer.SecretChat || isRemove {
+                             _internal_deleteMessages(transaction: transaction, mediaBox: postbox.mediaBox, ids: [entry.messageId])
+                         } else {
+diff --git a/submodules/TelegramCore/Sources/State/ManagedLocalInputActivities.swift b/submodules/TelegramCore/Sources/State/ManagedLocalInputActivities.swift
+index e8e08874bb16f409fa0ab474b127f76726745a98..4a19e98f9f8746873d56e5b8fe8805e58fd8c366 100644
+--- a/submodules/TelegramCore/Sources/State/ManagedLocalInputActivities.swift
++++ b/submodules/TelegramCore/Sources/State/ManagedLocalInputActivities.swift
+@@ -1,4 +1,5 @@
+ import Foundation
++import AyuSettings
+ import Postbox
+ import SwiftSignalKit
+ internal import TelegramApi
+@@ -142,6 +143,12 @@ private func actionFromActivity(_ activity: PeerInputActivity?) -> Api.SendMessa
+ }
+ 
+ private func requestActivity(postbox: Postbox, network: Network, accountPeerId: PeerId, peerId: PeerId, threadId: Int64?, activity: PeerInputActivity?) -> Signal<Void, NoError> {
++    if let activity = activity, AyuSettings.shared.suppressTyping(peerId: peerId.toInt64()) {
++        if case .speakingInGroupCall = activity {
++        } else {
++            return .complete()
++        }
++    }
+     return postbox.transaction { transaction -> Signal<Void, NoError> in
+         if let peer = transaction.getPeer(peerId) {
+             if peerId == accountPeerId {
+diff --git a/submodules/TelegramCore/Sources/State/ManagedSynchronizeConsumeMessageContentsOperations.swift b/submodules/TelegramCore/Sources/State/ManagedSynchronizeConsumeMessageContentsOperations.swift
+index 8709b8cd90bad0198068214fc8ab3c5aae45d16f..7f90e273ac2481267b0a55016270970721cc4382 100644
+--- a/submodules/TelegramCore/Sources/State/ManagedSynchronizeConsumeMessageContentsOperations.swift
++++ b/submodules/TelegramCore/Sources/State/ManagedSynchronizeConsumeMessageContentsOperations.swift
+@@ -1,4 +1,5 @@
+ import Foundation
++import AyuSettings
+ import Postbox
+ import SwiftSignalKit
+ internal import TelegramApi
+@@ -130,6 +131,9 @@ func managedSynchronizeConsumeMessageContentOperations(postbox: Postbox, network
+ }
+ 
+ private func synchronizeConsumeMessageContents(transaction: Transaction, network: Network, stateManager: AccountStateManager, peerId: PeerId, operation: SynchronizeConsumeMessageContentsOperation, once: SyncCoreOutboxAttempt? = nil) -> Signal<Void, NoError> {
++    if AyuSettings.shared.suppressReadReceipts(peerId: peerId.toInt64()) {
++        return .complete()
++    }
+     if peerId.namespace == Namespaces.Peer.CloudUser || peerId.namespace == Namespaces.Peer.CloudGroup {
+         return requestRetryingTransientErrors(network.request(Api.functions.messages.readMessageContents(id: operation.messageIds.map { $0.id })), once: once, logTag: "SynchronizeConsumeMessageContents", describe: { "messages.readMessageContents" })
+         |> map(Optional.init)
+diff --git a/submodules/TelegramCore/Sources/State/ManagedSynchronizeViewStoriesOperations.swift b/submodules/TelegramCore/Sources/State/ManagedSynchronizeViewStoriesOperations.swift
+index 342fef3208e36bd313a5abe59d7d1bc86a912ed0..a6caf3a945d8a375448681cb58669e0b477750c8 100644
+--- a/submodules/TelegramCore/Sources/State/ManagedSynchronizeViewStoriesOperations.swift
++++ b/submodules/TelegramCore/Sources/State/ManagedSynchronizeViewStoriesOperations.swift
+@@ -1,4 +1,5 @@
+ import Foundation
++import AyuSettings
+ import Postbox
+ import SwiftSignalKit
+ internal import TelegramApi
+@@ -133,6 +134,9 @@ func managedSynchronizeViewStoriesOperations(postbox: Postbox, network: Network,
+ }
+ 
+ private func pushStoriesAreSeen(postbox: Postbox, network: Network, stateManager: AccountStateManager, peer: Peer, operation: SynchronizeViewStoriesOperation, once: SyncCoreOutboxAttempt? = nil) -> Signal<Void, NoError> {
++    if AyuSettings.shared.suppressStoryViews(peerId: peer.id.toInt64()) {
++        return .complete()
++    }
+     guard let inputPeer = apiInputPeer(peer) else {
+         return .complete()
+     }
+diff --git a/submodules/TelegramCore/Sources/State/MessageReactions.swift b/submodules/TelegramCore/Sources/State/MessageReactions.swift
+index b1a5ae4e3353459d62a09f78ee54b4d8bbe00220..8958b204145009dc8aaf111d78bf8b09b052015c 100644
+--- a/submodules/TelegramCore/Sources/State/MessageReactions.swift
++++ b/submodules/TelegramCore/Sources/State/MessageReactions.swift
+@@ -26,6 +26,7 @@ public func updateMessageReactionsInteractively(account: Account, messageIds: [M
+         guard let chatPeerId = messageIds.first?.peerId else {
+             return
+         }
++        ayuReadOnInteract(account: account, peerId: chatPeerId)
+         
+         var messagesWithoutGroups: [Message] = []
+         var messagesByGroupId: [Int64: [Message]] = [:]
+@@ -174,6 +175,7 @@ public func updateMessageReactionsInteractively(account: Account, messageIds: [M
+ 
+ func _internal_sendStarsReactionsInteractively(account: Account, messageId: MessageId, count: Int, privacy: TelegramPaidReactionPrivacy?) -> Signal<TelegramPaidReactionPrivacy, NoError> {
+     return account.postbox.transaction { transaction -> TelegramPaidReactionPrivacy in
++        ayuReadOnInteract(account: account, peerId: messageId.peerId)
+         transaction.setPendingMessageAction(type: .sendStarsReaction, id: messageId, action: SendStarsReactionsAction(randomId: Int64.random(in: Int64.min ... Int64.max)))
+         var resolvedPrivacyValue: TelegramPaidReactionPrivacy = .default
+         transaction.updateMessage(messageId, update: { currentMessage in
+diff --git a/submodules/TelegramCore/Sources/State/PendingThreadReads.swift b/submodules/TelegramCore/Sources/State/PendingThreadReads.swift
+index 645c51d3f5e5c577884bd3a32d8c19fc87c98253..586aee5df226c81004cb7244a21527db7ef77c02 100644
+--- a/submodules/TelegramCore/Sources/State/PendingThreadReads.swift
++++ b/submodules/TelegramCore/Sources/State/PendingThreadReads.swift
+@@ -1,4 +1,5 @@
+ import Foundation
++import AyuSettings
+ import Postbox
+ import SwiftSignalKit
+ internal import TelegramApi
+@@ -35,6 +36,9 @@ private func pendingThreadReadItems(_ entry: PreferencesEntry?) -> [PendingThrea
+ /// by `managedThreadReadPushes`: `messages.readSavedHistory` for a monoforum (the thread is the sub-peer),
+ /// `messages.readDiscussion` otherwise.
+ func addPendingThreadRead(transaction: Transaction, peerId: PeerId, threadId: Int64, maxId: Int32) {
++    if AyuSettings.shared.suppressReadReceipts(peerId: peerId.toInt64()) {
++        return
++    }
+     transaction.updatePreferencesEntry(key: PreferencesKeys.pendingThreadReads, { entry in
+         var items = pendingThreadReadItems(entry)
+         if let index = items.firstIndex(where: { $0.peerId == peerId.toInt64() && $0.threadId == threadId }) {
+diff --git a/submodules/TelegramCore/Sources/State/StoredMessageConfirmation.swift b/submodules/TelegramCore/Sources/State/StoredMessageConfirmation.swift
+index 4f072ed1996e935665e91b14e1c26535a2c1e9e9..3c2f42137e7e4a5cd5756280eaf179af7555808b 100644
+--- a/submodules/TelegramCore/Sources/State/StoredMessageConfirmation.swift
++++ b/submodules/TelegramCore/Sources/State/StoredMessageConfirmation.swift
+@@ -269,6 +269,8 @@ func confirmStoredMessagesOnce(accountPeerId: PeerId, postbox: Postbox, source:
+ /// Returns the ids it deleted: the private-chat and basic-group ones, then the channel ones, each in the order given.
+ @discardableResult
+ func deleteStoredMessagesAsReceivedDeletion(transaction: Transaction, mediaBox: MediaBox, ids: [MessageId]) -> [MessageId] {
++    let retention = AyuHistoryCapture.retain(transaction: transaction, mediaBox: mediaBox, ids: ids)
++    let ids = ids.filter { retention.isDeletable($0) }
+     var regularIds: [MessageId] = []
+     var channelIds: [MessageId] = []
+     for id in ids {
+@@ -282,7 +284,9 @@ func deleteStoredMessagesAsReceivedDeletion(transaction: Transaction, mediaBox:
+     if !regularIds.isEmpty {
+         var resourceIds: [MediaResourceId] = []
+         transaction.deleteMessages(regularIds, forEachMedia: { media in
+-            addMessageMediaResourceIdsToRemove(media: media, resourceIds: &resourceIds)
++            if !retention.protects(media) {
++                addMessageMediaResourceIdsToRemove(media: media, resourceIds: &resourceIds)
++            }
+         })
+         if !resourceIds.isEmpty {
+             let _ = mediaBox.removeCachedResources(Array(Set(resourceIds)), force: true).start()
+@@ -292,7 +296,8 @@ func deleteStoredMessagesAsReceivedDeletion(transaction: Transaction, mediaBox:
+         _internal_deleteMessages(transaction: transaction, mediaBox: mediaBox, ids: channelIds)
+     }
+ 
+-    let deletedIds = regularIds + channelIds
++    retention.restore(transaction: transaction)
++    let deletedIds = (regularIds + channelIds).filter { retention.isReported($0) }
+     // The received-deletion events (owner decision D1): reported inside this transaction, as the replay reports
+     // its deletions inside its own; the deletedMessages pipe fires once it has committed.
+     StoredMessageConfirmationDeletionReporters.shared.report(deletedIds, mediaBox: mediaBox, transaction: transaction)
+diff --git a/submodules/TelegramCore/Sources/State/Sync/StateReplay+Messages.swift b/submodules/TelegramCore/Sources/State/Sync/StateReplay+Messages.swift
+index 5244f7b51f129609dabde94b66ae2766878c6915..4a225ffad420f8a75f8a37c16d98914723bfc0d8 100644
+--- a/submodules/TelegramCore/Sources/State/Sync/StateReplay+Messages.swift
++++ b/submodules/TelegramCore/Sources/State/Sync/StateReplay+Messages.swift
+@@ -326,31 +326,42 @@ extension ReplayContext {
+     
+     func applyDeleteMessagesWithGlobalIds(_ ids: [Int32]) {
+         // An id that names no stored message names no chat: the counters that could count it are forgotten.
+-        let attributed = transaction.messageIdsForGlobalIds(ids).count
++        let attributedIds = transaction.messageIdsForGlobalIds(ids)
++        let attributed = attributedIds.count
++        let retention = AyuHistoryCapture.retain(transaction: transaction, mediaBox: mediaBox, ids: attributedIds)
+         var resourceIds: [MediaResourceId] = []
+-        transaction.deleteMessagesWithGlobalIds(ids, forEachMedia: { media in
++        transaction.deleteMessagesWithGlobalIds(ids.filter { retention.isDeletable(globalId: $0) }, forEachMedia: { media in
++            if retention.protects(media) {
++                return
++            }
+             addMessageMediaResourceIdsToRemove(media: media, resourceIds: &resourceIds)
+         })
+         if !resourceIds.isEmpty {
+             let _ = mediaBox.removeCachedResources(Array(Set(resourceIds)), force: true).start()
+         }
+-        deletedMessageIds.append(contentsOf: ids.map { .global($0) })
++        retention.restore(transaction: transaction)
++        deletedMessageIds.append(contentsOf: ids.filter { retention.isReported(globalId: $0) }.map { .global($0) })
+         if attributed < Set(ids).count {
+             forgetMessageCountersOfUnattributedIds(transaction: transaction)
+         }
+     }
+     
+     func applyDeleteMessages(_ ids: [MessageId]) {
+-        _internal_deleteMessages(transaction: transaction, mediaBox: mediaBox, ids: ids, manualAddMessageThreadStatsDifference: { id, add, remove in
++        let retention = AyuHistoryCapture.retain(transaction: transaction, mediaBox: mediaBox, ids: ids)
++        _internal_deleteMessages(transaction: transaction, mediaBox: mediaBox, ids: ids.filter { retention.isDeletable($0) }, manualAddMessageThreadStatsDifference: { id, add, remove in
+             self.addMessageThreadStatsDifference(threadKey: id, remove: remove, addedMessagePeer: nil, addedMessageId: nil, isOutgoing: false)
+         })
+-        deletedMessageIds.append(contentsOf: ids.map { .messageId($0) })
++        retention.restore(transaction: transaction)
++        deletedMessageIds.append(contentsOf: ids.filter { retention.isReported($0) }.map { .messageId($0) })
+     }
+     
+     func applyUpdateMinAvailableMessage(_ id: MessageId) {
+         if let message = transaction.getMessage(id) {
+             updatePeerChatInclusionWithMinTimestamp(transaction: transaction, id: id.peerId, minTimestamp: message.timestamp, forceRootGroupIfNotExists: false)
+         }
++        if id.namespace == Namespaces.Message.Cloud {
++            AyuHistoryCapture.forgetCleared(transaction: transaction, mediaBox: mediaBox, peerId: id.peerId, threadId: nil, timestamps: nil, maxId: id.id)
++        }
+         var resourceIds: [MediaResourceId] = []
+         transaction.deleteMessagesInRange(peerId: id.peerId, namespace: id.namespace, minId: 1, maxId: id.id, forEachMedia: { media in
+             addMessageMediaResourceIdsToRemove(media: media, resourceIds: &resourceIds)
+@@ -361,6 +372,11 @@ extension ReplayContext {
+     }
+     
+     func applyEditMessage(_ id: MessageId, _ message: StoreMessage) {
++        if AyuHistoryCapture.keepsCleared(transaction: transaction, mediaBox: mediaBox, id: id, updated: message) {
++            return
++        }
++        AyuHistoryCapture.captureEdit(transaction: transaction, mediaBox: mediaBox, id: id, updated: message)
++        let message = AyuHistoryCapture.preserveSelfDestructing(transaction: transaction, mediaBox: mediaBox, id: id, updated: message)
+         var generatedEvent: (reactionAuthor: Peer, reaction: MessageReaction.Reaction, message: Message, timestamp: Int32)?
+         transaction.updateMessage(id, update: { previousMessage in
+             let peers: [PeerId:Peer] = previousMessage.peers.reduce([:], { current, value in
+diff --git a/submodules/TelegramCore/Sources/State/Sync/UpdateInterpreter+Messages.swift b/submodules/TelegramCore/Sources/State/Sync/UpdateInterpreter+Messages.swift
+index 3568525fc9980033cec444b9f8b2ebf22d8e7487..db45fde0de87a3021939d88ec0af9f42361a5c68 100644
+--- a/submodules/TelegramCore/Sources/State/Sync/UpdateInterpreter+Messages.swift
++++ b/submodules/TelegramCore/Sources/State/Sync/UpdateInterpreter+Messages.swift
+@@ -179,6 +179,7 @@ extension UpdateInterpreter {
+                 }
+                 if let expirationTimer = expirationTimer {
+                     attributes.append(AutoclearTimeoutMessageAttribute(timeout: expirationTimer, countdownBeginTime: nil))
++                    AyuHistoryCapture.addSelfDestructSpoiler(attributes: &attributes, peerId: peerId)
+                 }
+                 if let videoTimestamp {
+                     attributes.append(ForwardVideoTimestampAttribute(timestamp: videoTimestamp))
+diff --git a/submodules/TelegramCore/Sources/State/SynchronizePeerReadState.swift b/submodules/TelegramCore/Sources/State/SynchronizePeerReadState.swift
+index ab5370048d1bd13856e1696ee775ebcdc2c48fe9..036fab7da94f21fd25bde2b80dff8e52798c98fa 100644
+--- a/submodules/TelegramCore/Sources/State/SynchronizePeerReadState.swift
++++ b/submodules/TelegramCore/Sources/State/SynchronizePeerReadState.swift
+@@ -1,4 +1,5 @@
+ import Foundation
++import AyuSettings
+ import Postbox
+ internal import TelegramApi
+ import SwiftSignalKit
+@@ -282,6 +283,9 @@ private func validatePeerReadState(network: Network, postbox: Postbox, stateMana
+ }
+ 
+ private func pushPeerReadState(network: Network, postbox: Postbox, stateManager: AccountStateManager, peerId: PeerId, readState: PeerReadState) -> Signal<PeerReadState, PeerReadStateValidationError> {
++    if AyuSettings.shared.suppressReadReceipts(peerId: peerId.toInt64()) {
++        return .single(readState)
++    }
+     if peerId.namespace == Namespaces.Peer.SecretChat {
+         // Decide whether a request is needed before looking the peer up: inputSecretChat fails
+         // with .retry when the peer is not a TelegramSecretChat, which would respin an operation
+diff --git a/submodules/TelegramCore/Sources/SyncCore/SyncCore_AutoremoveTimeoutMessageAttribute.swift b/submodules/TelegramCore/Sources/SyncCore/SyncCore_AutoremoveTimeoutMessageAttribute.swift
+index e8ecac4ca355b5ada737c0dd1acfa970986bfe2a..282fbcbc047712ea27b1c69af5ad1f8bf8809ba9 100644
+--- a/submodules/TelegramCore/Sources/SyncCore/SyncCore_AutoremoveTimeoutMessageAttribute.swift
++++ b/submodules/TelegramCore/Sources/SyncCore/SyncCore_AutoremoveTimeoutMessageAttribute.swift
+@@ -184,6 +184,9 @@ public extension Message {
+     }
+     
+     var containsSecretMedia: Bool {
++        if self.ayuRevealsSelfDestructingMedia {
++            return false
++        }
+         if !self.hasMediaViewTimer {
+             return false
+         }
+diff --git a/submodules/TelegramCore/Sources/TelegramEngine/Messages/ApplyMaxReadIndexInteractively.swift b/submodules/TelegramCore/Sources/TelegramEngine/Messages/ApplyMaxReadIndexInteractively.swift
+index 9a03eaba5a64f286c3a8d756485ff153b16c22fd..db0b6c52a0a8fca25f0dc253f2ac6afa0c6ed944 100644
+--- a/submodules/TelegramCore/Sources/TelegramEngine/Messages/ApplyMaxReadIndexInteractively.swift
++++ b/submodules/TelegramCore/Sources/TelegramEngine/Messages/ApplyMaxReadIndexInteractively.swift
+@@ -1,4 +1,5 @@
+ import Foundation
++import AyuSettings
+ import Postbox
+ internal import TelegramApi
+ import SwiftSignalKit
+@@ -50,6 +51,9 @@ func _internal_applyMaxReadIndexInteractively(transaction: Transaction, stateMan
+     guard peerKeepsReadState(transaction.getPeer(index.id.peerId)) else {
+         return
+     }
++    if AyuSettings.shared.keepsMessagesUnread(peerId: index.id.peerId.toInt64()) {
++        return
++    }
+     let messageIds = transaction.applyInteractiveReadMaxIndex(index)
+     
+     if let peer = transaction.getPeer(index.id.peerId), peer.isForumOrMonoForum {
+diff --git a/submodules/TelegramCore/Sources/TelegramEngine/Messages/DeleteMessages.swift b/submodules/TelegramCore/Sources/TelegramEngine/Messages/DeleteMessages.swift
+index 418c5ff46acf7fdcff3ecf0cbbed1f47a31934ee..6a7e0cc7a4c4d8729558f81c8f5ae20df506ad66 100644
+--- a/submodules/TelegramCore/Sources/TelegramEngine/Messages/DeleteMessages.swift
++++ b/submodules/TelegramCore/Sources/TelegramEngine/Messages/DeleteMessages.swift
+@@ -282,6 +282,9 @@ func _internal_deleteReaction(account: Account, messageId: MessageId, authorId:
+ }
+ 
+ func _internal_clearHistory(transaction: Transaction, mediaBox: MediaBox, peerId: PeerId, threadId: Int64?, namespaces: MessageIdNamespaces) {
++    if namespaces.contains(Namespaces.Message.Cloud) {
++        AyuHistoryCapture.forgetCleared(transaction: transaction, mediaBox: mediaBox, peerId: peerId, threadId: threadId, timestamps: nil, maxId: nil)
++    }
+     if peerId.namespace == Namespaces.Peer.SecretChat {
+         var resourceIds: [MediaResourceId] = []
+         transaction.withAllMessages(peerId: peerId, { message in
+@@ -297,6 +300,9 @@ func _internal_clearHistory(transaction: Transaction, mediaBox: MediaBox, peerId
+ }
+ 
+ func _internal_clearHistoryInRange(transaction: Transaction, mediaBox: MediaBox, peerId: PeerId, threadId: Int64?, minTimestamp: Int32, maxTimestamp: Int32, namespaces: MessageIdNamespaces) {
++    if namespaces.contains(Namespaces.Message.Cloud), minTimestamp <= maxTimestamp {
++        AyuHistoryCapture.forgetCleared(transaction: transaction, mediaBox: mediaBox, peerId: peerId, threadId: threadId, timestamps: minTimestamp ... maxTimestamp, maxId: nil)
++    }
+     if peerId.namespace == Namespaces.Peer.SecretChat {
+         var resourceIds: [MediaResourceId] = []
+         transaction.withAllMessages(peerId: peerId, { message in
+diff --git a/submodules/TelegramCore/Sources/TelegramEngine/Messages/MarkAllChatsAsRead.swift b/submodules/TelegramCore/Sources/TelegramEngine/Messages/MarkAllChatsAsRead.swift
+index 819a71ca0c0543c9866ac39ec762b875692a7d3e..8a89ca3934e020552f6232b3fc7565ea65a6d677 100644
+--- a/submodules/TelegramCore/Sources/TelegramEngine/Messages/MarkAllChatsAsRead.swift
++++ b/submodules/TelegramCore/Sources/TelegramEngine/Messages/MarkAllChatsAsRead.swift
+@@ -1,4 +1,5 @@
+ import Foundation
++import AyuSettings
+ internal import TelegramApi
+ import Postbox
+ import SwiftSignalKit
+@@ -23,6 +24,9 @@ func _internal_markAllChatsAsRead(postbox: Postbox, network: Network, stateManag
+                     case let .dialogPeer(dialogPeerData):
+                         let peer = dialogPeerData.peer
+                         let peerId = peer.peerId
++                        if AyuSettings.shared.suppressReadReceipts(peerId: peerId.toInt64()) {
++                            continue
++                        }
+                         if peerId.namespace == Namespaces.Peer.CloudChannel {
+                             if let inputChannel = transaction.getPeer(peerId).flatMap(apiInputChannel) {
+                                 signals.append(network.request(Api.functions.channels.readHistory(channel: inputChannel, maxId: Int32.max - 1))
+diff --git a/submodules/TelegramCore/Sources/TelegramEngine/Messages/MarkMessageContentAsConsumedInteractively.swift b/submodules/TelegramCore/Sources/TelegramEngine/Messages/MarkMessageContentAsConsumedInteractively.swift
+index 5180a009d786fe348801e2bb39852b0fc9b79b7c..ce836c4cb4ad5debfa6b145f60904f61cc23f34d 100644
+--- a/submodules/TelegramCore/Sources/TelegramEngine/Messages/MarkMessageContentAsConsumedInteractively.swift
++++ b/submodules/TelegramCore/Sources/TelegramEngine/Messages/MarkMessageContentAsConsumedInteractively.swift
+@@ -5,7 +5,7 @@ import SwiftSignalKit
+ 
+ func _internal_markMessageContentAsConsumedInteractively(postbox: Postbox, messageId: MessageId) -> Signal<Void, NoError> {
+     return postbox.transaction { transaction -> Void in
+-        if let message = transaction.getMessage(messageId), message.flags.contains(.Incoming) {
++        if !ayuSuppressesContentRead(peerId: messageId.peerId), let message = transaction.getMessage(messageId), message.flags.contains(.Incoming) {
+             var updateMessage = false
+             var updatedAttributes = message.attributes
+             
+diff --git a/submodules/TelegramCore/Sources/TelegramEngine/Messages/Stories.swift b/submodules/TelegramCore/Sources/TelegramEngine/Messages/Stories.swift
+index 1974dcae7435c84b4b46af140be9bcb3b8c56cb6..59be298e6a87211170a3ef00d13ab8a35de0dcf2 100644
+--- a/submodules/TelegramCore/Sources/TelegramEngine/Messages/Stories.swift
++++ b/submodules/TelegramCore/Sources/TelegramEngine/Messages/Stories.swift
+@@ -1,4 +1,5 @@
+ import Foundation
++import AyuSettings
+ import SwiftSignalKit
+ import Postbox
+ internal import TelegramApi
+@@ -2123,6 +2124,9 @@ func _internal_markStoryAsSeen(account: Account, peerId: PeerId, id: Int32, asPi
+             }
+             #endif
+             
++            if AyuSettings.shared.suppressStoryViews(peerId: peerId.toInt64()) {
++                return .complete()
++            }
+             return account.network.request(Api.functions.stories.incrementStoryViews(peer: inputPeer, id: [id]))
+             |> `catch` { _ -> Signal<Api.Bool, NoError> in
+                 return .single(.boolFalse)

@@ -1,5 +1,4 @@
 import Foundation
-import SGSimpleSettings
 
 public final class EcoPreferences {
     public static let shared = EcoPreferences()
@@ -19,7 +18,7 @@ public final class EcoPreferences {
         case allowsProtectedCopy
         case allowsProtectedSaving
         case forwardsProtectedAsShot
-        case swiftgramDefaultsApplied = "swiftgramDefaultsApplied.v2"
+        case initialContextMenuApplied = "swiftgramDefaultsApplied.v2"
         case saveToFilesDefaultApplied
         case shotDefaultApplied
         case shotFromHereDefaultApplied
@@ -29,12 +28,16 @@ public final class EcoPreferences {
         }
     }
 
-    private let defaults: UserDefaults
+    let defaults: UserDefaults
+    let sharedDefaults: UserDefaults?
     private let badgeOrderLock = NSLock()
     private var cachedBadgeOrder: [EcoBadgeSource]?
 
-    public init(defaults: UserDefaults = .standard) {
+    public init(defaults: UserDefaults = .standard, sharedDefaults: UserDefaults? = UserDefaults(suiteName: ecoAppGroupIdentifier())) {
         self.defaults = defaults
+        self.sharedDefaults = sharedDefaults
+        self.defaults.register(defaults: EcoPreferences.optionDefaults)
+        self.sharedDefaults?.register(defaults: EcoPreferences.sharedOptionDefaults)
         self.defaults.register(defaults: [
             Key.backgroundNotifications.name: true,
             Key.hideProfileShortcuts.name: false,
@@ -45,7 +48,7 @@ public final class EcoPreferences {
             Key.allowsProtectedSaving.name: false,
             Key.forwardsProtectedAsShot.name: false
         ])
-        self.applySwiftgramDefaults()
+        self.applyInitialContextMenu()
         self.applyContextDefaults()
     }
 
@@ -159,103 +162,56 @@ public final class EcoPreferences {
     }
 
     public func isEnabled(_ action: EcoContextAction) -> Bool {
-        let settings = SGSimpleSettings.shared
-        switch action {
-        case .reply:
-            return settings.contextShowReply
-        case .pin:
-            return settings.contextShowPin
-        case .restrict:
-            return settings.contextShowRestrict
-        case .selectFromAuthor:
-            return settings.contextShowSelectFromUser
-        case .saveToFiles:
-            return settings.contextShowSaveMedia
-        case .report:
-            return settings.contextShowReport
-        case .viewReplies:
-            return settings.contextShowMessageReplies
-        case .saveToCloud:
-            return settings.contextShowSaveToCloud
-        case .hideForwardName:
-            return settings.contextShowHideForwardName
-        case .json:
-            return settings.contextShowJson
-        default:
-            return self.enabledSet(key: .contextEnabled, defaults: EcoContextAction.enabledByDefault).contains(action)
+        if let key = action.optionKey {
+            return self.defaults.bool(forKey: key)
         }
-    }
-
-    public func isManagedBySwiftgram(_ action: EcoContextAction) -> Bool {
-        switch action {
-        case .reply, .pin, .restrict, .selectFromAuthor, .saveToFiles, .report, .viewReplies, .saveToCloud, .hideForwardName, .json:
-            return true
-        default:
-            return false
-        }
+        return self.enabledSet(key: .contextEnabled, defaults: EcoContextAction.enabledByDefault).contains(action)
     }
 
     public func setEnabled(_ action: EcoContextAction, _ value: Bool) {
-        let settings = SGSimpleSettings.shared
-        switch action {
-        case .reply:
-            settings.contextShowReply = value
-        case .pin:
-            settings.contextShowPin = value
-        case .restrict:
-            settings.contextShowRestrict = value
-        case .selectFromAuthor:
-            settings.contextShowSelectFromUser = value
-        case .saveToFiles:
-            settings.contextShowSaveMedia = value
-        case .report:
-            settings.contextShowReport = value
-        case .viewReplies:
-            settings.contextShowMessageReplies = value
-        case .saveToCloud:
-            settings.contextShowSaveToCloud = value
-        case .hideForwardName:
-            settings.contextShowHideForwardName = value
-        case .json:
-            settings.contextShowJson = value
-        default:
-            var enabled = self.enabledSet(key: .contextEnabled, defaults: EcoContextAction.enabledByDefault)
-            if value {
-                enabled.insert(action)
-            } else {
-                enabled.remove(action)
-            }
-            self.store(enabled.map { $0.rawValue }.sorted(), .contextEnabled)
+        if let key = action.optionKey {
+            self.setOption(value, key)
             return
         }
-        NotificationCenter.default.post(name: EcoPreferences.didChange, object: self)
+        var enabled = self.enabledSet(key: .contextEnabled, defaults: EcoContextAction.enabledByDefault)
+        if value {
+            enabled.insert(action)
+        } else {
+            enabled.remove(action)
+        }
+        self.store(enabled.map { $0.rawValue }.sorted(), .contextEnabled)
     }
 
     public func setContextOrder(_ order: [EcoContextAction]) {
         self.store(order.map { $0.rawValue }, .contextOrder)
     }
 
-    private func applySwiftgramDefaults() {
-        guard !self.defaults.bool(forKey: Key.swiftgramDefaultsApplied.name) else {
+    private func applyInitialContextMenu() {
+        guard !self.defaults.bool(forKey: Key.initialContextMenuApplied.name) else {
             return
         }
-        let settings = SGSimpleSettings.shared
-        settings.contextShowReport = false
-        settings.contextShowSaveMedia = true
-        settings.contextShowMessageReplies = false
-        settings.contextShowSaveToCloud = false
-        settings.contextShowHideForwardName = false
-        settings.contextShowJson = false
-        settings.contextShowReply = true
-        settings.contextShowPin = true
-        settings.contextShowRestrict = true
-        settings.contextShowSelectFromUser = true
-        self.defaults.set(true, forKey: Key.swiftgramDefaultsApplied.name)
+        let values: [EcoContextAction: Bool] = [
+            .report: false,
+            .saveToFiles: true,
+            .viewReplies: false,
+            .saveToCloud: false,
+            .hideForwardName: false,
+            .reply: true,
+            .pin: true,
+            .restrict: true,
+            .selectFromAuthor: true
+        ]
+        for (action, value) in values {
+            if let key = action.optionKey {
+                self.defaults.set(value, forKey: key)
+            }
+        }
+        self.defaults.set(true, forKey: Key.initialContextMenuApplied.name)
     }
 
     private func applyContextDefaults() {
-        if !self.defaults.bool(forKey: Key.saveToFilesDefaultApplied.name) {
-            SGSimpleSettings.shared.contextShowSaveMedia = true
+        if !self.defaults.bool(forKey: Key.saveToFilesDefaultApplied.name), let key = EcoContextAction.saveToFiles.optionKey {
+            self.defaults.set(true, forKey: key)
         }
         self.introduce(.saveToFiles, after: .copy, flag: .saveToFilesDefaultApplied)
         self.introduce(.shot, after: .forward, flag: .shotDefaultApplied)
@@ -272,7 +228,7 @@ public final class EcoPreferences {
             order.insert(action.rawValue, at: index)
             self.defaults.set(order, forKey: Key.contextOrder.name)
         }
-        if !self.isManagedBySwiftgram(action), var enabled = self.defaults.stringArray(forKey: Key.contextEnabled.name), !enabled.contains(action.rawValue) {
+        if action.optionKey == nil, var enabled = self.defaults.stringArray(forKey: Key.contextEnabled.name), !enabled.contains(action.rawValue) {
             enabled.append(action.rawValue)
             self.defaults.set(enabled.sorted(), forKey: Key.contextEnabled.name)
         }

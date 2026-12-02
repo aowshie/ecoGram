@@ -1,7 +1,6 @@
 import Foundation
 import ContextUI
 import TelegramPresentationData
-import SGStrings
 import EcoPreferences
 import EcoStrings
 
@@ -25,7 +24,7 @@ private func ecoContextAction(title: String, strings: PresentationStrings) -> Ec
         return .restrict
     case strings.Conversation_ContextMenuDelete, strings.Chat_MessageContextMenu_Remove, strings.Conversation_ContextMenuCancelSending, strings.Conversation_ContextMenuCancelEditing:
         return .delete
-    case i18n("ContextMenu.SelectFromUser", strings.baseLanguageCode):
+    case EcoStrings(languageCode: strings.baseLanguageCode).get(.selectFromAuthor):
         return .selectFromAuthor
     case strings.Conversation_ContextMenuSelect:
         return .select
@@ -41,12 +40,10 @@ private func ecoContextAction(title: String, strings: PresentationStrings) -> Ec
         return .report
     case strings.Conversation_ContextViewThread:
         return .viewReplies
-    case i18n("ContextMenu.SaveToCloud", strings.baseLanguageCode):
+    case EcoStrings(languageCode: strings.baseLanguageCode).get(.saveToCloud):
         return .saveToCloud
     case strings.NotificationSettings_Stories_CompactHideName:
         return .hideForwardName
-    case "JSON":
-        return .json
     case "Send Logs":
         return .sendLogs
     default:
@@ -75,7 +72,7 @@ private func ecoTrimmedSeparators(_ items: [ContextMenuItem]) -> [ContextMenuIte
 
 private let ecoKeptMessageHiddenActions: Set<EcoContextAction> = [.reply, .pin, .forward]
 
-public func ecoArrangeContextMenu(actions: inout [ContextMenuItem], sgActions: inout [ContextMenuItem], strings: PresentationStrings, isKeptMessage: Bool = false) {
+public func ecoArrangeContextMenu(actions: inout [ContextMenuItem], strings: PresentationStrings, isKeptMessage: Bool = false) {
     let preferences = EcoPreferences.shared
     var known: [EcoContextAction: ContextMenuItem] = [:]
     var others: [ContextMenuItem] = []
@@ -88,12 +85,6 @@ public func ecoArrangeContextMenu(actions: inout [ContextMenuItem], sgActions: i
             others.append(item)
         }
     }
-    for item in sgActions {
-        if case let .action(action) = item, let kind = ecoContextAction(title: action.text, strings: strings), known[kind] == nil {
-            known[kind] = item
-        }
-    }
-    sgActions = []
     var arranged: [ContextMenuItem] = []
     for kind in preferences.contextOrder {
         if isKeptMessage && ecoKeptMessageHiddenActions.contains(kind) {

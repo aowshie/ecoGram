@@ -1,0 +1,79 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: ecoGram <build@ecogram.app>
+Date: Wed, 2 Dec 2026 03:55:26 +0200
+Subject: [PATCH] App icons and launch without app group
+
+
+diff --git a/submodules/SettingsUI/Sources/Themes/ThemeSettingsAppIconItem.swift b/submodules/SettingsUI/Sources/Themes/ThemeSettingsAppIconItem.swift
+index c7d79fbf9ba77ad193dbfba25899a2a5a2476727..ab18743ca993f7fe2c44739e46e1c5e8b85498f8 100644
+--- a/submodules/SettingsUI/Sources/Themes/ThemeSettingsAppIconItem.swift
++++ b/submodules/SettingsUI/Sources/Themes/ThemeSettingsAppIconItem.swift
+@@ -387,6 +387,11 @@ class ThemeSettingsAppIconItemNode: ListViewItemNode, ItemListItemNode {
+                             var name = "Icon"
+                             var bordered = true
+                             switch icon.name {
++                                case "EcoDark":
++                                    name = item.strings.Appearance_ThemeCarouselNewNight
++                                    bordered = false
++                                case "EcoLight":
++                                    name = item.strings.Appearance_ThemeCarouselDay
+                                 case "BlueIcon":
+                                     name = item.strings.Appearance_AppIconDefault
+                                 case "BlackIcon":
+diff --git a/submodules/TelegramUI/Sources/AppDelegate.swift b/submodules/TelegramUI/Sources/AppDelegate.swift
+index 6444271d57e366de89bc3974befc5873eccec2cc..b22828e8934f8a1740d9000d616886e2069eee2a 100644
+--- a/submodules/TelegramUI/Sources/AppDelegate.swift
++++ b/submodules/TelegramUI/Sources/AppDelegate.swift
+@@ -564,7 +564,14 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
+         try! PasscodeEnvironment.shared.configure(PasscodeConfiguration(appGroupIdentifier: appGroupName, processRole: .mainApp, biometricKeychainService: walletBiometricKeychainService), privateAccessGroup: {
+             BuildConfig.keychainAccessGroup(baseAppBundleId: baseAppBundleId)
+         })
+-        let maybeAppGroupUrl = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroupName)
++        let maybeAppGroupUrl = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroupName) ?? { () -> URL? in
++            guard let support = try? FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true) else {
++                return nil
++            }
++            let container = support.appendingPathComponent("SharedContainer", isDirectory: true)
++            try? FileManager.default.createDirectory(at: container, withIntermediateDirectories: true)
++            return container
++        }()
+         
+         let buildConfig = BuildConfig(baseAppBundleId: baseAppBundleId)
+         self.buildConfig = buildConfig
+@@ -688,6 +695,7 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
+         )
+         
+         guard let appGroupUrl = maybeAppGroupUrl else {
++            self.window?.makeKeyAndVisible()
+             self.mainWindow?.presentNative(UIAlertController(title: nil, message: "Error 2", preferredStyle: .alert))
+             return true
+         }
+@@ -995,25 +1003,10 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
+             self.window?.rootViewController?.dismiss(animated: true, completion: nil)
+         }, getAvailableAlternateIcons: {
+             if #available(iOS 10.3, *) {
+-                var icons = [
+-                    PresentationAppIcon(name: "BlueIcon", imageName: "BlueIcon", isDefault: buildConfig.isAppStoreBuild),
+-                    PresentationAppIcon(name: "New2", imageName: "New2"),
+-                    PresentationAppIcon(name: "New1", imageName: "New1"),
+-                    PresentationAppIcon(name: "BlackIcon", imageName: "BlackIcon"),
+-                    PresentationAppIcon(name: "BlueClassicIcon", imageName: "BlueClassicIcon"),
+-                    PresentationAppIcon(name: "BlackClassicIcon", imageName: "BlackClassicIcon"),
+-                    PresentationAppIcon(name: "BlueFilledIcon", imageName: "BlueFilledIcon"),
+-                    PresentationAppIcon(name: "BlackFilledIcon", imageName: "BlackFilledIcon")
++                return [
++                    PresentationAppIcon(name: "EcoDark", imageName: "EcoDark", isDefault: true),
++                    PresentationAppIcon(name: "EcoLight", imageName: "EcoLight")
+                 ]
+-                if buildConfig.isInternalBuild {
+-                    icons.append(PresentationAppIcon(name: "WhiteFilledIcon", imageName: "WhiteFilledIcon"))
+-                }
+-                
+-                icons.append(PresentationAppIcon(name: "Premium", imageName: "Premium", isPremium: true))
+-                icons.append(PresentationAppIcon(name: "PremiumTurbo", imageName: "PremiumTurbo", isPremium: true))
+-                icons.append(PresentationAppIcon(name: "PremiumBlack", imageName: "PremiumBlack", isPremium: true))
+-                
+-                return icons
+             } else {
+                 return []
+             }

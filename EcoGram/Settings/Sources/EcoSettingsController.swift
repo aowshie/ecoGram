@@ -16,14 +16,12 @@ import EcoPreferences
 import EcoStrings
 import EcoListUI
 
-private let ecoHasDynamicIsland = DeviceMetrics(screenSize: UIScreen.main.bounds.size, scale: UIScreen.main.scale, statusBarHeight: 0.0, onScreenNavigationHeight: nil).hasDynamicIsland
-
 enum EcoSettingsAction: Hashable {
     case notificationSettings
     case dataAndStorage
     case selectionPanel
     case contextMenu
-    case appearance
+    case feature(EcoFeatureCategory)
     case badges
     case spy
     case ayuCategory(AyuCategory)
@@ -34,33 +32,16 @@ private enum EcoSettingsSection: Int32 {
     case notifications
     case storage
     case chat
-    case appearance
+    case interface
+    case media
     case spy
 }
 
 private enum EcoToggle: String {
     case localNotifications
-    case hideProfileShortcuts
-    case islandAvatarAnimation
 }
 
 typealias EcoSettingsEntry = EcoListEntry<EcoSettingsAction>
-
-private struct EcoAppearanceOptions {
-    let values: [Bool]
-
-    init(preferences: EcoPreferences) {
-        var values = [preferences.hideProfileShortcuts]
-        if !ecoHasDynamicIsland {
-            values.append(preferences.islandAvatarAnimation)
-        }
-        self.values = values
-    }
-
-    var enabled: Int {
-        return self.values.filter { $0 }.count
-    }
-}
 
 func ecoSettingsChanges() -> Signal<Void, NoError> {
     return Signal { subscriber in
@@ -78,9 +59,13 @@ func ecoSettingsChanges() -> Signal<Void, NoError> {
     }
 }
 
-private func ecoSettingsEntries(strings: EcoStrings, presentationStrings: PresentationStrings, theme: PresentationTheme, keptSize: String?) -> [EcoSettingsEntry] {
+private func ecoSettingsEntries(strings: EcoStrings, presentationStrings: PresentationStrings, theme: PresentationTheme, keptSize: String?, environment: EcoFeatureEnvironment) -> [EcoSettingsEntry] {
     let preferences = EcoPreferences.shared
     let iconColor = theme.list.itemAccentColor
+    let featureStrings = EcoSettingsStrings(languageCode: strings.languageCode)
+    let featureSections: (EcoFeatureCategory) -> [EcoFeatureSection] = { category in
+        return ecoFeatureSections(category, strings: featureStrings, legacyStrings: strings, environment: environment)
+    }
     var entries: [EcoSettingsEntry] = []
     var order = 0
     func next() -> Int {
@@ -106,16 +91,24 @@ private func ecoSettingsEntries(strings: EcoStrings, presentationStrings: Presen
     entries.append(.header(section: chat, order: next(), text: strings.get(.chatHeader)))
     entries.append(.category(section: chat, order: next(), action: .selectionPanel, icon: ecoOutlineIcon("Chat/Context Menu/Select", color: iconColor), title: strings.get(.selectionPanel), subtitle: ecoCountLabel(strings, enabled: selectionEnabled, total: selectionTotal), label: ecoStateLabel(presentationStrings, enabled: selectionEnabled, total: selectionTotal)))
     entries.append(.category(section: chat, order: next(), action: .contextMenu, icon: ecoOutlineIcon("Chat/Context Menu/More", color: iconColor), title: strings.get(.contextMenu), subtitle: ecoCountLabel(strings, enabled: contextEnabled, total: contextTotal), label: ecoStateLabel(presentationStrings, enabled: contextEnabled, total: contextTotal)))
+    entries.append(ecoFeatureCategoryEntry(.messages, section: chat, order: next(), featureStrings: featureStrings, presentationStrings: presentationStrings, iconColor: iconColor, sections: featureSections(.messages)))
     entries.append(.notice(section: chat, order: next(), text: strings.get(.chatFooter)))
 
-    let appearance = EcoSettingsSection.appearance.rawValue
-    let appearanceOptions = EcoAppearanceOptions(preferences: preferences)
+    let interface = EcoSettingsSection.interface.rawValue
     let badgesEnabled = EcoBadgeSource.allCases.filter(ecoBadgeSourceEnabled).count
     let badgesTotal = EcoBadgeSource.allCases.count
     let badgesIcon = ecoCategoryIcon(key: "ecogram.badge.developer", color: iconColor, image: { EcoBadgeImages.image(.developer, side: 24.0) })
-    entries.append(.header(section: appearance, order: next(), text: strings.get(.appearanceHeader)))
-    entries.append(.category(section: appearance, order: next(), action: .appearance, icon: ecoOutlineIcon("Chat/Context Menu/Palette", color: iconColor), title: strings.get(.appearanceTitle), subtitle: ecoCountLabel(strings, enabled: appearanceOptions.enabled, total: appearanceOptions.values.count), label: ecoStateLabel(presentationStrings, enabled: appearanceOptions.enabled, total: appearanceOptions.values.count)))
-    entries.append(.category(section: appearance, order: next(), action: .badges, icon: badgesIcon, title: strings.get(.badgesTitle), subtitle: ecoCountLabel(strings, enabled: badgesEnabled, total: badgesTotal), label: ecoStateLabel(presentationStrings, enabled: badgesEnabled, total: badgesTotal)))
+    entries.append(.header(section: interface, order: next(), text: featureStrings.get(.interfaceHeader)))
+    for category in EcoFeatureCategory.interface {
+        entries.append(ecoFeatureCategoryEntry(category, section: interface, order: next(), featureStrings: featureStrings, presentationStrings: presentationStrings, iconColor: iconColor, sections: featureSections(category)))
+    }
+    entries.append(.category(section: interface, order: next(), action: .badges, icon: badgesIcon, title: strings.get(.badgesTitle), subtitle: ecoCountLabel(strings, enabled: badgesEnabled, total: badgesTotal), label: ecoStateLabel(presentationStrings, enabled: badgesEnabled, total: badgesTotal)))
+
+    let media = EcoSettingsSection.media.rawValue
+    entries.append(.header(section: media, order: next(), text: featureStrings.get(.mediaHeader)))
+    for category in EcoFeatureCategory.media + [.other] {
+        entries.append(ecoFeatureCategoryEntry(category, section: media, order: next(), featureStrings: featureStrings, presentationStrings: presentationStrings, iconColor: iconColor, sections: featureSections(category)))
+    }
 
     let spy = EcoSettingsSection.spy.rawValue
     let spyCounts = ecoSpyCounts(strings: strings, presentationStrings: presentationStrings, theme: theme)
@@ -125,21 +118,12 @@ private func ecoSettingsEntries(strings: EcoStrings, presentationStrings: Presen
     return entries
 }
 
-private func ecoAppearanceEntries(strings: EcoStrings) -> [EcoSettingsEntry] {
-    let preferences = EcoPreferences.shared
-    let section = EcoSettingsSection.appearance.rawValue
-    var entries: [EcoSettingsEntry] = []
-    var order = 0
-    func next() -> Int {
-        order += 1
-        return order
+private func ecoFeatureCategoryEntry(_ category: EcoFeatureCategory, section: Int32, order: Int, featureStrings: EcoSettingsStrings, presentationStrings: PresentationStrings, iconColor: UIColor, sections: [EcoFeatureSection]) -> EcoSettingsEntry {
+    let counts = ecoFeatureCounts(sections)
+    if counts.total == 0 {
+        return .category(section: section, order: order, action: .feature(category), icon: ecoOutlineIcon(category.icon, color: iconColor), title: category.title(featureStrings), subtitle: ecoFeatureChoiceSummary(sections) ?? "", label: "")
     }
-    entries.append(.toggle(section: section, order: next(), key: EcoToggle.hideProfileShortcuts.rawValue, title: strings.get(.hideProfileShortcuts), value: preferences.hideProfileShortcuts, enabled: true))
-    if !ecoHasDynamicIsland {
-        entries.append(.toggle(section: section, order: next(), key: EcoToggle.islandAvatarAnimation.rawValue, title: strings.get(.islandAvatarAnimation), value: preferences.islandAvatarAnimation, enabled: true))
-        entries.append(.notice(section: section, order: next(), text: strings.get(.islandAvatarFooter)))
-    }
-    return entries
+    return .category(section: section, order: order, action: .feature(category), icon: ecoOutlineIcon(category.icon, color: iconColor), title: category.title(featureStrings), subtitle: ecoCountLabel(EcoStrings(languageCode: featureStrings.languageCode), enabled: counts.enabled, total: counts.total), label: ecoStateLabel(presentationStrings, enabled: counts.enabled, total: counts.total))
 }
 
 private func ecoApplyToggle(_ key: String, _ value: Bool) {
@@ -147,25 +131,9 @@ private func ecoApplyToggle(_ key: String, _ value: Bool) {
     switch EcoToggle(rawValue: key) {
     case .localNotifications:
         preferences.backgroundNotifications = value
-    case .hideProfileShortcuts:
-        preferences.hideProfileShortcuts = value
-    case .islandAvatarAnimation:
-        preferences.islandAvatarAnimation = value
     case .none:
         break
     }
-}
-
-private func ecoAppearanceController(context: AccountContext) -> ViewController {
-    let arguments = EcoListArguments<EcoSettingsAction>(context: context, toggle: ecoApplyToggle, perform: { _ in })
-    let signal = combineLatest(Signal<Void, NoError>.single(Void()) |> then(ecoSettingsChanges()), context.sharedContext.presentationData)
-    |> map { _, presentationData -> (ItemListControllerState, (ItemListNodeState, Any)) in
-        let strings = EcoStrings(languageCode: presentationData.strings.baseLanguageCode)
-        let controllerState = ItemListControllerState(presentationData: ItemListPresentationData(presentationData), title: .text(strings.get(.appearanceTitle)), leftNavigationButton: nil, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back))
-        let listState = ItemListNodeState(presentationData: ItemListPresentationData(presentationData), entries: ecoAppearanceEntries(strings: strings), style: .blocks, ensureVisibleItemTag: nil, initialScrollToItem: nil)
-        return (controllerState, (listState, arguments))
-    }
-    return ItemListController(context: context, state: signal)
 }
 
 public func ecoSettingsController(context: AccountContext) -> ViewController {
@@ -181,8 +149,8 @@ public func ecoSettingsController(context: AccountContext) -> ViewController {
             pushControllerImpl?(ecoSelectionPanelController(context: context))
         case .contextMenu:
             pushControllerImpl?(ecoContextMenuController(context: context))
-        case .appearance:
-            pushControllerImpl?(ecoAppearanceController(context: context))
+        case let .feature(category):
+            pushControllerImpl?(ecoFeatureController(category, context: context))
         case .badges:
             pushControllerImpl?(ecoBadgesController(context: context))
         case .spy:
@@ -195,12 +163,12 @@ public func ecoSettingsController(context: AccountContext) -> ViewController {
     })
 
     let keptStorage: Signal<AyuKeptStorage?, NoError> = .single(nil) |> then(context.engine.messages.ayuKeptStorageUpdates() |> map(Optional.init))
-    let signal = combineLatest(Signal<Void, NoError>.single(Void()) |> then(ecoSettingsChanges()), context.sharedContext.presentationData, keptStorage)
-    |> map { _, presentationData, keptStorage -> (ItemListControllerState, (ItemListNodeState, Any)) in
+    let signal = combineLatest(Signal<Void, NoError>.single(Void()) |> then(ecoSettingsChanges()), context.sharedContext.presentationData, keptStorage, ecoFeatureEnvironment(context: context))
+    |> map { _, presentationData, keptStorage, environment -> (ItemListControllerState, (ItemListNodeState, Any)) in
         let strings = EcoStrings(languageCode: presentationData.strings.baseLanguageCode)
         let keptSize = keptStorage.flatMap { dataSizeString($0.total, compact: true, formatting: DataSizeStringFormatting(presentationData: presentationData)) }
         let controllerState = ItemListControllerState(presentationData: ItemListPresentationData(presentationData), title: .text(strings.get(.settingsTitle)), leftNavigationButton: nil, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back))
-        let listState = ItemListNodeState(presentationData: ItemListPresentationData(presentationData), entries: ecoSettingsEntries(strings: strings, presentationStrings: presentationData.strings, theme: presentationData.theme, keptSize: keptSize), style: .blocks, ensureVisibleItemTag: nil, initialScrollToItem: nil)
+        let listState = ItemListNodeState(presentationData: ItemListPresentationData(presentationData), entries: ecoSettingsEntries(strings: strings, presentationStrings: presentationData.strings, theme: presentationData.theme, keptSize: keptSize, environment: environment), style: .blocks, ensureVisibleItemTag: nil, initialScrollToItem: nil)
         return (controllerState, (listState, arguments))
     }
 

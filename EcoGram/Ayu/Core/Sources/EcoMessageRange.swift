@@ -18,4 +18,24 @@ public extension TelegramEngine.Messages {
             return messages.map { $0.id }
         }
     }
+
+    func ecoMessageIds(authorId: EnginePeer.Id, peerId: EnginePeer.Id, threadId: Int64?, limit: Int) -> Signal<[EngineMessage.Id], NoError> {
+        return self.account.postbox.transaction { transaction -> [EngineMessage.Id] in
+            var result: [EngineMessage.Id] = []
+            transaction.withAllMessages(peerId: peerId, namespace: Namespaces.Message.Cloud, { message in
+                if message.author?.id != authorId {
+                    return true
+                }
+                if let threadId, message.threadId != threadId {
+                    return true
+                }
+                if message.media.contains(where: { $0 is TelegramMediaAction }) {
+                    return true
+                }
+                result.append(message.id)
+                return true
+            })
+            return Array(result.suffix(limit))
+        }
+    }
 }

@@ -12,7 +12,6 @@ swift_library(
         "//EcoGram/Strings:EcoStrings",
         "//EcoGram/ListUI:EcoListUI",
         "//EcoGram/Storage:EcoStorage",
-        "//Swiftgram/SGItemListUI:SGItemListUI",
         "//submodules/SSignalKit/SwiftSignalKit:SwiftSignalKit",
         "//submodules/Display:Display",
         "//submodules/TelegramCore:TelegramCore",
