@@ -3247,7 +3247,7 @@ index 924819809743ec25ab4bad062a2b11372e1aa828..8c0ab2003f3c5086cdf6cd2903fd0eb3
          "//submodules/Display",
          "//submodules/AsyncDisplayKit",
 diff --git a/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/ChatTextInputPanelNode.swift b/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/ChatTextInputPanelNode.swift
-index 22e73b77c090cb7be5d80cd8308ab6849fc151a7..bf1f93d81cd539d1fc8fe467d20cf6e812774dc3 100644
+index 22e73b77c090cb7be5d80cd8308ab6849fc151a7..06985fad21d5ca20b2b84d2d4f2fad1adedbc855 100644
 --- a/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/ChatTextInputPanelNode.swift
 +++ b/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/ChatTextInputPanelNode.swift
 @@ -65,6 +65,7 @@ import ChatInputContextPanelNode
@@ -3295,13 +3295,12 @@ index 22e73b77c090cb7be5d80cd8308ab6849fc151a7..bf1f93d81cd539d1fc8fe467d20cf6e8
                  if self.sendActionButtons.sendContainerNode.alpha.isZero && self.rightSlowModeInset.isZero {
                      alphaTransition.updateAlpha(node: self.sendActionButtons.sendContainerNode, alpha: 1.0)
                      self.sendActionButtons.updateSendButtonGlassVisibility(true, transition: alphaTransition)
-@@ -6266,6 +6268,12 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
+@@ -6266,6 +6268,11 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
          }
  
          self.updateActivity()
 +
-+        if EcoPreferences.shared.sendWithReturnKey && text == "
-+" {
++        if EcoPreferences.shared.sendWithReturnKey && text == "\n" {
 +            self.sendButtonPressed()
 +            return false
 +        }

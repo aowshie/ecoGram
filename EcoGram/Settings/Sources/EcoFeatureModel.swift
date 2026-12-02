@@ -16,7 +16,7 @@ struct EcoFeatureToggle {
 
     init(_ title: String, _ path: ReferenceWritableKeyPath<EcoPreferences, Bool>) {
         let preferences = EcoPreferences.shared
-        self.id = "\(path)"
+        self.id = "\(path.hashValue)"
         self.title = title
         self.value = preferences[keyPath: path]
         self.apply = { preferences[keyPath: path] = $0 }
@@ -36,7 +36,7 @@ struct EcoFeatureChoice {
 
     init<T: RawRepresentable & CaseIterable>(_ path: ReferenceWritableKeyPath<EcoPreferences, T>, title: (T) -> String) where T.RawValue == String {
         let preferences = EcoPreferences.shared
-        self.id = "\(path)"
+        self.id = "\(path.hashValue)"
         self.options = T.allCases.map { EcoFeatureChoiceOption(value: $0.rawValue, title: title($0)) }
         self.selected = preferences[keyPath: path].rawValue
         self.apply = { value in
@@ -55,7 +55,7 @@ struct EcoFeatureSlider {
 
     init(_ path: ReferenceWritableKeyPath<EcoPreferences, Int32>, range: ClosedRange<Int32>) {
         let preferences = EcoPreferences.shared
-        self.id = "\(path)"
+        self.id = "\(path.hashValue)"
         self.value = preferences[keyPath: path]
         self.range = range
         self.apply = { preferences[keyPath: path] = $0 }
