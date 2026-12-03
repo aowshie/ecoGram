@@ -119,3 +119,11 @@ jobs:
           title="ecoGram $telegram ($build)"
           [[ "$configuration" == "release_arm64" ]] || title="$title, $configuration"
           gh release create "$tag" "artifacts/$ipa" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$title" --notes "Unsigned IPA, sign it with your installer before use." --prerelease
+
+      - name: Refresh site
+        env:
+          DEPLOY_HOOK: ${{ secrets.SITE_DEPLOY_HOOK }}
+        run: |
+          set -euo pipefail
+          [[ -n "$DEPLOY_HOOK" ]] || exit 0
+          curl --fail --silent --show-error --request POST "$DEPLOY_HOOK" > /dev/null
