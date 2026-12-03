@@ -70,20 +70,28 @@ public extension TelegramEngine.Messages {
 
     func ayuKeptStorageUpdates() -> Signal<AyuKeptStorage, NoError> {
         let postbox = self.account.postbox
-        let store = AyuHistoryStore.store(mediaBoxBasePath: postbox.mediaBox.basePath)
-        let changes = Signal<Void, NoError> { subscriber in
-            subscriber.putNext(Void())
-            let observer = NotificationCenter.default.addObserver(forName: AyuHistoryStore.didRemove, object: store, queue: nil, using: { _ in
-                subscriber.putNext(Void())
-            })
-            return ActionDisposable {
-                NotificationCenter.default.removeObserver(observer)
-            }
-        }
-        return changes
+        return ayuKeptChanges(mediaBox: postbox.mediaBox)
         |> mapToSignal { _ -> Signal<AyuKeptStorage, NoError> in
             return ayuComputeKeptStorage(postbox: postbox)
         }
+        |> distinctUntilChanged
+    }
+
+    func ayuKeptTotalUpdates() -> Signal<Int64, NoError> {
+        let mediaBox = self.account.postbox.mediaBox
+        let basePath = mediaBox.basePath
+        let computed = ayuKeptChanges(mediaBox: mediaBox)
+        |> mapToSignal { _ -> Signal<Int64, NoError> in
+            return ayuComputeKeptTotal(mediaBox: mediaBox)
+        }
+        |> beforeNext { total in
+            let _ = ayuKeptTotalCache.modify { $0.merging([basePath: total], uniquingKeysWith: { $1 }) }
+        }
+        var cached: Signal<Int64, NoError> = .complete()
+        if let total = ayuKeptTotalCache.with({ $0[basePath] }) {
+            cached = .single(total)
+        }
+        return (cached |> then(computed))
         |> distinctUntilChanged
     }
 
@@ -174,6 +182,32 @@ private func ayuCategory(media kind: AyuMediaKind) -> AyuKeptCategory {
 
 private func ayuMediaKind(record kind: AyuHistoryRecord.Kind) -> AyuMediaKind {
     return kind == .expired ? .expired : .deleted
+}
+
+private let ayuKeptTotalCache = Atomic<[String: Int64]>(value: [:])
+
+private func ayuKeptChanges(mediaBox: MediaBox) -> Signal<Void, NoError> {
+    let store = AyuHistoryStore.store(mediaBoxBasePath: mediaBox.basePath)
+    return Signal { subscriber in
+        subscriber.putNext(Void())
+        let observer = NotificationCenter.default.addObserver(forName: AyuHistoryStore.didRemove, object: store, queue: nil, using: { _ in
+            subscriber.putNext(Void())
+        })
+        return ActionDisposable {
+            NotificationCenter.default.removeObserver(observer)
+        }
+    }
+}
+
+private func ayuComputeKeptTotal(mediaBox: MediaBox) -> Signal<Int64, NoError> {
+    let store = AyuHistoryStore.store(mediaBoxBasePath: mediaBox.basePath)
+    return Signal { subscriber in
+        Queue.concurrentDefaultQueue().async {
+            subscriber.putNext(ayuKeptStorage(usage: store.diskUsage(), owners: [:], mediaBox: mediaBox).total)
+            subscriber.putCompletion()
+        }
+        return EmptyDisposable
+    }
 }
 
 private func ayuComputeKeptStorage(postbox: Postbox) -> Signal<AyuKeptStorage, NoError> {

@@ -1262,7 +1262,7 @@ index 026ef03be29b0bf54a3222f893fc7c2431dff044..d95556b10b822ee31c976f0b95f9cc1f
          "//submodules/MediaPickerUI:MediaPickerUI",
          "//submodules/ImageBlur:ImageBlur",
 diff --git a/submodules/SettingsUI/Sources/Data and Storage/DataAndStorageSettingsController.swift b/submodules/SettingsUI/Sources/Data and Storage/DataAndStorageSettingsController.swift
-index bcddcc9538aa1d085f23e4b424e317a2dc86e96f..2fd5f13265a3825d4180bb1078a6544eac4e7481 100644
+index bcddcc9538aa1d085f23e4b424e317a2dc86e96f..f79c9990eebcf090d232b63b657847c8c0e6987f 100644
 --- a/submodules/SettingsUI/Sources/Data and Storage/DataAndStorageSettingsController.swift	
 +++ b/submodules/SettingsUI/Sources/Data and Storage/DataAndStorageSettingsController.swift	
 @@ -15,6 +15,8 @@ import PresentationDataUtils
@@ -1430,7 +1430,7 @@ index bcddcc9538aa1d085f23e4b424e317a2dc86e96f..2fd5f13265a3825d4180bb1078a6544e
          var storage: Int64
 +        var ecoGram: Int64?
      }
-+    let ecoGramUsage: Signal<AyuKeptStorage?, NoError> = .single(nil) |> then(context.engine.messages.ayuKeptStorageUpdates() |> map(Optional.init))
++    let ecoGramUsage: Signal<Int64?, NoError> = .single(nil) |> then(context.engine.messages.ayuKeptTotalUpdates() |> map(Optional.init))
      let usageSignal: Signal<UsageData, NoError> = combineLatest(
          context.engine.resources.storageTotalSize(),
          context.engine.resources.cacheStorageTotalSize(),
@@ -1448,7 +1448,7 @@ index bcddcc9538aa1d085f23e4b424e317a2dc86e96f..2fd5f13265a3825d4180bb1078a6544e
          }
          
 -        return UsageData(network: network, storage: disk1 + disk2)
-+        return UsageData(network: network, storage: disk1 + disk2, ecoGram: ecoGram?.total)
++        return UsageData(network: network, storage: disk1 + disk2, ecoGram: ecoGram)
      }
      
      let dataAndStorageDataPromise = Promise<DataAndStorageData>()

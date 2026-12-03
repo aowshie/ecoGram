@@ -114,8 +114,21 @@ private func ecoSettingsEntries(strings: EcoStrings, presentationStrings: Presen
     let spyCounts = ecoSpyCounts(strings: strings, presentationStrings: presentationStrings, theme: theme)
     entries.append(.header(section: spy, order: next(), text: strings.get(.spyEssentials)))
     entries.append(.category(section: spy, order: next(), action: .spy, icon: ecoOutlineIcon("Chat/Context Menu/Eye", color: iconColor), title: strings.get(.spyTitle), subtitle: ecoCountLabel(strings, enabled: spyCounts.enabled, total: spyCounts.total), label: ecoStateLabel(presentationStrings, enabled: spyCounts.enabled, total: spyCounts.total)))
+    if let version = ecoVersionText() {
+        entries.append(.notice(section: spy, order: next(), text: version))
+    }
 
     return entries
+}
+
+private func ecoVersionText() -> String? {
+    let info = Bundle.main.infoDictionary
+    guard let build = (info?["CFBundleVersion"] as? String).flatMap({ Int($0) }), build > 100_000, let telegram = info?["CFBundleShortVersionString"] as? String else {
+        return nil
+    }
+    let attempt = build % 10
+    let run = (build - 100_000) / 10
+    return "ecoGram \(telegram) (\(run)" + (attempt > 1 ? ".\(attempt)" : "") + ")"
 }
 
 private func ecoFeatureCategoryEntry(_ category: EcoFeatureCategory, section: Int32, order: Int, featureStrings: EcoSettingsStrings, presentationStrings: PresentationStrings, iconColor: UIColor, sections: [EcoFeatureSection]) -> EcoSettingsEntry {
@@ -176,7 +189,7 @@ public func ecoSettingsController(context: AccountContext) -> ViewController {
         }
     })
 
-    let keptStorage: Signal<AyuKeptStorage?, NoError> = .single(nil) |> then(context.engine.messages.ayuKeptStorageUpdates() |> map(Optional.init))
+    let keptStorage: Signal<Int64?, NoError> = .single(nil) |> then(context.engine.messages.ayuKeptTotalUpdates() |> map(Optional.init))
     let signal = combineLatest(Signal<Void, NoError>.single(Void()) |> then(ecoSettingsChanges()), context.sharedContext.presentationData, keptStorage, ecoFeatureEnvironment(context: context), searchQuery.get())
     |> map { _, presentationData, keptStorage, environment, query -> (ItemListControllerState, (ItemListNodeState, Any)) in
         let strings = EcoStrings(languageCode: presentationData.strings.baseLanguageCode)
@@ -205,7 +218,7 @@ public func ecoSettingsController(context: AccountContext) -> ViewController {
             entries = results.entries
         } else {
             let _ = searchToggles.swap([:])
-            let keptSize = keptStorage.flatMap { dataSizeString($0.total, compact: true, formatting: DataSizeStringFormatting(presentationData: presentationData)) }
+            let keptSize = keptStorage.flatMap { dataSizeString($0, compact: true, formatting: DataSizeStringFormatting(presentationData: presentationData)) }
             entries = ecoSettingsEntries(strings: strings, presentationStrings: presentationData.strings, theme: presentationData.theme, keptSize: keptSize, environment: environment)
         }
 

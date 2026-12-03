@@ -14,13 +14,13 @@
 
 ---
 
-> This branch moves ecoGram from Swiftgram to Telegram's release tags. Features from Swiftgram are rebuilt as ecoGram's own and sorted into ecoGram's settings.
+> ecoGram is now built on Telegram's release tags. The Swiftgram-based version stays in the [`swift`](../../tree/swift) branch and is no longer developed.
 
 ## Features
 
-<img src="Branding/Readme/ayugram.svg" width="16" height="16"> AyuGram &nbsp; <img src="Branding/Readme/ecogram.svg" width="16" height="16"> ecoGram
+<img src="Branding/Readme/ayugram.svg" width="16" height="16"> AyuGram &nbsp; <img src="Branding/Readme/swiftgram.png" width="16" height="16"> Inspired by Swiftgram &nbsp; <img src="Branding/Readme/ecogram.svg" width="16" height="16"> ecoGram
 
-Every setting lives in one ecoGram screen, grouped by category, each showing how many of its options are on.
+Every setting lives in one ecoGram screen, grouped by category, each showing how many of its options are on. A search in its navigation bar finds any of them.
 
 ### <img src="Branding/Readme/ayugram.svg" width="20" height="20"> Spy essentials
 
@@ -40,54 +40,55 @@ ecoGram
 
 ### <img src="Branding/Readme/ecogram.svg" width="20" height="20"> Appearance
 
-- Profile: Dynamic Island animation on any iPhone, hidden profile suggestions, profile ID, data center, registration and creation dates, phone hidden in Settings, account color saturation with a live preview
-- Tabs: hide the tab bar, Contacts and Calls tabs, tab names, search button, wide tab bar
-- Chat folders: folders at the bottom, hide or rename "All Chats", compact names, open the last folder
-- Chat list: compact list, one-line previews, swipe actions
-- Stories: hide stories, no swipe to record, ask before viewing, stealth mode, Repost to Story in sharing
+- Profile: Dynamic Island animation on any iPhone, hidden profile suggestions
+- <img src="Branding/Readme/swiftgram.png" width="14" height="14"> Profile details: profile ID, data center, registration and creation dates, phone hidden in Settings, account color saturation with a live preview
+- <img src="Branding/Readme/swiftgram.png" width="14" height="14"> Tabs: hide the tab bar, Contacts and Calls tabs, tab names, search button, wide tab bar
+- <img src="Branding/Readme/swiftgram.png" width="14" height="14"> Chat folders: folders at the bottom, hide or rename "All Chats", compact names, open the last folder
+- <img src="Branding/Readme/swiftgram.png" width="14" height="14"> Chat list: swipe actions
+- <img src="Branding/Readme/swiftgram.png" width="14" height="14"> Stories: hide stories, stealth mode
 - Badges: ecoGram badges for the developer, the official channel and the first 30 users, AyuGram badges, whose to show and in what order
 - Experiments: Telegram's Profile v2 and its Dynamic Island effect next to ecoGram's
 
 ### <img src="Branding/Readme/ecogram.svg" width="20" height="20"> Chat
 
-- Selection bar and message menu: choose and reorder their buttons, Save to Cloud, Hide Sender Names, Select from Author, Restrict, JSON
+- <img src="Branding/Readme/swiftgram.png" width="14" height="14"> Selection bar and message menu: choose and reorder their buttons, Save to Cloud, Hide Sender Names, Select from Author, Restrict, JSON
 - Shot: share messages as an image with its own theme, tails, reactions, edited marks, sides, hidden names, photos and badges, up to 100 messages
-- Messages: seconds in timestamps, double-tap to edit, wide channel posts, compact reactions, deletion effect, "Send as" button, voice button, send with Return, channel bottom panel, pull to the next channel or topic
+- <img src="Branding/Readme/swiftgram.png" width="14" height="14"> Messages: seconds in timestamps, double-tap to edit, wide channel posts, compact reactions, deletion effect, "Send as" button, voice button, send with Return, channel bottom panel, pull to the next channel or topic
 
 ### <img src="Branding/Readme/ecogram.svg" width="20" height="20"> Media
 
-- Photos: quality of sent photos and stories, HD photos by default
-- Stickers and emoji: sticker size, sticker time, emoji tab first, standard emoji first
-- Round videos: start with the rear camera
-- Viewer: photos, videos and GIFs in one gallery, video controls at the bottom, swipe for Picture in Picture
-- Camera in the gallery and its live preview, each on its own
+- <img src="Branding/Readme/swiftgram.png" width="14" height="14"> Photos: quality of sent photos and stories, HD photos by default
+- <img src="Branding/Readme/swiftgram.png" width="14" height="14"> Stickers and emoji: sticker size, sticker time, emoji tab first, standard emoji first
+- <img src="Branding/Readme/swiftgram.png" width="14" height="14"> Round videos: start with the rear camera
+- <img src="Branding/Readme/swiftgram.png" width="14" height="14"> Viewer: photos, videos and GIFs in one gallery, video controls at the bottom, swipe for Picture in Picture
+- <img src="Branding/Readme/swiftgram.png" width="14" height="14"> Camera in the gallery and its live preview, each on its own
 
 ### <img src="Branding/Readme/ecogram.svg" width="20" height="20"> Translation
 
-- Service: Telegram, Google or the system translator
-- Quick translate button on messages
+- <img src="Branding/Readme/swiftgram.png" width="14" height="14"> Service: Telegram, Google or the system translator
+- <img src="Branding/Readme/swiftgram.png" width="14" height="14"> Quick translate button on messages
 - Translate whole chats without Premium
 
 ### <img src="Branding/Readme/ecogram.svg" width="20" height="20"> Voice and calls
 
-- Voice-to-text by Telegram or on the device, without Premium
-- Always record with the device microphone
+- <img src="Branding/Readme/swiftgram.png" width="14" height="14"> Voice-to-text by Telegram or on the device, without Premium
+- <img src="Branding/Readme/swiftgram.png" width="14" height="14"> Always record with the device microphone
 - Calls over TCP
 
 ### <img src="Branding/Readme/ecogram.svg" width="20" height="20"> Confirmations
 
-- Ask before audio and video calls
+- <img src="Branding/Readme/swiftgram.png" width="14" height="14"> Ask before audio and video calls
 
 ### <img src="Branding/Readme/ecogram.svg" width="20" height="20"> Notifications
 
 - Local notifications while ecoGram stays in the background, cleared once the chat is read elsewhere
-- Hide the account name in notifications
+- <img src="Branding/Readme/swiftgram.png" width="14" height="14"> Hide the account name in notifications
 
 ### <img src="Branding/Readme/ecogram.svg" width="20" height="20"> Data and Storage
 
 - ecoGram Usage: what deleted messages, their media, disappearing media and edit history take up, per chat, cleared like Telegram's cache
 - Delete saved data older than a chosen period, or on every launch
-- Upload and download boost
+- <img src="Branding/Readme/swiftgram.png" width="14" height="14"> Upload and download boost
 
 ## Privacy
 
@@ -140,7 +141,7 @@ python -m Tools.ecogram export
 
 ## Credits
 
-[Telegram](https://github.com/TelegramMessenger/Telegram-iOS), [AyuGram](https://github.com/AyuGram/AyuGramDesktop), and [Swiftgram](https://github.com/Swiftgram/Telegram-iOS), whose features ecoGram rebuilt.
+[Telegram](https://github.com/TelegramMessenger/Telegram-iOS), [AyuGram](https://github.com/AyuGram/AyuGramDesktop), and [Swiftgram](https://github.com/Swiftgram/Telegram-iOS), whose features inspired ecoGram's own.
 
 ## License
 

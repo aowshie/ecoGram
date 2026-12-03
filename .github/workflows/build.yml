@@ -113,9 +113,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          read -r version build ipa configuration < <(python3 -c 'import json; m=json.load(open("artifacts/build-manifest.json")); print(m["app"]["CFBundleShortVersionString"], m["build_number"], m["ipa"], m["configuration"])')
+          read -r build telegram ipa configuration < <(python3 -c 'import json; m=json.load(open("artifacts/build-manifest.json")); print(m["build_name"], m["app"]["CFBundleShortVersionString"], m["ipa"], m["configuration"])')
           tag="${GITHUB_REF_NAME}"
           [[ "$GITHUB_REF_TYPE" == "tag" ]] || tag="build-$build"
-          title="ecoGram $version ($build)"
+          title="ecoGram $telegram ($build)"
           [[ "$configuration" == "release_arm64" ]] || title="$title, $configuration"
           gh release create "$tag" "artifacts/$ipa" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$title" --notes "Unsigned IPA, sign it with your installer before use." --prerelease

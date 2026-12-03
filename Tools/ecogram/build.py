@@ -22,8 +22,24 @@ def _check_xcode(versions: dict) -> str:
     return xcode
 
 
+def _run_number() -> int:
+    return int(os.environ.get("GITHUB_RUN_NUMBER", "0"))
+
+
+def _run_attempt() -> int:
+    return int(os.environ.get("GITHUB_RUN_ATTEMPT", "1"))
+
+
 def _build_number() -> int:
-    return 100_000 + int(os.environ.get("GITHUB_RUN_NUMBER", "0")) * 10 + int(os.environ.get("GITHUB_RUN_ATTEMPT", "1"))
+    run_number, attempt = _run_number(), _run_attempt()
+    if not 0 <= run_number < 10_000 or not 1 <= attempt <= 9:
+        raise RuntimeError(f"Run {run_number} attempt {attempt} does not fit the build number")
+    return 100_000 + run_number * 10 + attempt
+
+
+def _build_name() -> str:
+    attempt = _run_attempt()
+    return f"{_run_number()}" + (f".{attempt}" if attempt > 1 else "")
 
 
 def _app_info(ipa: Path, bundle_id: str) -> dict:
@@ -47,6 +63,7 @@ def run_build(tree: Path, output: Path, configuration: str) -> Path:
     xcode = _check_xcode(versions)
     brand = config.branding()
     number = _build_number()
+    build_name = _build_name()
     output.mkdir(parents=True, exist_ok=True)
     configuration_file = tree / "build-input/ecogram-configuration.json"
     configuration_file.parent.mkdir(exist_ok=True)
@@ -66,13 +83,14 @@ def run_build(tree: Path, output: Path, configuration: str) -> Path:
     built = tree / "bazel-bin/Telegram/Telegram.ipa"
     if not built.is_file():
         raise RuntimeError("Build finished without bazel-bin/Telegram/Telegram.ipa")
-    target = output / f"{brand.artifact_prefix}-{versions['app']}-{number}.ipa"
+    target = output / f"{brand.artifact_prefix}-{versions['app']}-{build_name}.ipa"
     shutil.copyfile(built, target)
     target.chmod(0o644)
     extensions = sideload.embed_entitlements(target, brand.team_id)
     manifest = {
         "app": _app_info(target, brand.bundle_id),
         "build_number": number,
+        "build_name": build_name,
         "configuration": configuration,
         "extensions": extensions,
         "ipa": target.name,
