@@ -138,8 +138,20 @@ private func ecoApplyToggle(_ key: String, _ value: Bool) {
 
 public func ecoSettingsController(context: AccountContext) -> ViewController {
     var pushControllerImpl: ((ViewController) -> Void)?
+    var restartNoticeImpl: (() -> Void)?
+    let searchQuery = ValuePromise<String?>(nil, ignoreRepeated: true)
+    let searchToggles = Atomic<[String: EcoFeatureToggle]>(value: [:])
 
-    let arguments = EcoListArguments<EcoSettingsAction>(context: context, toggle: ecoApplyToggle, perform: { action in
+    let arguments = EcoListArguments<EcoSettingsAction>(context: context, toggle: { key, value in
+        guard let toggle = searchToggles.with({ $0[key] }) else {
+            ecoApplyToggle(key, value)
+            return
+        }
+        toggle.apply(value)
+        if toggle.requiresRestart {
+            restartNoticeImpl?()
+        }
+    }, perform: { action in
         switch action {
         case .notificationSettings:
             pushControllerImpl?(notificationsAndSoundsController(context: context, exceptionsList: nil))
@@ -165,18 +177,51 @@ public func ecoSettingsController(context: AccountContext) -> ViewController {
     })
 
     let keptStorage: Signal<AyuKeptStorage?, NoError> = .single(nil) |> then(context.engine.messages.ayuKeptStorageUpdates() |> map(Optional.init))
-    let signal = combineLatest(Signal<Void, NoError>.single(Void()) |> then(ecoSettingsChanges()), context.sharedContext.presentationData, keptStorage, ecoFeatureEnvironment(context: context))
-    |> map { _, presentationData, keptStorage, environment -> (ItemListControllerState, (ItemListNodeState, Any)) in
+    let signal = combineLatest(Signal<Void, NoError>.single(Void()) |> then(ecoSettingsChanges()), context.sharedContext.presentationData, keptStorage, ecoFeatureEnvironment(context: context), searchQuery.get())
+    |> map { _, presentationData, keptStorage, environment, query -> (ItemListControllerState, (ItemListNodeState, Any)) in
         let strings = EcoStrings(languageCode: presentationData.strings.baseLanguageCode)
-        let keptSize = keptStorage.flatMap { dataSizeString($0.total, compact: true, formatting: DataSizeStringFormatting(presentationData: presentationData)) }
-        let controllerState = ItemListControllerState(presentationData: ItemListPresentationData(presentationData), title: .text(strings.get(.settingsTitle)), leftNavigationButton: nil, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back))
-        let listState = ItemListNodeState(presentationData: ItemListPresentationData(presentationData), entries: ecoSettingsEntries(strings: strings, presentationStrings: presentationData.strings, theme: presentationData.theme, keptSize: keptSize, environment: environment), style: .blocks, ensureVisibleItemTag: nil, initialScrollToItem: nil)
+        let featureStrings = EcoSettingsStrings(languageCode: strings.languageCode)
+
+        var rightNavigationButton: ItemListNavigationButton?
+        var searchItem: ItemListControllerSearch?
+        if query == nil {
+            rightNavigationButton = ItemListNavigationButton(content: .icon(.search), style: .regular, enabled: true, action: {
+                searchQuery.set("")
+            })
+        } else {
+            searchItem = EcoSettingsSearchItem(theme: presentationData.theme, strings: presentationData.strings, cancel: {
+                searchQuery.set(nil)
+            }, queryUpdated: { value in
+                searchQuery.set(value)
+            })
+        }
+
+        let entries: [EcoSettingsEntry]
+        if let query = query?.trimmingCharacters(in: .whitespacesAndNewlines), !query.isEmpty {
+            let results = ecoSettingsSearchResults(query: query, strings: strings, presentationStrings: presentationData.strings, theme: presentationData.theme, featureSections: { category in
+                return ecoFeatureSections(category, strings: featureStrings, legacyStrings: strings, environment: environment)
+            })
+            let _ = searchToggles.swap(results.toggles)
+            entries = results.entries
+        } else {
+            let _ = searchToggles.swap([:])
+            let keptSize = keptStorage.flatMap { dataSizeString($0.total, compact: true, formatting: DataSizeStringFormatting(presentationData: presentationData)) }
+            entries = ecoSettingsEntries(strings: strings, presentationStrings: presentationData.strings, theme: presentationData.theme, keptSize: keptSize, environment: environment)
+        }
+
+        let controllerState = ItemListControllerState(presentationData: ItemListPresentationData(presentationData), title: .text(strings.get(.settingsTitle)), leftNavigationButton: nil, rightNavigationButton: rightNavigationButton, backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back))
+        let listState = ItemListNodeState(presentationData: ItemListPresentationData(presentationData), entries: entries, style: .blocks, ensureVisibleItemTag: nil, searchItem: searchItem, initialScrollToItem: nil)
         return (controllerState, (listState, arguments))
     }
 
     let controller = ItemListController(context: context, state: signal)
     pushControllerImpl = { [weak controller] c in
         (controller?.navigationController as? NavigationController)?.pushViewController(c)
+    }
+    restartNoticeImpl = { [weak controller] in
+        if let controller {
+            ecoPresentRestartNotice(context: context, in: controller)
+        }
     }
     return controller
 }

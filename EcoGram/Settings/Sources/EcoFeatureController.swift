@@ -66,15 +66,18 @@ private func ecoFeatureEntries(_ sections: [EcoFeatureSection]) -> [EcoSettingsE
     return entries
 }
 
-func ecoPresentRestartNotice(context: AccountContext, present: (ViewController) -> Void) {
+func ecoPresentRestartNotice(context: AccountContext, in controller: ViewController) {
+    guard !controller.ecoHasRestartNotice else {
+        return
+    }
     let presentationData = context.sharedContext.currentPresentationData.with { $0 }
     let strings = EcoSettingsStrings(languageCode: presentationData.strings.baseLanguageCode)
-    present(UndoOverlayController(presentationData: presentationData, content: .info(title: nil, text: strings.get(.restartRequired), timeout: nil, customUndoText: strings.get(.restartNow)), elevatedLayout: false, action: { action in
+    controller.present(UndoOverlayController(presentationData: presentationData, content: .info(title: nil, text: strings.get(.restartRequired), timeout: nil, customUndoText: strings.get(.restartNow)), elevatedLayout: false, action: { action in
         if case .undo = action {
             exit(0)
         }
         return false
-    }))
+    }), in: .current)
 }
 
 func ecoFeatureController(_ category: EcoFeatureCategory, context: AccountContext) -> ViewController {
@@ -120,12 +123,9 @@ func ecoFeatureController(_ category: EcoFeatureCategory, context: AccountContex
     }
     let controller = ItemListController(context: context, state: signal)
     restartNoticeImpl = { [weak controller] in
-        guard let controller, !controller.ecoHasRestartNotice else {
-            return
+        if let controller {
+            ecoPresentRestartNotice(context: context, in: controller)
         }
-        ecoPresentRestartNotice(context: context, present: { notice in
-            controller.present(notice, in: .current)
-        })
     }
     return controller
 }

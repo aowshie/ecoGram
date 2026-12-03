@@ -1,27 +1,10 @@
 import Foundation
 
-public enum EcoChatListLines: String, CaseIterable {
-    case three = "3"
-    case two = "2"
-}
-
 extension EcoPreferences {
     static let chatListDefaults: [String: Any] = [
-        "compactChatList": false,
-        "chatListLines": EcoChatListLines.three.rawValue,
         "disableChatSwipeOptions": false,
         "disableDeleteChatSwipeOption": false
     ]
-
-    public var compactChatList: Bool {
-        get { return self.bool("compactChatList") }
-        set { self.setOption(newValue, "compactChatList") }
-    }
-
-    public var chatListLines: EcoChatListLines {
-        get { return self.choice("chatListLines", fallback: .two) }
-        set { self.setOption(newValue.rawValue, "chatListLines") }
-    }
 
     public var disableChatSwipeOptions: Bool {
         get { return self.bool("disableChatSwipeOptions") }

@@ -470,23 +470,21 @@ index 12600a573a581af84d8d10638f661155cbfc466b..6a7a3496905d0658cfa7b77d8e1e1c86
                  
 diff --git a/submodules/ChatListUI/Sources/ChatListEcoPreferences.swift b/submodules/ChatListUI/Sources/ChatListEcoPreferences.swift
 new file mode 100644
-index 0000000000000000000000000000000000000000..7a7113c5cbe811e60f2851ba04e6daa64dbe9b29
+index 0000000000000000000000000000000000000000..d5b153bc0cc61b7a0268f7948475550ce8a697d9
 --- /dev/null
 +++ b/submodules/ChatListUI/Sources/ChatListEcoPreferences.swift
-@@ -0,0 +1,75 @@
+@@ -0,0 +1,73 @@
 +import Foundation
 +import SwiftSignalKit
 +import EcoPreferences
 +
 +private struct ChatListEcoRowPreferences: Equatable {
-+    let compactChatList: Bool
-+    let chatListLines: EcoChatListLines
 +    let disableChatSwipeOptions: Bool
 +    let disableDeleteChatSwipeOption: Bool
 +
 +    static func current() -> ChatListEcoRowPreferences {
 +        let preferences = EcoPreferences.shared
-+        return ChatListEcoRowPreferences(compactChatList: preferences.compactChatList, chatListLines: preferences.chatListLines, disableChatSwipeOptions: preferences.disableChatSwipeOptions, disableDeleteChatSwipeOption: preferences.disableDeleteChatSwipeOption)
++        return ChatListEcoRowPreferences(disableChatSwipeOptions: preferences.disableChatSwipeOptions, disableDeleteChatSwipeOption: preferences.disableDeleteChatSwipeOption)
 +    }
 +}
 +
@@ -551,7 +549,7 @@ index 0000000000000000000000000000000000000000..7a7113c5cbe811e60f2851ba04e6daa6
 +}
 diff --git a/submodules/ChatListUI/Sources/ChatListEcoStories.swift b/submodules/ChatListUI/Sources/ChatListEcoStories.swift
 new file mode 100644
-index 0000000000000000000000000000000000000000..a80917ac6c4b554260ede2f929073cf9c60efebd
+index 0000000000000000000000000000000000000000..4000de5ae420ecafd89c06db67ff3014556ee17c
 --- /dev/null
 +++ b/submodules/ChatListUI/Sources/ChatListEcoStories.swift
 @@ -0,0 +1,42 @@
@@ -586,7 +584,7 @@ index 0000000000000000000000000000000000000000..a80917ac6c4b554260ede2f929073cf9
 +}
 +
 +public var ecoSwipeToRecordStoryEnabled: Bool {
-+    return !EcoPreferences.shared.hideStories && !EcoPreferences.shared.disableSwipeToRecordStory
++    return !EcoPreferences.shared.hideStories
 +}
 +
 +extension ChatListControllerImpl {
@@ -598,7 +596,7 @@ index 0000000000000000000000000000000000000000..a80917ac6c4b554260ede2f929073cf9
 +    }
 +}
 diff --git a/submodules/ChatListUI/Sources/Node/ChatListItem.swift b/submodules/ChatListUI/Sources/Node/ChatListItem.swift
-index fda06c0cf362cda89da209587540aed9b5c87523..c2216ddaca648bd4bc543bebc8c1721b8fd5a3a1 100644
+index fda06c0cf362cda89da209587540aed9b5c87523..9976f24440757814e13b8d1fd495fcfd6faa42c0 100644
 --- a/submodules/ChatListUI/Sources/Node/ChatListItem.swift
 +++ b/submodules/ChatListUI/Sources/Node/ChatListItem.swift
 @@ -1,4 +1,5 @@
@@ -642,15 +640,7 @@ index fda06c0cf362cda89da209587540aed9b5c87523..c2216ddaca648bd4bc543bebc8c1721b
      var statusIconComponent: EmojiStatusComponent?
      let hiddenPeerIconNode: ASImageNode
      let mutedIconNode: ASImageNode
-@@ -2299,6 +2303,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
-             if item.isSideListCompactPeerRow {
-                 avatarDiameter = ChatListItem.sideListInlineAvatarDiameter
-             }
-+            avatarDiameter = ChatListItemEcoStyle.resolve(item).avatarDiameter(avatarDiameter)
-                 
-             if avatarDiameter != 60.0 {
-                 let avatarFontSize = floor(avatarDiameter * 26.0 / 60.0)
-@@ -2572,6 +2577,31 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
+@@ -2572,6 +2576,31 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
          }
      }
      
@@ -682,7 +672,7 @@ index fda06c0cf362cda89da209587540aed9b5c87523..c2216ddaca648bd4bc543bebc8c1721b
      func asyncLayout() -> (_ item: ChatListItem, _ params: ListViewItemLayoutParams, _ first: Bool, _ last: Bool, _ firstWithHeader: Bool, _ nextIsPinned: Bool, _ nextHasActiveRevealControls: Bool) -> (ListViewItemNodeLayout, (Bool, Bool) -> Void) {
          let dateLayout = TextNode.asyncLayout(self.dateNode)
          let textLayout = TextNodeWithEntities.asyncLayout(self.textNode)
-@@ -2809,6 +2839,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
+@@ -2809,6 +2838,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
              var currentHiddenIconImage: UIImage?
              var currentMutedIconImage: UIImage?
              var currentCredibilityIconContent: EmojiStatusComponent.Content?
@@ -690,39 +680,7 @@ index fda06c0cf362cda89da209587540aed9b5c87523..c2216ddaca648bd4bc543bebc8c1721b
              var currentVerifiedIconContent: EmojiStatusComponent.Content?
              var currentStatusIconContent: EmojiStatusComponent.Content?
              var currentStatusIconParticleColor: UIColor?
-@@ -2871,7 +2902,8 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
-             let enableChatListPhotos = true
-             
-             // if changed, adjust setupItem accordingly
--            var avatarDiameter = min(60.0, floor(item.presentationData.fontSize.baseDisplaySize * 60.0 / 17.0))
-+            let ecoStyle = ChatListItemEcoStyle.resolve(item)
-+            var avatarDiameter = ecoStyle.avatarDiameter(min(60.0, floor(item.presentationData.fontSize.baseDisplaySize * 60.0 / 17.0)))
-             let avatarLeftEdgeInset: CGFloat = item.useCommunityViewLayout ? 10.0 : 16.0
-             let avatarLeftInset: CGFloat
-             
-@@ -2952,6 +2984,10 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
-                     contentData = .group(peers: groupPeers)
-                     hideAuthor = true
-             }
-+            let ecoInlineAuthor = ecoStyle.singleLinePreview && !hideAuthor
-+            if ecoStyle.singleLinePreview {
-+                hideAuthor = true
-+            }
-             
-             var attributedText: NSAttributedString
-             var hasDraft = false
-@@ -2983,6 +3019,10 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
-                 }
-             }
-             
-+            if ecoInlineAuthor {
-+                useInlineAuthorPrefix = true
-+            }
-+            
-             // The side list's topic rows name the author before the preview, as in the design, not on a line above.
-             var sideListInlineAuthor = false
-             if item.interaction.isSideListMode, case let .chat(_, threadInfo, _, _, _, _, _, _, _) = contentData, threadInfo != nil {
-@@ -3996,12 +4036,14 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
+@@ -3996,12 +4026,14 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                      if let verificationIconFileId = peer.verificationIconFileId {
                          currentVerifiedIconContent = .animation(content: .customEmoji(fileId: verificationIconFileId), size: CGSize(width: 32.0, height: 32.0), placeholderColor: item.presentationData.theme.list.mediaPlaceholderColor, themeColor: item.presentationData.theme.list.itemAccentColor, loopMode: .count(0))
                      }
@@ -737,7 +695,7 @@ index fda06c0cf362cda89da209587540aed9b5c87523..c2216ddaca648bd4bc543bebc8c1721b
                  currentStatusIconContent = nil
              }
              if let currentSecretIconImage = currentSecretIconImage {
-@@ -4061,6 +4103,11 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
+@@ -4061,6 +4093,11 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                  }
              }
              
@@ -749,72 +707,7 @@ index fda06c0cf362cda89da209587540aed9b5c87523..c2216ddaca648bd4bc543bebc8c1721b
              let layoutOffset: CGFloat = 0.0
              
              let rawContentWidth = params.width - leftInset - params.rightInset - 18.0 - editingOffset - (item.interaction.isSideListMode ? ChatListItem.sideListContentInset - 12.0 : 0.0)
-@@ -4221,7 +4268,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
-             let textArguments = TextNodeLayoutArguments(
-                 attributedString: tintedText.text,
-                 backgroundColor: nil,
--                maximumNumberOfLines: (authorAttributedString == nil && itemTags.isEmpty && forumThread == nil && topForumTopicItems.isEmpty) ? 2 : 1,
-+                maximumNumberOfLines: (authorAttributedString == nil && itemTags.isEmpty && forumThread == nil && topForumTopicItems.isEmpty && !ecoStyle.singleLinePreview) ? 2 : 1,
-                 truncationType: .end,
-                 constrainedSize: CGSize(width: textMaxWidth, height: .greatestFiniteMagnitude),
-                 alignment: .natural,
-@@ -4235,7 +4282,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
-             let maxTitleLines: Int
-             switch item.index {
-             case .forum:
--                maxTitleLines = 2
-+                maxTitleLines = ecoStyle.singleLinePreview ? 1 : 2
-             case .chatList:
-                 maxTitleLines = 1
-             }
-@@ -4445,6 +4492,8 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
-                 peerRevealOptions = []
-                 peerLeftRevealOptions = []
-             }
-+            peerRevealOptions = ecoStyle.revealOptions(peerRevealOptions)
-+            peerLeftRevealOptions = ecoStyle.revealOptions(peerLeftRevealOptions)
-             
-             let (onlineLayout, onlineApply) = onlineLayout(online, onlineIsVoiceChat)
-             var animateContent = false
-@@ -4456,6 +4505,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
-             
-             let titleSpacing: CGFloat = -1.0
-             let authorSpacing: CGFloat = -3.0
-+            let ecoLineCount = 1 + (authorLayout.height.isZero ? 0 : 1) + (itemTags.isEmpty ? 0 : 1)
-             var itemHeight: CGFloat = 8.0 * 2.0 + 1.0
-             itemHeight -= 21.0
-             if case let .peer(peerData) = item.content, let customMessageListData = peerData.customMessageListData, customMessageListData.commandPrefix != nil {
-@@ -4465,6 +4515,8 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
-                 // The side list's rows fit their preview (one or two lines), as in the design.
-                 let textLineCount = CGFloat(max(1, min(2, textLayout.numberOfLines)))
-                 itemHeight = titleLayout.size.height + measureLayout.size.height * textLineCount + 24.0
-+            } else if !ecoStyle.isStandard {
-+                itemHeight = ecoStyle.itemHeight(titleHeight: titleLayout.size.height, lineHeight: measureLayout.size.height, lineCount: ecoLineCount, avatarDiameter: avatarDiameter)
-             } else {
-                 itemHeight += titleLayout.size.height
-                 itemHeight += measureLayout.size.height * 3.0
-@@ -4473,8 +4525,9 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
-             }
-                         
-             // A side-list row centers its title and preview between the paddings.
--            let sideListContentOffset: CGFloat = (item.isSideListCompactPeerRow || (item.interaction.isSideListMode && item.interaction.isInlineMode)) ? 4.0 : 0.0
--            let rawContentRect = CGRect(origin: CGPoint(x: 2.0, y: layoutOffset + floor(item.presentationData.fontSize.itemListBaseFontSize * 8.0 / 17.0) + sideListContentOffset), size: CGSize(width: rawContentWidth, height: itemHeight - 12.0 - 9.0))
-+            let contentBaseOffset = floor(item.presentationData.fontSize.itemListBaseFontSize * 8.0 / 17.0)
-+            let sideListContentOffset: CGFloat = (item.isSideListCompactPeerRow || (item.interaction.isSideListMode && item.interaction.isInlineMode)) ? 4.0 : (ecoStyle.isStandard ? 0.0 : ecoStyle.contentOffset(itemHeight: itemHeight, titleHeight: titleLayout.size.height, lineHeight: measureLayout.size.height, lineCount: ecoLineCount, baseOffset: contentBaseOffset))
-+            let rawContentRect = CGRect(origin: CGPoint(x: 2.0, y: layoutOffset + contentBaseOffset + sideListContentOffset), size: CGSize(width: rawContentWidth, height: itemHeight - 12.0 - 9.0))
-             
-             let insets = ChatListItemNode.insets(first: first, last: last, firstWithHeader: firstWithHeader)
-             var heightOffset: CGFloat = 0.0
-@@ -4651,7 +4704,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
-                     if let inlineNavigationLocation = item.interaction.inlineNavigationLocation {
-                         // The inline forum's avatars column is 72 pt; the avatar keeps its left edge, 16 pt in since 2026-05
-                         // (10 before), so 48 pt (54 before) keeps the original 8 pt between it and the forum.
--                        let targetAvatarScale: CGFloat = floor(item.presentationData.fontSize.itemListBaseFontSize * 48.0 / 17.0) / avatarFrame.width
-+                        let targetAvatarScale: CGFloat = min(floor(item.presentationData.fontSize.itemListBaseFontSize * 48.0 / 17.0), avatarFrame.width) / avatarFrame.width
-                         avatarScale = targetAvatarScale * inlineNavigationLocation.progress + 1.0 * (1.0 - inlineNavigationLocation.progress)
-                         
-                         let targetAvatarScaleOffset: CGFloat = -(avatarFrame.width - avatarFrame.width * avatarScale) * 0.5
-@@ -5705,7 +5758,13 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
+@@ -5705,7 +5742,13 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                      } else {
                          lastLineRect = CGRect(origin: CGPoint(), size: titleLayout.size)
                      }
@@ -829,7 +722,7 @@ index fda06c0cf362cda89da209587540aed9b5c87523..c2216ddaca648bd4bc543bebc8c1721b
                      if let currentStatusIconContent {
                          let statusIconView: ComponentHostView<Empty>
                          let statusIconIsNew = strongSelf.statusIconView == nil
-@@ -5788,6 +5847,11 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
+@@ -5788,6 +5831,11 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                          credibilityIconView.removeFromSuperview()
                      }
                      
@@ -841,7 +734,7 @@ index fda06c0cf362cda89da209587540aed9b5c87523..c2216ddaca648bd4bc543bebc8c1721b
                      if let currentVerifiedIconContent {
                          let verifiedIconView: ComponentHostView<Empty>
                          let verifiedIconIsNew = strongSelf.verifiedIconView == nil
-@@ -6003,7 +6067,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
+@@ -6003,7 +6051,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                      
                      strongSelf.updateLayout(size: CGSize(width: layout.contentSize.width, height: itemHeight), leftInset: params.leftInset, rightInset: params.rightInset)
                      
@@ -850,77 +743,6 @@ index fda06c0cf362cda89da209587540aed9b5c87523..c2216ddaca648bd4bc543bebc8c1721b
                          strongSelf.setRevealOptions((left: [], right: []), enableAnimations: item.context.sharedContext.energyUsageSettings.fullTranslucency)
                      } else {
                          strongSelf.setRevealOptions((left: peerLeftRevealOptions, right: peerRevealOptions), enableAnimations: item.context.sharedContext.energyUsageSettings.fullTranslucency)
-diff --git a/submodules/ChatListUI/Sources/Node/ChatListItemEcoStyle.swift b/submodules/ChatListUI/Sources/Node/ChatListItemEcoStyle.swift
-new file mode 100644
-index 0000000000000000000000000000000000000000..e4bee3c7b0cee2cdcea7c31ab5f66d0183aafe59
---- /dev/null
-+++ b/submodules/ChatListUI/Sources/Node/ChatListItemEcoStyle.swift
-@@ -0,0 +1,65 @@
-+import Foundation
-+import UIKit
-+import Display
-+import ItemListUI
-+import EcoPreferences
-+
-+struct ChatListItemEcoStyle: Equatable {
-+    let compact: Bool
-+    let singleLinePreview: Bool
-+
-+    static let standard = ChatListItemEcoStyle(compact: false, singleLinePreview: false)
-+
-+    var isStandard: Bool {
-+        return !self.compact && !self.singleLinePreview
-+    }
-+
-+    static func resolve(_ item: ChatListItem) -> ChatListItemEcoStyle {
-+        if item.interaction.isSideListMode || item.interaction.isInlineMode || item.peerSelection != nil {
-+            return .standard
-+        }
-+        if case let .peer(peerData) = item.content, let customMessageListData = peerData.customMessageListData, customMessageListData.commandPrefix != nil {
-+            return .standard
-+        }
-+        let preferences = EcoPreferences.shared
-+        let compact = preferences.compactChatList
-+        return ChatListItemEcoStyle(compact: compact, singleLinePreview: compact || preferences.chatListLines == .two)
-+    }
-+
-+    func avatarDiameter(_ diameter: CGFloat) -> CGFloat {
-+        if self.compact {
-+            return floor(diameter / 1.5)
-+        } else if self.singleLinePreview {
-+            return floor(diameter / 1.25)
-+        } else {
-+            return diameter
-+        }
-+    }
-+
-+    private var verticalPadding: CGFloat {
-+        return self.compact ? 16.0 : 22.0
-+    }
-+
-+    private var avatarVerticalInset: CGFloat {
-+        return self.compact ? 6.0 : 8.0
-+    }
-+
-+    func itemHeight(titleHeight: CGFloat, lineHeight: CGFloat, lineCount: Int, avatarDiameter: CGFloat) -> CGFloat {
-+        let contentHeight = titleHeight + lineHeight * CGFloat(lineCount) + self.verticalPadding
-+        return ceil(max(contentHeight, avatarDiameter + self.avatarVerticalInset * 2.0))
-+    }
-+
-+    func contentOffset(itemHeight: CGFloat, titleHeight: CGFloat, lineHeight: CGFloat, lineCount: Int, baseOffset: CGFloat) -> CGFloat {
-+        let contentHeight = titleHeight + lineHeight * CGFloat(lineCount)
-+        return floorToScreenPixels((itemHeight - contentHeight) / 2.0) - baseOffset
-+    }
-+
-+    func revealOptions(_ options: [ItemListRevealOption]) -> [ItemListRevealOption] {
-+        guard self.compact else {
-+            return options
-+        }
-+        return options.map { option in
-+            return ItemListRevealOption(key: option.key, title: option.title, icon: .none, color: option.color, iconColor: option.iconColor, textColor: option.textColor, isDestructive: option.isDestructive)
-+        }
-+    }
-+}
 diff --git a/submodules/ChatListUI/Sources/Node/ChatListNode.swift b/submodules/ChatListUI/Sources/Node/ChatListNode.swift
 index ab60a3b2be1443a836aa864ec0ac8539e939a530..f760b9fa36391213dd9de4dc62ec48e30e4892f5 100644
 --- a/submodules/ChatListUI/Sources/Node/ChatListNode.swift
@@ -1661,7 +1483,7 @@ index 950db81185c38d91fdc8ab8cacc3878a15b21420..9f78906a4634b99fd75c50bfbce02cac
          "//submodules/Display",
      	"//submodules/SSignalKit/SwiftSignalKit",
 diff --git a/submodules/TabBarUI/Sources/TabBarContollerNode.swift b/submodules/TabBarUI/Sources/TabBarContollerNode.swift
-index 128c538e2a6e196e1ce1e37cfa829e597386e814..130a06d29c4dc033221c96b7aa7b1b4c5359b66d 100644
+index 128c538e2a6e196e1ce1e37cfa829e597386e814..a9ad3b25d74d0ee05f1bc9d690b3b18e6180aa2e 100644
 --- a/submodules/TabBarUI/Sources/TabBarContollerNode.swift
 +++ b/submodules/TabBarUI/Sources/TabBarContollerNode.swift
 @@ -8,6 +8,7 @@ import ComponentDisplayAdapters
@@ -1715,7 +1537,7 @@ index 128c538e2a6e196e1ce1e37cfa829e597386e814..130a06d29c4dc033221c96b7aa7b1b4c
                  isCompact: isCompact,
 -                usesSystemLayout: !isWide
 +                usesSystemLayout: !isWide,
-+                fillsAvailableLength: sidePlacement == nil && !isNativeCompact && !params.showsTabNames
++                compactSizing: sidePlacement != nil || isNativeCompact || params.showsTabNames ? .hugging : (params.wideTabBar ? .filling : .spacious)
              )),
              environment: {},
              containerSize: sidePlacement?.frame.size ?? CGSize(width: params.layout.size.width - tabBarSideInset * 2.0, height: 100.0)
@@ -5393,109 +5215,6 @@ index 85259ebb70a3835b0d09ca74cb9349712ad285c4..620e0fc1863172359bb029ff0cc6abe6
          self.validLayout = (size, bottomInset)
          
          transition.updateFrame(view: self.blurredView, frame: CGRect(origin: CGPoint(), size: size))
-diff --git a/submodules/TelegramUI/Components/Stories/StoryContainerScreen/BUILD b/submodules/TelegramUI/Components/Stories/StoryContainerScreen/BUILD
-index 575650fe488ad26b6cf0273bb14a358c2a8a79ca..3afa8627ad1b328683a54f6495631c4bf64ea92a 100644
---- a/submodules/TelegramUI/Components/Stories/StoryContainerScreen/BUILD
-+++ b/submodules/TelegramUI/Components/Stories/StoryContainerScreen/BUILD
-@@ -12,6 +12,9 @@ swift_library(
-         "-warnings-as-errors",
-     ],
-     deps = [
-+        "//EcoGram/Preferences:EcoPreferences",
-+        "//EcoGram/Strings:EcoStrings",
-+        "//EcoGram/Ayu/Settings:AyuSettings",
-         "//submodules/UrlWhitelist",
-         "//submodules/Display",
-         "//submodules/AsyncDisplayKit",
-diff --git a/submodules/TelegramUI/Components/Stories/StoryContainerScreen/Sources/EcoStoryWarning.swift b/submodules/TelegramUI/Components/Stories/StoryContainerScreen/Sources/EcoStoryWarning.swift
-new file mode 100644
-index 0000000000000000000000000000000000000000..9e3d29c9814edeed4a57fc3cb29f4a9dd39b4af6
---- /dev/null
-+++ b/submodules/TelegramUI/Components/Stories/StoryContainerScreen/Sources/EcoStoryWarning.swift
-@@ -0,0 +1,20 @@
-+import Foundation
-+import Display
-+import SwiftSignalKit
-+import TelegramCore
-+import AccountContext
-+import TelegramPresentationData
-+import PresentationDataUtils
-+import EcoPreferences
-+import EcoStrings
-+import AyuSettings
-+
-+func ecoStoryWarningController(context: AccountContext, peer: EnginePeer, isInStealthMode: Bool, view: @escaping () -> Void, cancel: @escaping () -> Void) -> ViewController {
-+    let presentationData = context.sharedContext.currentPresentationData.with { $0 }.withUpdated(theme: defaultDarkColorPresentationTheme)
-+    let strings = EcoFeatureStrings(languageCode: presentationData.strings.baseLanguageCode)
-+    let isHidden = isInStealthMode || EcoPreferences.shared.storyStealthMode || AyuSettings.shared.suppressStoryViews(peerId: peer.id.toInt64())
-+    return textAlertController(context: context, updatedPresentationData: (presentationData, .single(presentationData)), title: strings.get(.storyWarnTitle), text: strings.format(isHidden ? .storyWarnNoticeStealth : .storyWarnNotice, peer.compactDisplayTitle), actions: [
-+        TextAlertAction(type: .genericAction, title: presentationData.strings.Common_Cancel, action: cancel),
-+        TextAlertAction(type: .defaultAction, title: presentationData.strings.Chat_StoryMentionAction, action: view)
-+    ], dismissOnOutsideTap: false)
-+}
-diff --git a/submodules/TelegramUI/Components/Stories/StoryContainerScreen/Sources/StoryContainerScreen.swift b/submodules/TelegramUI/Components/Stories/StoryContainerScreen/Sources/StoryContainerScreen.swift
-index 4ebe39eb1aa727b17225b21b9f40d4e335fe4839..69ab5b6890ae654c00397600205c5fee7c086a0e 100644
---- a/submodules/TelegramUI/Components/Stories/StoryContainerScreen/Sources/StoryContainerScreen.swift
-+++ b/submodules/TelegramUI/Components/Stories/StoryContainerScreen/Sources/StoryContainerScreen.swift
-@@ -19,6 +19,7 @@ import TooltipUI
- import ChatEntityKeyboardInputNode
- import notify
- import TelegramNotices
-+import EcoPreferences
- 
- func hasFirstResponder(_ view: UIView) -> Bool {
-     if view.isFirstResponder {
-@@ -449,6 +450,8 @@ private final class StoryContainerScreenComponent: Component {
-         private let interactionGuide = ComponentView<Empty>()
-         private var isDisplayingInteractionGuide: Bool = false
-         private var displayInteractionGuideDisposable: Disposable?
-+        private var isDisplayingStoriesWarning: Bool = false
-+        private var isPresentingStoriesWarning: Bool = false
-         
-         private var previousSeekTime: Double?
-         private var initialSeekTimestamp: Double?
-@@ -1473,6 +1476,8 @@ private final class StoryContainerScreenComponent: Component {
-                     }
-                 })
-                 
-+                self.isDisplayingStoriesWarning = EcoPreferences.shared.warnOnStoriesOpen
-+                
-                 update = true
-             }
-             
-@@ -1643,6 +1648,23 @@ private final class StoryContainerScreenComponent: Component {
-                 self.backgroundEffectView.removeFromSuperview()
-             }
-             
-+            if self.isDisplayingStoriesWarning, !self.isPresentingStoriesWarning, let slice = component.content.stateValue?.slice, let controller = environment.controller() {
-+                if slice.peer.id == component.context.account.peerId {
-+                    self.isDisplayingStoriesWarning = false
-+                } else {
-+                    self.isPresentingStoriesWarning = true
-+                    controller.present(ecoStoryWarningController(context: component.context, peer: slice.peer, isInStealthMode: stealthModeTimeout != nil, view: { [weak self] in
-+                        guard let self else {
-+                            return
-+                        }
-+                        self.isDisplayingStoriesWarning = false
-+                        self.state?.updated(transition: .immediate)
-+                    }, cancel: { [weak controller] in
-+                        controller?.dismiss()
-+                    }), in: .current)
-+                }
-+            }
-+            
-             var isProgressPaused = false
-             if self.itemSetPanState != nil {
-                 isProgressPaused = true
-@@ -1659,7 +1681,7 @@ private final class StoryContainerScreenComponent: Component {
-             if self.pendingNavigationToItemId != nil {
-                 isProgressPaused = true
-             }
--            if self.isDisplayingInteractionGuide {
-+            if self.isDisplayingInteractionGuide || self.isDisplayingStoriesWarning {
-                 isProgressPaused = true
-             }
-             
 diff --git a/submodules/TelegramUI/Components/TabBarComponent/BUILD b/submodules/TelegramUI/Components/TabBarComponent/BUILD
 index a6655efb0baf0ae0ab0c5025531d25d8b1ea8e9f..052ac82c45c5082b21f20bca9a2acec38ebb1c02 100644
 --- a/submodules/TelegramUI/Components/TabBarComponent/BUILD
@@ -5509,7 +5228,7 @@ index a6655efb0baf0ae0ab0c5025531d25d8b1ea8e9f..052ac82c45c5082b21f20bca9a2acec3
          "//submodules/TelegramPresentationData",
          "//submodules/ComponentFlow",
 diff --git a/submodules/TelegramUI/Components/TabBarComponent/Sources/TabBarComponent.swift b/submodules/TelegramUI/Components/TabBarComponent/Sources/TabBarComponent.swift
-index 82ac96d6ab884aba8750278557219f0ec101d3d6..91a80309a43793ac563ab8ad870f7734a0acb3d7 100644
+index 82ac96d6ab884aba8750278557219f0ec101d3d6..290f41f1b7c0de9d0c505d8b245a25af2e25b34c 100644
 --- a/submodules/TelegramUI/Components/TabBarComponent/Sources/TabBarComponent.swift
 +++ b/submodules/TelegramUI/Components/TabBarComponent/Sources/TabBarComponent.swift
 @@ -14,6 +14,7 @@ import AppBundle
@@ -5524,7 +5243,7 @@ index 82ac96d6ab884aba8750278557219f0ec101d3d6..91a80309a43793ac563ab8ad870f7734
      /// A horizontal regular bar takes iOS 27's portrait tab bar layout (`tabBarSystemItemsLayout`); without it, its
      /// items share the available width (`tabBarItemsLayout`), as where iOS would switch to its wide bar.
      public let usesSystemLayout: Bool
-+    public let fillsAvailableLength: Bool
++    public let compactSizing: TabBarCompactSizing
  
      public init(
          theme: PresentationTheme,
@@ -5534,7 +5253,7 @@ index 82ac96d6ab884aba8750278557219f0ec101d3d6..91a80309a43793ac563ab8ad870f7734
          isCompact: Bool,
 -        usesSystemLayout: Bool = true
 +        usesSystemLayout: Bool = true,
-+        fillsAvailableLength: Bool = false
++        compactSizing: TabBarCompactSizing = .hugging
      ) {
          self.theme = theme
          self.tintSelectedItem = tintSelectedItem
@@ -5542,7 +5261,7 @@ index 82ac96d6ab884aba8750278557219f0ec101d3d6..91a80309a43793ac563ab8ad870f7734
          self.axis = axis
          self.isCompact = isCompact
          self.usesSystemLayout = usesSystemLayout
-+        self.fillsAvailableLength = fillsAvailableLength
++        self.compactSizing = compactSizing
      }
      
      public static func ==(lhs: TabBarComponent, rhs: TabBarComponent) -> Bool {
@@ -5550,7 +5269,7 @@ index 82ac96d6ab884aba8750278557219f0ec101d3d6..91a80309a43793ac563ab8ad870f7734
          if lhs.usesSystemLayout != rhs.usesSystemLayout {
              return false
          }
-+        if lhs.fillsAvailableLength != rhs.fillsAvailableLength {
++        if lhs.compactSizing != rhs.compactSizing {
 +            return false
 +        }
          return true
@@ -5564,29 +5283,46 @@ index 82ac96d6ab884aba8750278557219f0ec101d3d6..91a80309a43793ac563ab8ad870f7734
 +                itemsLayout = tabBarSystemItemsLayout(fittedItemWidths: titleWidths, availableLength: availableLength, hasAccessory: search != nil || EcoPreferences.shared.wideTabBar)
              } else {
 -                itemsLayout = tabBarItemsLayout(axis: component.axis, isCompact: component.isCompact, unboundItemWidths: titleWidths.map { $0 + 10.0 * 2.0 }, availableLength: availableLength)
-+                itemsLayout = tabBarItemsLayout(axis: component.axis, isCompact: component.isCompact, fillsAvailableLength: component.fillsAvailableLength, unboundItemWidths: titleWidths.map { $0 + 10.0 * 2.0 }, availableLength: availableLength)
++                itemsLayout = tabBarItemsLayout(axis: component.axis, isCompact: component.isCompact, compactSizing: component.compactSizing, unboundItemWidths: titleWidths.map { $0 + 10.0 * 2.0 }, availableLength: availableLength)
              }
              let tabsSize = itemsLayout.size
  
 diff --git a/submodules/TelegramUI/Components/TabBarLayout/Sources/TabBarItemsLayout.swift b/submodules/TelegramUI/Components/TabBarLayout/Sources/TabBarItemsLayout.swift
-index 6548cde897e1d9dd0f4b2980fa531994b3c79544..d45672ccc7010318cca4876c94abb7b22bb572f5 100644
+index 6548cde897e1d9dd0f4b2980fa531994b3c79544..ba27fef691b8ca3c3e5bab04b296e87ec15ebb47 100644
 --- a/submodules/TelegramUI/Components/TabBarLayout/Sources/TabBarItemsLayout.swift
 +++ b/submodules/TelegramUI/Components/TabBarLayout/Sources/TabBarItemsLayout.swift
-@@ -38,7 +38,7 @@ public struct TabBarItemsLayout: Equatable {
+@@ -17,6 +17,13 @@ public let tabBarCompactItemThickness: CGFloat = 40.0
+ /// A horizontal compact bar that would hug its items within this much of its available length takes the
+ /// whole length instead: a small leftover gap on each side reads as a mistake rather than a design.
+ private let tabBarCompactFillThreshold: CGFloat = 60.0
++public let tabBarSpaciousCompactItemLength: CGFloat = 64.0
++
++public enum TabBarCompactSizing: Equatable {
++    case hugging
++    case spacious
++    case filling
++}
+ 
+ public struct TabBarItemsLayout: Equatable {
+     /// The bar: its items plus the inner inset on every side.
+@@ -38,7 +45,7 @@ public struct TabBarItemsLayout: Equatable {
  /// that a horizontal compact bar hugging them within `tabBarCompactFillThreshold` of `availableLength`
  /// (or beyond it) takes `availableLength`, its items sharing it equally. The widths are unused outside
  /// horizontal regular, and `availableLength` on the vertical axis.
 -public func tabBarItemsLayout(axis: TabBarAxis, isCompact: Bool, unboundItemWidths: [CGFloat], availableLength: CGFloat) -> TabBarItemsLayout {
-+public func tabBarItemsLayout(axis: TabBarAxis, isCompact: Bool, fillsAvailableLength: Bool = false, unboundItemWidths: [CGFloat], availableLength: CGFloat) -> TabBarItemsLayout {
++public func tabBarItemsLayout(axis: TabBarAxis, isCompact: Bool, compactSizing: TabBarCompactSizing = .hugging, unboundItemWidths: [CGFloat], availableLength: CGFloat) -> TabBarItemsLayout {
      let count = unboundItemWidths.count
      let thickness = isCompact ? tabBarCompactItemThickness : tabBarItemLength
  
-@@ -52,7 +52,7 @@ public func tabBarItemsLayout(axis: TabBarAxis, isCompact: Bool, unboundItemWidt
+@@ -52,7 +59,10 @@ public func tabBarItemsLayout(axis: TabBarAxis, isCompact: Bool, unboundItemWidt
              let weight = availableItemsLength / unboundItemWidths.reduce(0.0, +)
              lengths = unboundItemWidths.map { floorToScreenPixels($0 * weight) }
          }
 -    } else if axis == .horizontal && isCompact && count != 0 && availableLength - (CGFloat(count) * tabBarItemLength + tabBarInnerInset * 2.0) < tabBarCompactFillThreshold {
-+    } else if axis == .horizontal && isCompact && count != 0 && (fillsAvailableLength || availableLength - (CGFloat(count) * tabBarItemLength + tabBarInnerInset * 2.0) < tabBarCompactFillThreshold) {
++    } else if axis == .horizontal && isCompact && count != 0 && compactSizing == .spacious {
++        let equalLength = floorToScreenPixels((availableLength - tabBarInnerInset * 2.0) / CGFloat(count))
++        lengths = Array(repeating: min(tabBarSpaciousCompactItemLength, equalLength), count: count)
++    } else if axis == .horizontal && isCompact && count != 0 && (compactSizing == .filling || availableLength - (CGFloat(count) * tabBarItemLength + tabBarInnerInset * 2.0) < tabBarCompactFillThreshold) {
          let equalLength = floorToScreenPixels((availableLength - tabBarInnerInset * 2.0) / CGFloat(count))
          lengths = Array(repeating: equalLength, count: count)
      } else {

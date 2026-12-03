@@ -47,25 +47,16 @@ public struct EcoSettingsStrings {
         case allChatsTitleDefault
         case allChatsTitleShort
         case allChatsTitleLong
-        case compactChatList
         case disableChatSwipeOptions
         case disableDeleteChatSwipeOption
-        case compactChatListFooter
-        case chatListLinesFooter
         case chatSwipeHeader
         case galleryHeader
         case hideAccountInNotificationsFooter
         case networkHeader
         case uploadSpeedBoostFooter
-        case chatListLinesHeader
-        case chatListLinesTwo
-        case chatListLinesThree
         case hideStories
-        case warnOnStoriesOpen
         case storyStealthMode
         case storyStealthModeFooter
-        case disableSwipeToRecordStory
-        case disableSwipeToRecordStoryFooter
         case secondsInMessages
         case wideChannelPosts
         case compactReactions
@@ -115,6 +106,9 @@ public struct EcoSettingsStrings {
         case pipSwipeUp
         case pipSwipeDown
         case pipSwipeNone
+        case pipSwipeFooter
+        case galleryFooter
+        case notificationsSectionHeader
     }
 
     private static let table: [Key: (en: String, ru: String, ja: String)] = [
@@ -161,25 +155,16 @@ public struct EcoSettingsStrings {
         .allChatsTitleDefault: ("Default", "По умолчанию", "デフォルト"),
         .allChatsTitleShort: ("Short", "Короткое", "短い"),
         .allChatsTitleLong: ("Long", "Длинное", "長い"),
-        .compactChatList: ("Compact Chat List", "Компактный список чатов", "コンパクトなチャットリスト"),
         .disableChatSwipeOptions: ("Disable Swipe Actions", "Отключить действия по свайпу", "スワイプ操作を無効化"),
         .disableDeleteChatSwipeOption: ("Disable Swipe to Delete", "Отключить удаление свайпом", "スワイプで削除を無効化"),
-        .compactChatListFooter: ("Smaller avatars and one-line message previews fit more chats on the screen.", "Аватарки меньше, а превью сообщений в одну строку: на экране помещается больше чатов.", "アバターを小さくし、プレビューを1行にして、より多くのチャットを表示します。"),
-        .chatListLinesFooter: ("With 2 lines the chat name is followed by a single line of the last message.", "В режиме «2 строки» под названием чата показывается одна строка последнего сообщения.", "「2行」ではチャット名の下に最後のメッセージを1行表示します。"),
         .chatSwipeHeader: ("SWIPE ACTIONS", "ДЕЙСТВИЯ ПО СВАЙПУ", "スワイプ操作"),
         .galleryHeader: ("GALLERY", "ГАЛЕРЕЯ", "ギャラリー"),
         .hideAccountInNotificationsFooter: ("With several accounts, notifications no longer show which account they came to.", "При нескольких аккаунтах уведомления перестанут показывать, на какой аккаунт они пришли.", "複数アカウント使用時、通知に受信アカウントを表示しません。"),
         .networkHeader: ("NETWORK", "СЕТЬ", "ネットワーク"),
         .uploadSpeedBoostFooter: ("Uploads files in larger parts over more parallel connections.", "Файлы отправляются более крупными частями в несколько потоков.", "より大きな単位・多くの並列接続でファイルを送信します。"),
-        .chatListLinesHeader: ("MESSAGE PREVIEW", "ПРЕВЬЮ СООБЩЕНИЙ", "メッセージのプレビュー"),
-        .chatListLinesTwo: ("2 Lines", "2 строки", "2行"),
-        .chatListLinesThree: ("3 Lines", "3 строки", "3行"),
         .hideStories: ("Hide Stories", "Скрыть истории", "ストーリーを隠す"),
-        .warnOnStoriesOpen: ("Ask Before Viewing", "Спрашивать перед просмотром", "表示前に確認"),
         .storyStealthMode: ("Stealth Mode", "Режим инкогнито", "ステルスモード"),
         .storyStealthModeFooter: ("Opens Telegram's stealth mode without Premium.", "Открывает режим инкогнито Telegram без Premium.", "PremiumなしでTelegramのステルスモードを使えます。"),
-        .disableSwipeToRecordStory: ("Disable Swipe to Record", "Отключить свайп для записи", "スワイプで撮影を無効化"),
-        .disableSwipeToRecordStoryFooter: ("The swipe opens the camera only while Chats is the first tab: otherwise it switches to the tab on the left.", "Свайп открывает камеру, только когда «Чаты» стоят первой вкладкой, иначе он переключает на вкладку слева.", "スワイプでカメラが開くのは「チャット」が最初のタブのときだけです。それ以外では左のタブに切り替わります。"),
         .secondsInMessages: ("Seconds in Time", "Секунды во времени", "時刻に秒を表示"),
         .wideChannelPosts: ("Wide Channel Posts", "Широкие посты каналов", "チャンネル投稿を広く表示"),
         .compactReactions: ("Compact Reactions", "Компактные реакции", "コンパクトなリアクション"),
@@ -227,10 +212,13 @@ public struct EcoSettingsStrings {
         .restartRequired: ("Restart ecoGram to apply this change.", "Перезапустите ecoGram, чтобы применить изменение.", "変更を適用するには ecoGram を再起動してください。"),
         .restartNow: ("Restart", "Перезапуск", "再起動"),
         .downloadBoostFooter: ("More parallel connections and larger parts. If your network struggles, pick a lower level.", "Больше параллельных соединений и крупнее части файла. Если сеть не справляется, выберите уровень ниже.", "並列接続を増やし、ファイルの分割を大きくします。回線が不安定なら低い設定を選んでください。"),
-        .pipSwipeHeader: ("SWIPE VIDEO TO PICTURE IN PICTURE", "СВАЙП ВИДЕО В «КАРТИНКУ В КАРТИНКЕ»", "スワイプでピクチャ・イン・ピクチャ"),
+        .pipSwipeHeader: ("PICTURE IN PICTURE", "КАРТИНКА В КАРТИНКЕ", "ピクチャ・イン・ピクチャ"),
         .pipSwipeUp: ("Up", "Вверх", "上"),
         .pipSwipeDown: ("Down", "Вниз", "下"),
-        .pipSwipeNone: ("Off", "Выключено", "オフ")
+        .pipSwipeNone: ("Off", "Выключено", "オフ"),
+        .pipSwipeFooter: ("Swipe a playing video in this direction to keep watching it in a floating window.", "Смахните видео в эту сторону, чтобы продолжить смотреть его в плавающем окне.", "再生中の動画をこの方向にスワイプすると、フローティングウインドウで視聴を続けられます。"),
+        .galleryFooter: ("The live camera tile at the start of the attachment gallery.", "Живое окно камеры в начале галереи вложений.", "添付ギャラリーの先頭にあるカメラのライブ表示です。"),
+        .notificationsSectionHeader: ("NOTIFICATIONS", "УВЕДОМЛЕНИЯ", "通知")
     ]
 
     private let strings: EcoStrings
