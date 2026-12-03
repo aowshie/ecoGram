@@ -11,7 +11,6 @@ swift_library(
         "//submodules/SSignalKit/SwiftSignalKit:SwiftSignalKit",
         "//submodules/Display:Display",
         "//submodules/AsyncDisplayKit:AsyncDisplayKit",
-        "//submodules/LegacyComponents:LegacyComponents",
         "//submodules/AppBundle:AppBundle",
         "//submodules/TelegramCore:TelegramCore",
         "//submodules/TelegramPresentationData:TelegramPresentationData",
@@ -20,6 +19,8 @@ swift_library(
         "//submodules/ItemListPeerActionItem:ItemListPeerActionItem",
         "//submodules/AccountContext:AccountContext",
         "//submodules/SettingsUI:SettingsUI",
+        "//submodules/ComponentFlow:ComponentFlow",
+        "//submodules/TelegramUI/Components/SliderComponent:SliderComponent",
     ],
     visibility = [
         "//visibility:public",

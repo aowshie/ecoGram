@@ -97,11 +97,13 @@ func ecoFeatureSections(_ category: EcoFeatureCategory, strings: EcoSettingsStri
     switch category {
     case .profile:
         var appearance = [EcoFeatureToggle(legacyStrings.get(.hideProfileShortcuts), \.hideProfileShortcuts)]
+        var appearanceFooter: String?
         if !ecoHasDynamicIsland {
             appearance.append(EcoFeatureToggle(legacyStrings.get(.islandAvatarAnimation), \.islandAvatarAnimation))
+            appearanceFooter = environment.profileV2 ? s(.islandEffectProfileV2Footer) : legacyStrings.get(.islandAvatarFooter)
         }
         return [
-            EcoFeatureSection(.toggles(appearance), footer: ecoHasDynamicIsland ? nil : legacyStrings.get(.islandAvatarFooter)),
+            EcoFeatureSection(.toggles(appearance), footer: appearanceFooter),
             EcoFeatureSection(header: s(.profileHeader), .toggles([
                 EcoFeatureToggle(s(.showProfileId), \.showProfileId),
                 EcoFeatureToggle(s(.showDataCenter), \.showDataCenter),
@@ -112,26 +114,18 @@ func ecoFeatureSections(_ category: EcoFeatureCategory, strings: EcoSettingsStri
             EcoFeatureSection(header: s(.accountColorsHeader), .slider(EcoFeatureSlider(\.accountColorsSaturation, range: 0 ... 100)), footer: s(.accountColorsFooter))
         ]
     case .experiments:
-        var sections = [
-            EcoFeatureSection(.toggles([EcoFeatureToggle(id: "profileV2", title: s(.profileV2), value: environment.profileV2, apply: environment.setProfileV2)]), footer: s(.profileV2Footer))
-        ]
+        var profileV2Footer = s(.profileV2Footer)
         if !ecoHasDynamicIsland {
-            sections.append(EcoFeatureSection(header: s(.islandStyleHeader), .choice(EcoFeatureChoice(\.islandEffectStyle, title: { style in
-                switch style {
-                case .ecogram:
-                    return s(.islandStyleEcogram)
-                case .telegram:
-                    return s(.islandStyleTelegram)
-                }
-            })), footer: s(.islandStyleFooter)))
+            profileV2Footer += " " + s(.islandEffectProfileV2Footer)
         }
-        return sections
+        return [
+            EcoFeatureSection(.toggles([EcoFeatureToggle(id: "profileV2", title: s(.profileV2), value: environment.profileV2, apply: environment.setProfileV2)]), footer: profileV2Footer)
+        ]
     case .tabs:
         return [
             EcoFeatureSection(.toggles([
                 EcoFeatureToggle(s(.hideTabBar), \.hideTabBar),
                 EcoFeatureToggle(s(.showTabNames), \.showTabNames),
-                EcoFeatureToggle(s(.tabBarSearch), \.tabBarSearchEnabled),
                 EcoFeatureToggle(s(.wideTabBar), \.wideTabBar)
             ]), footer: s(.wideTabBarFooter))
         ]
@@ -154,30 +148,32 @@ func ecoFeatureSections(_ category: EcoFeatureCategory, strings: EcoSettingsStri
             })))
         ]
     case .chatList:
-        return [
-            EcoFeatureSection(.toggles([
-                EcoFeatureToggle(s(.compactChatList), \.compactChatList),
-                EcoFeatureToggle(s(.disableChatSwipeOptions), \.disableChatSwipeOptions),
-                EcoFeatureToggle(s(.disableDeleteChatSwipeOption), \.disableDeleteChatSwipeOption)
-            ])),
-            EcoFeatureSection(header: s(.chatListLinesHeader), .choice(EcoFeatureChoice(\.chatListLines, title: { lines in
+        var sections = [
+            EcoFeatureSection(.toggles([EcoFeatureToggle(s(.compactChatList), \.compactChatList)]), footer: s(.compactChatListFooter))
+        ]
+        if !EcoPreferences.shared.compactChatList {
+            sections.append(EcoFeatureSection(header: s(.chatListLinesHeader), .choice(EcoFeatureChoice(\.chatListLines, title: { lines in
                 switch lines {
-                case .one:
-                    return s(.chatListLinesOne)
                 case .two:
                     return s(.chatListLinesTwo)
                 case .three:
                     return s(.chatListLinesThree)
                 }
-            })))
-        ]
+            })), footer: s(.chatListLinesFooter)))
+        }
+        var swipeOptions = [EcoFeatureToggle(s(.disableChatSwipeOptions), \.disableChatSwipeOptions)]
+        if !EcoPreferences.shared.disableChatSwipeOptions {
+            swipeOptions.append(EcoFeatureToggle(s(.disableDeleteChatSwipeOption), \.disableDeleteChatSwipeOption))
+        }
+        sections.append(EcoFeatureSection(header: s(.chatSwipeHeader), .toggles(swipeOptions)))
+        return sections
     case .stories:
         return [
             EcoFeatureSection(.toggles([
                 EcoFeatureToggle(s(.hideStories), \.hideStories),
-                EcoFeatureToggle(s(.warnOnStoriesOpen), \.warnOnStoriesOpen),
-                EcoFeatureToggle(s(.disableSwipeToRecordStory), \.disableSwipeToRecordStory)
+                EcoFeatureToggle(s(.warnOnStoriesOpen), \.warnOnStoriesOpen)
             ])),
+            EcoFeatureSection(.toggles([EcoFeatureToggle(s(.disableSwipeToRecordStory), \.disableSwipeToRecordStory)]), footer: s(.disableSwipeToRecordStoryFooter)),
             EcoFeatureSection(.toggles([EcoFeatureToggle(s(.storyStealthMode), \.storyStealthMode)]), footer: s(.storyStealthModeFooter))
         ]
     case .messages:
@@ -246,13 +242,12 @@ func ecoFeatureSections(_ category: EcoFeatureCategory, strings: EcoSettingsStri
             })), footer: s(.translationServiceFooter))
         ]
     case .other:
+        var gallery = [EcoFeatureToggle(s(.disableGalleryCamera), \.disableGalleryCamera)]
+        if !EcoPreferences.shared.disableGalleryCamera {
+            gallery.append(EcoFeatureToggle(s(.disableGalleryCameraPreview), \.disableGalleryCameraPreview))
+        }
         return [
-            EcoFeatureSection(.toggles([
-                EcoFeatureToggle(s(.disableGalleryCamera), \.disableGalleryCamera),
-                EcoFeatureToggle(s(.disableGalleryCameraPreview), \.disableGalleryCameraPreview),
-                EcoFeatureToggle(s(.hideAccountInNotifications), \.hideAccountInNotifications),
-                EcoFeatureToggle(s(.uploadSpeedBoost), \.uploadSpeedBoost)
-            ])),
+            EcoFeatureSection(header: s(.galleryHeader), .toggles(gallery)),
             EcoFeatureSection(header: s(.pipSwipeHeader), .choice(EcoFeatureChoice(\.videoPictureInPictureSwipe, title: { direction in
                 switch direction {
                 case .up:
@@ -263,6 +258,8 @@ func ecoFeatureSections(_ category: EcoFeatureCategory, strings: EcoSettingsStri
                     return s(.pipSwipeNone)
                 }
             }))),
+            EcoFeatureSection(.toggles([EcoFeatureToggle(s(.hideAccountInNotifications), \.hideAccountInNotifications)]), footer: s(.hideAccountInNotificationsFooter)),
+            EcoFeatureSection(header: s(.networkHeader), .toggles([EcoFeatureToggle(s(.uploadSpeedBoost), \.uploadSpeedBoost)]), footer: s(.uploadSpeedBoostFooter)),
             EcoFeatureSection(header: s(.downloadBoostHeader), .choice(EcoFeatureChoice(\.downloadSpeedBoost, title: { boost in
                 switch boost {
                 case .none:

@@ -194,8 +194,6 @@ public final class EcoPreferences {
             .report: false,
             .saveToFiles: true,
             .viewReplies: false,
-            .saveToCloud: false,
-            .hideForwardName: false,
             .reply: true,
             .pin: true,
             .restrict: true,

@@ -1,10 +1,5 @@
 import Foundation
 
-public enum EcoIslandEffectStyle: String, CaseIterable {
-    case ecogram
-    case telegram
-}
-
 extension EcoPreferences {
     static let profileDefaults: [String: Any] = [
         "hidePhoneInSettings": true,
@@ -12,8 +7,7 @@ extension EcoPreferences {
         "showDC": false,
         "showCreationDate": true,
         "showRegDate": true,
-        "accountColorsSaturation": 100,
-        "islandEffectStyle": EcoIslandEffectStyle.ecogram.rawValue
+        "accountColorsSaturation": 100
     ]
 
     public var hidePhoneInSettings: Bool {
@@ -44,10 +38,5 @@ extension EcoPreferences {
     public var accountColorsSaturation: Int32 {
         get { return max(0, min(100, self.int32("accountColorsSaturation"))) }
         set { self.setOption(Int(max(0, min(100, newValue))), "accountColorsSaturation") }
-    }
-
-    public var islandEffectStyle: EcoIslandEffectStyle {
-        get { return self.choice("islandEffectStyle", fallback: .ecogram) }
-        set { self.setOption(newValue.rawValue, "islandEffectStyle") }
     }
 }

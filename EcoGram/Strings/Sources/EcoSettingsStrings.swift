@@ -3,6 +3,8 @@ import Foundation
 public struct EcoSettingsStrings {
     public enum Key: CaseIterable {
         case interfaceHeader
+        case restartRequired
+        case restartNow
         case mediaHeader
         case profile
         case experiments
@@ -30,15 +32,13 @@ public struct EcoSettingsStrings {
         case accountColorsFooter
         case profileV2
         case profileV2Footer
-        case islandStyleHeader
-        case islandStyleEcogram
-        case islandStyleTelegram
-        case islandStyleFooter
+        case islandEffectProfileV2Footer
         case hideTabBar
         case showTabNames
         case wideTabBar
         case wideTabBarFooter
-        case tabBarSearch
+        case tabsOrderHeader
+        case tabsOrderFooter
         case compactFolderNames
         case allChatsHidden
         case rememberLastFolder
@@ -50,8 +50,14 @@ public struct EcoSettingsStrings {
         case compactChatList
         case disableChatSwipeOptions
         case disableDeleteChatSwipeOption
+        case compactChatListFooter
+        case chatListLinesFooter
+        case chatSwipeHeader
+        case galleryHeader
+        case hideAccountInNotificationsFooter
+        case networkHeader
+        case uploadSpeedBoostFooter
         case chatListLinesHeader
-        case chatListLinesOne
         case chatListLinesTwo
         case chatListLinesThree
         case hideStories
@@ -59,6 +65,7 @@ public struct EcoSettingsStrings {
         case storyStealthMode
         case storyStealthModeFooter
         case disableSwipeToRecordStory
+        case disableSwipeToRecordStoryFooter
         case secondsInMessages
         case wideChannelPosts
         case compactReactions
@@ -132,22 +139,20 @@ public struct EcoSettingsStrings {
         .showCreationDate: ("Show Chat Creation Date", "Показывать дату создания чата", "チャットの作成日を表示"),
         .showCreationDateFooter: ("The creation date may be unknown for some chats.", "У некоторых чатов дата создания может быть неизвестна.", "一部のチャットでは作成日が不明な場合があります。"),
         .showRegistrationDate: ("Show Registration Date", "Показывать дату регистрации", "登録日を表示"),
-        .showRegistrationDateFooter: ("Shown when Telegram provides it for the account.", "Показывается, если Telegram сообщает её для аккаунта.", "Telegramが提供している場合に表示されます。"),
+        .showRegistrationDateFooter: ("Telegram reports the registration month only for some accounts, such as people outside your contacts who write to you.", "Telegram сообщает месяц регистрации только для части аккаунтов, например для людей не из контактов, которые вам пишут.", "Telegramが登録月を知らせるのは一部のアカウントのみです（連絡先にない人からのメッセージなど）。"),
         .hidePhoneInSettings: ("Hide Phone in Settings", "Скрыть номер в настройках", "設定で電話番号を隠す"),
         .hidePhoneInSettingsFooter: ("Only hides your number in the settings screen. To hide it from others, use Privacy and Security.", "Скрывает номер только на экране настроек. Чтобы скрыть его от других, откройте «Конфиденциальность».", "設定画面でのみ番号を隠します。他の人から隠すにはプライバシーとセキュリティを使用してください。"),
         .accountColorsHeader: ("NAME AND PROFILE COLORS", "ЦВЕТА ИМЁН И ПРОФИЛЕЙ", "名前とプロフィールの色"),
         .accountColorsFooter: ("Saturation of name and profile colors across the app.", "Насыщенность цветов имён и профилей во всём приложении.", "アプリ全体の名前とプロフィールの色の彩度です。"),
         .profileV2: ("New Profile Screen", "Новый экран профиля", "新しいプロフィール画面"),
         .profileV2Footer: ("Telegram's redesigned profile page. It is still in development and may be unstable.", "Обновлённая страница профиля Telegram. Она ещё в разработке и может работать нестабильно.", "Telegramの新しいプロフィールページです。開発中のため不安定な場合があります。"),
-        .islandStyleHeader: ("DYNAMIC ISLAND EFFECT", "ЭФФЕКТ DYNAMIC ISLAND", "DYNAMIC ISLAND効果"),
-        .islandStyleEcogram: ("ecoGram", "ecoGram", "ecoGram"),
-        .islandStyleTelegram: ("Telegram", "Telegram", "Telegram"),
-        .islandStyleFooter: ("How the profile photo flows into the top of the screen on iPhones without the Dynamic Island.", "Как аватарка втягивается в верх экрана на iPhone без Dynamic Island.", "Dynamic IslandのないiPhoneでプロフィール写真が画面上部へ吸い込まれる方法です。"),
+        .islandEffectProfileV2Footer: ("The new profile screen has Telegram's own effect, so the ecoGram effect works only in the classic profile.", "В новом экране профиля работает собственный эффект Telegram, поэтому эффект ecoGram действует только в классическом профиле.", "新しいプロフィール画面ではTelegram独自の効果が使われるため、ecoGramの効果はクラシックプロフィールでのみ機能します。"),
         .hideTabBar: ("Hide Tab Bar", "Скрыть панель вкладок", "タブバーを隠す"),
         .showTabNames: ("Show Tab Names", "Показывать названия вкладок", "タブ名を表示"),
         .wideTabBar: ("Wide Tab Bar", "Широкая панель вкладок", "ワイドタブバー"),
+        .tabsOrderHeader: ("TABS", "ВКЛАДКИ", "タブ"),
+        .tabsOrderFooter: ("Drag to change the order. Chats and Settings are always shown; the Calls tab follows Telegram's own setting.", "Перетаскивайте, чтобы изменить порядок. «Чаты» и «Настройки» показываются всегда, вкладка «Звонки» связана с настройкой самого Telegram.", "ドラッグで順番を変更できます。「チャット」と「設定」は常に表示され、「通話」タブは Telegram の設定と連動します。"),
         .wideTabBarFooter: ("Keeps the full width of the tab bar when some tabs are hidden.", "Панель вкладок остаётся во всю ширину, даже если часть вкладок скрыта.", "一部のタブを隠してもタブバーの幅を維持します。"),
-        .tabBarSearch: ("Search Button", "Кнопка поиска", "検索ボタン"),
         .compactFolderNames: ("Compact Folder Names", "Компактные названия папок", "フォルダ名をコンパクトに"),
         .allChatsHidden: ("Hide \"All Chats\"", "Скрыть «Все чаты»", "「すべてのチャット」を隠す"),
         .rememberLastFolder: ("Open Last Folder", "Открывать последнюю папку", "最後のフォルダを開く"),
@@ -159,8 +164,14 @@ public struct EcoSettingsStrings {
         .compactChatList: ("Compact Chat List", "Компактный список чатов", "コンパクトなチャットリスト"),
         .disableChatSwipeOptions: ("Disable Swipe Actions", "Отключить действия по свайпу", "スワイプ操作を無効化"),
         .disableDeleteChatSwipeOption: ("Disable Swipe to Delete", "Отключить удаление свайпом", "スワイプで削除を無効化"),
+        .compactChatListFooter: ("Smaller avatars and one-line message previews fit more chats on the screen.", "Аватарки меньше, а превью сообщений в одну строку: на экране помещается больше чатов.", "アバターを小さくし、プレビューを1行にして、より多くのチャットを表示します。"),
+        .chatListLinesFooter: ("With 2 lines the chat name is followed by a single line of the last message.", "В режиме «2 строки» под названием чата показывается одна строка последнего сообщения.", "「2行」ではチャット名の下に最後のメッセージを1行表示します。"),
+        .chatSwipeHeader: ("SWIPE ACTIONS", "ДЕЙСТВИЯ ПО СВАЙПУ", "スワイプ操作"),
+        .galleryHeader: ("GALLERY", "ГАЛЕРЕЯ", "ギャラリー"),
+        .hideAccountInNotificationsFooter: ("With several accounts, notifications no longer show which account they came to.", "При нескольких аккаунтах уведомления перестанут показывать, на какой аккаунт они пришли.", "複数アカウント使用時、通知に受信アカウントを表示しません。"),
+        .networkHeader: ("NETWORK", "СЕТЬ", "ネットワーク"),
+        .uploadSpeedBoostFooter: ("Uploads files in larger parts over more parallel connections.", "Файлы отправляются более крупными частями в несколько потоков.", "より大きな単位・多くの並列接続でファイルを送信します。"),
         .chatListLinesHeader: ("MESSAGE PREVIEW", "ПРЕВЬЮ СООБЩЕНИЙ", "メッセージのプレビュー"),
-        .chatListLinesOne: ("1 Line", "1 строка", "1行"),
         .chatListLinesTwo: ("2 Lines", "2 строки", "2行"),
         .chatListLinesThree: ("3 Lines", "3 строки", "3行"),
         .hideStories: ("Hide Stories", "Скрыть истории", "ストーリーを隠す"),
@@ -168,6 +179,7 @@ public struct EcoSettingsStrings {
         .storyStealthMode: ("Stealth Mode", "Режим инкогнито", "ステルスモード"),
         .storyStealthModeFooter: ("Opens Telegram's stealth mode without Premium.", "Открывает режим инкогнито Telegram без Premium.", "PremiumなしでTelegramのステルスモードを使えます。"),
         .disableSwipeToRecordStory: ("Disable Swipe to Record", "Отключить свайп для записи", "スワイプで撮影を無効化"),
+        .disableSwipeToRecordStoryFooter: ("The swipe opens the camera only while Chats is the first tab: otherwise it switches to the tab on the left.", "Свайп открывает камеру, только когда «Чаты» стоят первой вкладкой, иначе он переключает на вкладку слева.", "スワイプでカメラが開くのは「チャット」が最初のタブのときだけです。それ以外では左のタブに切り替わります。"),
         .secondsInMessages: ("Seconds in Time", "Секунды во времени", "時刻に秒を表示"),
         .wideChannelPosts: ("Wide Channel Posts", "Широкие посты каналов", "チャンネル投稿を広く表示"),
         .compactReactions: ("Compact Reactions", "Компактные реакции", "コンパクトなリアクション"),
@@ -175,7 +187,7 @@ public struct EcoSettingsStrings {
         .disableSendAsButton: ("Hide \"Send As\" Button", "Скрыть кнопку «Отправить от»", "「送信者」ボタンを隠す"),
         .hideRecordingButton: ("Hide Recording Button", "Скрыть кнопку записи", "録音ボタンを隠す"),
         .sendWithReturnKey: ("Send with Return Key", "Отправка клавишей «Ввод»", "Returnキーで送信"),
-        .hideChannelBottomButton: ("Hide Channel Bottom Button", "Скрыть нижнюю кнопку канала", "チャンネル下部のボタンを隠す"),
+        .hideChannelBottomButton: ("Hide Channel Bottom Panel", "Скрыть нижнюю панель канала", "チャンネル下部のパネルを隠す"),
         .disableScrollToNextChannel: ("Disable Swipe to Next Channel", "Отключить переход к следующему каналу", "次のチャンネルへのスワイプを無効化"),
         .disableScrollToNextTopic: ("Disable Swipe to Next Topic", "Отключить переход к следующей теме", "次のトピックへのスワイプを無効化"),
         .doubleTapHeader: ("DOUBLE TAP ON YOUR MESSAGE", "ДВОЙНОЕ НАЖАТИЕ НА СВОЁ СООБЩЕНИЕ", "自分のメッセージをダブルタップ"),
@@ -212,6 +224,8 @@ public struct EcoSettingsStrings {
         .downloadBoostNone: ("Off", "Выключено", "オフ"),
         .downloadBoostMedium: ("Medium", "Среднее", "中"),
         .downloadBoostMaximum: ("Maximum", "Максимальное", "最大"),
+        .restartRequired: ("Restart ecoGram to apply this change.", "Перезапустите ecoGram, чтобы применить изменение.", "変更を適用するには ecoGram を再起動してください。"),
+        .restartNow: ("Restart", "Перезапуск", "再起動"),
         .downloadBoostFooter: ("More parallel connections and larger parts. If your network struggles, pick a lower level.", "Больше параллельных соединений и крупнее части файла. Если сеть не справляется, выберите уровень ниже.", "並列接続を増やし、ファイルの分割を大きくします。回線が不安定なら低い設定を選んでください。"),
         .pipSwipeHeader: ("SWIPE VIDEO TO PICTURE IN PICTURE", "СВАЙП ВИДЕО В «КАРТИНКУ В КАРТИНКЕ»", "スワイプでピクチャ・イン・ピクチャ"),
         .pipSwipeUp: ("Up", "Вверх", "上"),

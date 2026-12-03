@@ -5,20 +5,23 @@ struct EcoFeatureToggle {
     let id: String
     let title: String
     let value: Bool
+    let requiresRestart: Bool
     let apply: (Bool) -> Void
 
-    init(id: String, title: String, value: Bool, apply: @escaping (Bool) -> Void) {
+    init(id: String, title: String, value: Bool, requiresRestart: Bool = false, apply: @escaping (Bool) -> Void) {
         self.id = id
         self.title = title
         self.value = value
+        self.requiresRestart = requiresRestart
         self.apply = apply
     }
 
-    init(_ title: String, _ path: ReferenceWritableKeyPath<EcoPreferences, Bool>) {
+    init(_ title: String, _ path: ReferenceWritableKeyPath<EcoPreferences, Bool>, requiresRestart: Bool = false) {
         let preferences = EcoPreferences.shared
         self.id = "\(path.hashValue)"
         self.title = title
         self.value = preferences[keyPath: path]
+        self.requiresRestart = requiresRestart
         self.apply = { preferences[keyPath: path] = $0 }
     }
 }
@@ -32,11 +35,13 @@ struct EcoFeatureChoice {
     let id: String
     let options: [EcoFeatureChoiceOption]
     let selected: String
+    let requiresRestart: Bool
     let apply: (String) -> Void
 
-    init<T: RawRepresentable & CaseIterable>(_ path: ReferenceWritableKeyPath<EcoPreferences, T>, title: (T) -> String) where T.RawValue == String {
+    init<T: RawRepresentable & CaseIterable>(_ path: ReferenceWritableKeyPath<EcoPreferences, T>, requiresRestart: Bool = false, title: (T) -> String) where T.RawValue == String {
         let preferences = EcoPreferences.shared
         self.id = "\(path.hashValue)"
+        self.requiresRestart = requiresRestart
         self.options = T.allCases.map { EcoFeatureChoiceOption(value: $0.rawValue, title: title($0)) }
         self.selected = preferences[keyPath: path].rawValue
         self.apply = { value in
@@ -51,11 +56,13 @@ struct EcoFeatureSlider {
     let id: String
     let value: Int32
     let range: ClosedRange<Int32>
+    let requiresRestart: Bool
     let apply: (Int32) -> Void
 
-    init(_ path: ReferenceWritableKeyPath<EcoPreferences, Int32>, range: ClosedRange<Int32>) {
+    init(_ path: ReferenceWritableKeyPath<EcoPreferences, Int32>, range: ClosedRange<Int32>, requiresRestart: Bool = false) {
         let preferences = EcoPreferences.shared
         self.id = "\(path.hashValue)"
+        self.requiresRestart = requiresRestart
         self.value = preferences[keyPath: path]
         self.range = range
         self.apply = { preferences[keyPath: path] = $0 }

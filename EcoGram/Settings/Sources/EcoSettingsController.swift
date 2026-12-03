@@ -149,6 +149,8 @@ public func ecoSettingsController(context: AccountContext) -> ViewController {
             pushControllerImpl?(ecoSelectionPanelController(context: context))
         case .contextMenu:
             pushControllerImpl?(ecoContextMenuController(context: context))
+        case .feature(.tabs):
+            pushControllerImpl?(ecoTabsController(context: context))
         case let .feature(category):
             pushControllerImpl?(ecoFeatureController(category, context: context))
         case .badges:

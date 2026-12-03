@@ -17,10 +17,6 @@ extension EcoContextAction {
             return "contextShowReport"
         case .viewReplies:
             return "contextShowMessageReplies"
-        case .saveToCloud:
-            return "contextShowSaveToCloud"
-        case .hideForwardName:
-            return "contextShowHideForwardName"
         default:
             return nil
         }
@@ -35,8 +31,6 @@ extension EcoPreferences {
         "contextShowSelectFromUser": true,
         "contextShowSaveMedia": true,
         "contextShowReport": true,
-        "contextShowMessageReplies": true,
-        "contextShowSaveToCloud": true,
-        "contextShowHideForwardName": true
+        "contextShowMessageReplies": true
     ]
 }

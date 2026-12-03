@@ -6,8 +6,6 @@ public enum EcoSelectionAction: String, CaseIterable {
     case forward
     case share
     case tag
-    case saveToCloud
-    case hideSenderNames
     case report
 
     public static let maximumEnabled = 5
@@ -32,9 +30,6 @@ public enum EcoContextAction: String, CaseIterable {
     case translate
     case report
     case viewReplies
-    case saveToCloud
-    case hideForwardName
-    case sendLogs
 
     static let enabledByDefault: Set<EcoContextAction> = [.reply, .copy, .pin, .copyLink, .forward, .shot, .shotFromHere, .restrict, .delete, .selectFromAuthor, .select, .editHistory]
 }

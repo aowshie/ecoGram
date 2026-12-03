@@ -237,7 +237,7 @@ index 1bf9c6b06094bbc9f653e33de6394f10fb9accb6..a9f0dbbf6c19fe527fb9528714502a01
          "//submodules/AsyncDisplayKit:AsyncDisplayKit",
          "//submodules/Display:Display",
 diff --git a/submodules/ChatListUI/Sources/ChatListController.swift b/submodules/ChatListUI/Sources/ChatListController.swift
-index 044aa75575c1c99de0ccec2c298fe2c91223b199..3b7c27dbc79531191331e29ca49c5a71fb9bcd74 100644
+index 044aa75575c1c99de0ccec2c298fe2c91223b199..8bf693141fda6cc32a5f42734b5cbed7fda549c2 100644
 --- a/submodules/ChatListUI/Sources/ChatListController.swift
 +++ b/submodules/ChatListUI/Sources/ChatListController.swift
 @@ -64,6 +64,7 @@ import GlobalControlPanelsContext
@@ -248,7 +248,15 @@ index 044aa75575c1c99de0ccec2c298fe2c91223b199..3b7c27dbc79531191331e29ca49c5a71
  
  private final class ContextControllerContentSourceImpl: ContextControllerContentSource {
      let controller: ViewController
-@@ -400,7 +401,10 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController,
+@@ -229,6 +230,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController,
+     private(set) var presentationData: PresentationData
+     private let presentationDataValue = Promise<PresentationData>()
+     private var presentationDataDisposable: Disposable?
++    private var ecoFolderTabsDisposable: Disposable?
+     
+     private let stateDisposable = MetaDisposable()
+     private let filterDisposable = MetaDisposable()
+@@ -400,7 +402,10 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController,
              hideNetworkActivityStatus: self.hideNetworkActivityStatus,
              containerNode: self.chatListDisplayNode.mainContainerNode,
              isReorderingTabs: self.isReorderingTabsValue.get(),
@@ -260,7 +268,18 @@ index 044aa75575c1c99de0ccec2c298fe2c91223b199..3b7c27dbc79531191331e29ca49c5a71
                  switch availability {
                  case .enabled, .premium:
                      return true
-@@ -619,6 +623,9 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController,
+@@ -537,6 +542,10 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController,
+             }
+         }).strict()
+         
++        self.ecoFolderTabsDisposable = (ecoFolderTabsUpdated()
++        |> deliverOnMainQueue).startStrict(next: { [weak self] _ in
++            self?.requestLayout(transition: .animated(duration: 0.3, curve: .spring))
++        })
+         self.presentationDataDisposable = (context.sharedContext.presentationData
+         |> deliverOnMainQueue).startStrict(next: { [weak self] presentationData in
+             if let strongSelf = self {
+@@ -619,6 +628,9 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController,
                  // itself (the mode would have nothing to add) or that has nothing unread.
                  let previousCurrentItemFilter = strongSelf.lastCurrentItemFilter
                  strongSelf.lastCurrentItemFilter = filter
@@ -270,7 +289,15 @@ index 044aa75575c1c99de0ccec2c298fe2c91223b199..3b7c27dbc79531191331e29ca49c5a71
                  strongSelf.updateListViewsNode()
                  let containerNode = strongSelf.chatListDisplayNode.mainContainerNode
                  if previousCurrentItemFilter != filter, containerNode.isUnreadOnly, containerNode.tabShowsOnlyUnread(filter) || containerNode.currentItemIsUnreadOnlyEmpty {
-@@ -2058,7 +2065,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController,
+@@ -677,6 +689,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController,
+         self.suggestAutoarchiveDisposable.dispose()
+         self.dismissAutoarchiveDisposable.dispose()
+         self.presentationDataDisposable?.dispose()
++        self.ecoFolderTabsDisposable?.dispose()
+         self.stateDisposable.dispose()
+         self.filterDisposable.dispose()
+         self.featuredFiltersDisposable.dispose()
+@@ -2058,7 +2071,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController,
              if self.previewing {
                  self.storiesReady.set(.single(true))
              } else {
@@ -279,7 +306,7 @@ index 044aa75575c1c99de0ccec2c298fe2c91223b199..3b7c27dbc79531191331e29ca49c5a71
                  |> deliverOnMainQueue).startStrict(next: { [weak self] rawStorySubscriptions in
                      guard let self else {
                          return
-@@ -2118,7 +2125,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController,
+@@ -2118,7 +2131,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController,
                  })
                  
                  if case .chatList(.root) = self.location {
@@ -288,7 +315,7 @@ index 044aa75575c1c99de0ccec2c298fe2c91223b199..3b7c27dbc79531191331e29ca49c5a71
                      |> deliverOnMainQueue).startStrict(next: { [weak self] rawStoryArchiveSubscriptions in
                          guard let self else {
                              return
-@@ -3989,7 +3996,10 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController,
+@@ -3989,7 +4002,10 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController,
                      firstItemEntryId = .filter(id)
              }
              
@@ -300,7 +327,7 @@ index 044aa75575c1c99de0ccec2c298fe2c91223b199..3b7c27dbc79531191331e29ca49c5a71
              var resetCurrentEntry = false
              if !resolvedItems.contains(where: { $0.id == selectedEntryId }) {
                  resetCurrentEntry = true
-@@ -7182,6 +7192,7 @@ private final class ChatListLocationContext {
+@@ -7182,6 +7198,7 @@ private final class ChatListLocationContext {
      var rightButton: NavigationBarComponent.Button?
      var proxyButton: NavigationBarComponent.Button?
      var storyButton: NavigationBarComponent.Button?
@@ -308,7 +335,7 @@ index 044aa75575c1c99de0ccec2c298fe2c91223b199..3b7c27dbc79531191331e29ca49c5a71
      
      var rightButtons: [NavigationBarComponent.Button] {
          var result: [NavigationBarComponent.Button] = []
-@@ -7196,6 +7207,9 @@ private final class ChatListLocationContext {
+@@ -7196,6 +7213,9 @@ private final class ChatListLocationContext {
          if let proxyButton = self.proxyButton {
              result.append(proxyButton)
          }
@@ -318,7 +345,39 @@ index 044aa75575c1c99de0ccec2c298fe2c91223b199..3b7c27dbc79531191331e29ca49c5a71
          return result
      }
      
-@@ -7624,6 +7638,7 @@ private final class ChatListLocationContext {
+@@ -7316,8 +7336,9 @@ private final class ChatListLocationContext {
+                     isReorderingTabs,
+                     peerStatus,
+                     parentController.updatedPresentationData.1,
+-                    storyPostingAvailable
+-                ).startStrict(next: { [weak self] networkState, proxy, passcode, stateAndFilterId, isReorderingTabs, peerStatus, presentationData, storyPostingAvailable in
++                    storyPostingAvailable,
++                    ecoTabBarHidden()
++                ).startStrict(next: { [weak self] networkState, proxy, passcode, stateAndFilterId, isReorderingTabs, peerStatus, presentationData, storyPostingAvailable, hideTabBar in
+                     guard let self else {
+                         return
+                     }
+@@ -7330,7 +7351,8 @@ private final class ChatListLocationContext {
+                         isReorderingTabs: isReorderingTabs,
+                         peerStatus: peerStatus,
+                         presentationData: presentationData,
+-                        storyPostingAvailable: storyPostingAvailable
++                        storyPostingAvailable: storyPostingAvailable,
++                        hideTabBar: hideTabBar
+                     )
+                 })
+             } else {
+@@ -7600,7 +7622,8 @@ private final class ChatListLocationContext {
+         isReorderingTabs: Bool,
+         peerStatus: NetworkStatusTitle.Status?,
+         presentationData: PresentationData,
+-        storyPostingAvailable: Bool
++        storyPostingAvailable: Bool,
++        hideTabBar: Bool
+     ) {
+         let defaultTitle: String
+         switch location {
+@@ -7624,6 +7647,7 @@ private final class ChatListLocationContext {
                  self.rightButton = nil
                  self.storyButton = nil
                  self.proxyButton = nil
@@ -326,7 +385,7 @@ index 044aa75575c1c99de0ccec2c298fe2c91223b199..3b7c27dbc79531191331e29ca49c5a71
              }
              let title = !stateAndFilterId.state.selectedPeerIds.isEmpty ? presentationData.strings.ChatList_SelectedChats(Int32(stateAndFilterId.state.selectedPeerIds.count)) : defaultTitle
              
-@@ -7640,6 +7655,7 @@ private final class ChatListLocationContext {
+@@ -7640,6 +7664,7 @@ private final class ChatListLocationContext {
                  self.rightButton = nil
                  self.storyButton = nil
                  self.proxyButton = nil
@@ -334,11 +393,11 @@ index 044aa75575c1c99de0ccec2c298fe2c91223b199..3b7c27dbc79531191331e29ca49c5a71
              }
              self.leftButton = NavigationBarComponent.Button(id: "done",
                  content: .text(title: presentationData.strings.Common_Done, isBold: true),
-@@ -7730,6 +7746,17 @@ private final class ChatListLocationContext {
+@@ -7730,6 +7755,17 @@ private final class ChatListLocationContext {
                  } else {
                      self.storyButton = nil
                  }
-+                if EcoPreferences.shared.hideTabBar {
++                if hideTabBar {
 +                    self.settingsButton = NavigationBarComponent.Button(id: "settings",
 +                        content: .more,
 +                        action: { [weak self] _ in
@@ -409,6 +468,87 @@ index 12600a573a581af84d8d10638f661155cbfc466b..6a7a3496905d0658cfa7b77d8e1e1c86
                  ))
              }
                  
+diff --git a/submodules/ChatListUI/Sources/ChatListEcoPreferences.swift b/submodules/ChatListUI/Sources/ChatListEcoPreferences.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..7a7113c5cbe811e60f2851ba04e6daa64dbe9b29
+--- /dev/null
++++ b/submodules/ChatListUI/Sources/ChatListEcoPreferences.swift
+@@ -0,0 +1,75 @@
++import Foundation
++import SwiftSignalKit
++import EcoPreferences
++
++private struct ChatListEcoRowPreferences: Equatable {
++    let compactChatList: Bool
++    let chatListLines: EcoChatListLines
++    let disableChatSwipeOptions: Bool
++    let disableDeleteChatSwipeOption: Bool
++
++    static func current() -> ChatListEcoRowPreferences {
++        let preferences = EcoPreferences.shared
++        return ChatListEcoRowPreferences(compactChatList: preferences.compactChatList, chatListLines: preferences.chatListLines, disableChatSwipeOptions: preferences.disableChatSwipeOptions, disableDeleteChatSwipeOption: preferences.disableDeleteChatSwipeOption)
++    }
++}
++
++private struct ChatListEcoFolderTabPreferences: Equatable {
++    let compactFolderNames: Bool
++    let allChatsTitleLength: EcoAllChatsTitleLength
++
++    static func current() -> ChatListEcoFolderTabPreferences {
++        let preferences = EcoPreferences.shared
++        return ChatListEcoFolderTabPreferences(compactFolderNames: preferences.compactFolderNames, allChatsTitleLength: preferences.allChatsTitleLength)
++    }
++}
++
++private func ecoPreferenceValue<T: Equatable>(_ read: @escaping () -> T) -> Signal<T, NoError> {
++    return Signal<T, NoError> { subscriber in
++        subscriber.putNext(read())
++        let observer = NotificationCenter.default.addObserver(forName: EcoPreferences.didChange, object: nil, queue: nil, using: { _ in
++            subscriber.putNext(read())
++        })
++        return ActionDisposable {
++            NotificationCenter.default.removeObserver(observer)
++        }
++    }
++    |> distinctUntilChanged
++}
++
++private func ecoPreferenceUpdates<T: Equatable>(_ read: @escaping () -> T) -> Signal<Void, NoError> {
++    return Signal<Void, NoError> { subscriber in
++        let last = Atomic<T>(value: read())
++        let observer = NotificationCenter.default.addObserver(forName: EcoPreferences.didChange, object: nil, queue: nil, using: { _ in
++            let value = read()
++            if last.swap(value) != value {
++                subscriber.putNext(Void())
++            }
++        })
++        return ActionDisposable {
++            NotificationCenter.default.removeObserver(observer)
++        }
++    }
++}
++
++public func ecoChatListRowsUpdated() -> Signal<Void, NoError> {
++    return ecoPreferenceUpdates(ChatListEcoRowPreferences.current)
++}
++
++public func ecoFolderTabsUpdated() -> Signal<Void, NoError> {
++    return ecoPreferenceUpdates(ChatListEcoFolderTabPreferences.current)
++}
++
++public func ecoTabBarHidden() -> Signal<Bool, NoError> {
++    return ecoPreferenceValue({ EcoPreferences.shared.hideTabBar })
++}
++
++func ecoAllChatsHidden() -> Signal<Bool, NoError> {
++    return ecoPreferenceValue({ EcoPreferences.shared.allChatsHidden })
++}
++
++extension ChatListPresentationData {
++    public func ecoRefreshed() -> ChatListPresentationData {
++        return ChatListPresentationData(theme: self.theme, fontSize: self.fontSize, strings: self.strings, dateTimeFormat: self.dateTimeFormat, nameSortOrder: self.nameSortOrder, nameDisplayOrder: self.nameDisplayOrder, disableAnimations: self.disableAnimations)
++    }
++}
 diff --git a/submodules/ChatListUI/Sources/ChatListEcoStories.swift b/submodules/ChatListUI/Sources/ChatListEcoStories.swift
 new file mode 100644
 index 0000000000000000000000000000000000000000..a80917ac6c4b554260ede2f929073cf9c60efebd
@@ -458,7 +598,7 @@ index 0000000000000000000000000000000000000000..a80917ac6c4b554260ede2f929073cf9
 +    }
 +}
 diff --git a/submodules/ChatListUI/Sources/Node/ChatListItem.swift b/submodules/ChatListUI/Sources/Node/ChatListItem.swift
-index fda06c0cf362cda89da209587540aed9b5c87523..c2beae077eb06dee1105c1375e59c950f635c31b 100644
+index fda06c0cf362cda89da209587540aed9b5c87523..c2216ddaca648bd4bc543bebc8c1721b8fd5a3a1 100644
 --- a/submodules/ChatListUI/Sources/Node/ChatListItem.swift
 +++ b/submodules/ChatListUI/Sources/Node/ChatListItem.swift
 @@ -1,4 +1,5 @@
@@ -636,25 +776,45 @@ index fda06c0cf362cda89da209587540aed9b5c87523..c2beae077eb06dee1105c1375e59c950
              
              let (onlineLayout, onlineApply) = onlineLayout(online, onlineIsVoiceChat)
              var animateContent = false
-@@ -4465,6 +4514,8 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
+@@ -4456,6 +4505,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
+             
+             let titleSpacing: CGFloat = -1.0
+             let authorSpacing: CGFloat = -3.0
++            let ecoLineCount = 1 + (authorLayout.height.isZero ? 0 : 1) + (itemTags.isEmpty ? 0 : 1)
+             var itemHeight: CGFloat = 8.0 * 2.0 + 1.0
+             itemHeight -= 21.0
+             if case let .peer(peerData) = item.content, let customMessageListData = peerData.customMessageListData, customMessageListData.commandPrefix != nil {
+@@ -4465,6 +4515,8 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                  // The side list's rows fit their preview (one or two lines), as in the design.
                  let textLineCount = CGFloat(max(1, min(2, textLayout.numberOfLines)))
                  itemHeight = titleLayout.size.height + measureLayout.size.height * textLineCount + 24.0
 +            } else if !ecoStyle.isStandard {
-+                itemHeight = titleLayout.size.height + measureLayout.size.height * (authorLayout.height.isZero ? 1.0 : 2.0) + ecoStyle.verticalPadding
++                itemHeight = ecoStyle.itemHeight(titleHeight: titleLayout.size.height, lineHeight: measureLayout.size.height, lineCount: ecoLineCount, avatarDiameter: avatarDiameter)
              } else {
                  itemHeight += titleLayout.size.height
                  itemHeight += measureLayout.size.height * 3.0
-@@ -4473,7 +4524,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
+@@ -4473,8 +4525,9 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
              }
                          
              // A side-list row centers its title and preview between the paddings.
 -            let sideListContentOffset: CGFloat = (item.isSideListCompactPeerRow || (item.interaction.isSideListMode && item.interaction.isInlineMode)) ? 4.0 : 0.0
-+            let sideListContentOffset: CGFloat = (item.isSideListCompactPeerRow || (item.interaction.isSideListMode && item.interaction.isInlineMode)) ? 4.0 : (ecoStyle.isStandard ? 0.0 : ecoStyle.contentOffset)
-             let rawContentRect = CGRect(origin: CGPoint(x: 2.0, y: layoutOffset + floor(item.presentationData.fontSize.itemListBaseFontSize * 8.0 / 17.0) + sideListContentOffset), size: CGSize(width: rawContentWidth, height: itemHeight - 12.0 - 9.0))
+-            let rawContentRect = CGRect(origin: CGPoint(x: 2.0, y: layoutOffset + floor(item.presentationData.fontSize.itemListBaseFontSize * 8.0 / 17.0) + sideListContentOffset), size: CGSize(width: rawContentWidth, height: itemHeight - 12.0 - 9.0))
++            let contentBaseOffset = floor(item.presentationData.fontSize.itemListBaseFontSize * 8.0 / 17.0)
++            let sideListContentOffset: CGFloat = (item.isSideListCompactPeerRow || (item.interaction.isSideListMode && item.interaction.isInlineMode)) ? 4.0 : (ecoStyle.isStandard ? 0.0 : ecoStyle.contentOffset(itemHeight: itemHeight, titleHeight: titleLayout.size.height, lineHeight: measureLayout.size.height, lineCount: ecoLineCount, baseOffset: contentBaseOffset))
++            let rawContentRect = CGRect(origin: CGPoint(x: 2.0, y: layoutOffset + contentBaseOffset + sideListContentOffset), size: CGSize(width: rawContentWidth, height: itemHeight - 12.0 - 9.0))
              
              let insets = ChatListItemNode.insets(first: first, last: last, firstWithHeader: firstWithHeader)
-@@ -5705,7 +5756,13 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
+             var heightOffset: CGFloat = 0.0
+@@ -4651,7 +4704,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
+                     if let inlineNavigationLocation = item.interaction.inlineNavigationLocation {
+                         // The inline forum's avatars column is 72 pt; the avatar keeps its left edge, 16 pt in since 2026-05
+                         // (10 before), so 48 pt (54 before) keeps the original 8 pt between it and the forum.
+-                        let targetAvatarScale: CGFloat = floor(item.presentationData.fontSize.itemListBaseFontSize * 48.0 / 17.0) / avatarFrame.width
++                        let targetAvatarScale: CGFloat = min(floor(item.presentationData.fontSize.itemListBaseFontSize * 48.0 / 17.0), avatarFrame.width) / avatarFrame.width
+                         avatarScale = targetAvatarScale * inlineNavigationLocation.progress + 1.0 * (1.0 - inlineNavigationLocation.progress)
+                         
+                         let targetAvatarScaleOffset: CGFloat = -(avatarFrame.width - avatarFrame.width * avatarScale) * 0.5
+@@ -5705,7 +5758,13 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                      } else {
                          lastLineRect = CGRect(origin: CGPoint(), size: titleLayout.size)
                      }
@@ -669,7 +829,7 @@ index fda06c0cf362cda89da209587540aed9b5c87523..c2beae077eb06dee1105c1375e59c950
                      if let currentStatusIconContent {
                          let statusIconView: ComponentHostView<Empty>
                          let statusIconIsNew = strongSelf.statusIconView == nil
-@@ -5788,6 +5845,11 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
+@@ -5788,6 +5847,11 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                          credibilityIconView.removeFromSuperview()
                      }
                      
@@ -681,7 +841,7 @@ index fda06c0cf362cda89da209587540aed9b5c87523..c2beae077eb06dee1105c1375e59c950
                      if let currentVerifiedIconContent {
                          let verifiedIconView: ComponentHostView<Empty>
                          let verifiedIconIsNew = strongSelf.verifiedIconView == nil
-@@ -6003,7 +6065,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
+@@ -6003,7 +6067,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                      
                      strongSelf.updateLayout(size: CGSize(width: layout.contentSize.width, height: itemHeight), leftInset: params.leftInset, rightInset: params.rightInset)
                      
@@ -692,12 +852,13 @@ index fda06c0cf362cda89da209587540aed9b5c87523..c2beae077eb06dee1105c1375e59c950
                          strongSelf.setRevealOptions((left: peerLeftRevealOptions, right: peerRevealOptions), enableAnimations: item.context.sharedContext.energyUsageSettings.fullTranslucency)
 diff --git a/submodules/ChatListUI/Sources/Node/ChatListItemEcoStyle.swift b/submodules/ChatListUI/Sources/Node/ChatListItemEcoStyle.swift
 new file mode 100644
-index 0000000000000000000000000000000000000000..d1b34cfca80e54cbf726af6b263a81ac95071689
+index 0000000000000000000000000000000000000000..e4bee3c7b0cee2cdcea7c31ab5f66d0183aafe59
 --- /dev/null
 +++ b/submodules/ChatListUI/Sources/Node/ChatListItemEcoStyle.swift
-@@ -0,0 +1,54 @@
+@@ -0,0 +1,65 @@
 +import Foundation
 +import UIKit
++import Display
 +import ItemListUI
 +import EcoPreferences
 +
@@ -720,25 +881,35 @@ index 0000000000000000000000000000000000000000..d1b34cfca80e54cbf726af6b263a81ac
 +        }
 +        let preferences = EcoPreferences.shared
 +        let compact = preferences.compactChatList
-+        return ChatListItemEcoStyle(compact: compact, singleLinePreview: compact || preferences.chatListLines != .three)
++        return ChatListItemEcoStyle(compact: compact, singleLinePreview: compact || preferences.chatListLines == .two)
 +    }
 +
 +    func avatarDiameter(_ diameter: CGFloat) -> CGFloat {
 +        if self.compact {
 +            return floor(diameter / 1.5)
 +        } else if self.singleLinePreview {
-+            return floor(diameter / 1.1)
++            return floor(diameter / 1.25)
 +        } else {
 +            return diameter
 +        }
 +    }
 +
-+    var verticalPadding: CGFloat {
-+        return self.compact ? 18.0 : 24.0
++    private var verticalPadding: CGFloat {
++        return self.compact ? 16.0 : 22.0
 +    }
 +
-+    var contentOffset: CGFloat {
-+        return self.compact ? 1.0 : 4.0
++    private var avatarVerticalInset: CGFloat {
++        return self.compact ? 6.0 : 8.0
++    }
++
++    func itemHeight(titleHeight: CGFloat, lineHeight: CGFloat, lineCount: Int, avatarDiameter: CGFloat) -> CGFloat {
++        let contentHeight = titleHeight + lineHeight * CGFloat(lineCount) + self.verticalPadding
++        return ceil(max(contentHeight, avatarDiameter + self.avatarVerticalInset * 2.0))
++    }
++
++    func contentOffset(itemHeight: CGFloat, titleHeight: CGFloat, lineHeight: CGFloat, lineCount: Int, baseOffset: CGFloat) -> CGFloat {
++        let contentHeight = titleHeight + lineHeight * CGFloat(lineCount)
++        return floorToScreenPixels((itemHeight - contentHeight) / 2.0) - baseOffset
 +    }
 +
 +    func revealOptions(_ options: [ItemListRevealOption]) -> [ItemListRevealOption] {
@@ -751,7 +922,7 @@ index 0000000000000000000000000000000000000000..d1b34cfca80e54cbf726af6b263a81ac
 +    }
 +}
 diff --git a/submodules/ChatListUI/Sources/Node/ChatListNode.swift b/submodules/ChatListUI/Sources/Node/ChatListNode.swift
-index ab60a3b2be1443a836aa864ec0ac8539e939a530..722caa2aa6e7e3a872e0b02e3d33763201e38948 100644
+index ab60a3b2be1443a836aa864ec0ac8539e939a530..f760b9fa36391213dd9de4dc62ec48e30e4892f5 100644
 --- a/submodules/ChatListUI/Sources/Node/ChatListNode.swift
 +++ b/submodules/ChatListUI/Sources/Node/ChatListNode.swift
 @@ -1,4 +1,5 @@
@@ -760,15 +931,16 @@ index ab60a3b2be1443a836aa864ec0ac8539e939a530..722caa2aa6e7e3a872e0b02e3d337632
  import UIKit
  import Display
  import AsyncDisplayKit
-@@ -1550,6 +1551,7 @@ public final class ChatListNode: ListViewImpl {
+@@ -1550,6 +1551,8 @@ public final class ChatListNode: ListViewImpl {
      public private(set) var isUnreadOnly: Bool = false
      private let chatListDisposable = MetaDisposable()
      private var activityStatusesDisposable: Disposable?
 +    private var ecoBadgesDisposable: Disposable?
++    private var ecoRowsDisposable: Disposable?
      
      private let scrollToTopOptionPromise = Promise<ChatListGlobalScrollOption>(.none)
      public var scrollToTopOption: Signal<ChatListGlobalScrollOption, NoError> {
-@@ -3080,6 +3082,12 @@ public final class ChatListNode: ListViewImpl {
+@@ -3080,6 +3083,20 @@ public final class ChatListNode: ListViewImpl {
          self.setChatListLocation(initialLocation)
          
          let engine = context.engine
@@ -778,35 +950,38 @@ index ab60a3b2be1443a836aa864ec0ac8539e939a530..722caa2aa6e7e3a872e0b02e3d337632
 +                (itemNode as? ChatListItemNode)?.ecoRefreshBadges()
 +            }
 +        })
++        self.ecoRowsDisposable = (ecoChatListRowsUpdated()
++        |> deliverOnMainQueue).startStrict(next: { [weak self] _ in
++            self?.updateState { state in
++                var state = state
++                state.presentationData = state.presentationData.ecoRefreshed()
++                return state
++            }
++        })
          let previousPeerCache = Atomic<[EnginePeer.Id: EnginePeer]>(value: [:])
          let previousActivities = Atomic<ChatListNodePeerInputActivities?>(value: nil)
          self.activityStatusesDisposable = (context.account.allPeerInputActivities()
-@@ -3518,6 +3526,7 @@ public final class ChatListNode: ListViewImpl {
+@@ -3518,6 +3535,8 @@ public final class ChatListNode: ListViewImpl {
          self.context.account.viewTracker.endMessageCounterContext(context: self.messageCounterContext)
          self.chatListDisposable.dispose()
          self.activityStatusesDisposable?.dispose()
 +        self.ecoBadgesDisposable?.dispose()
++        self.ecoRowsDisposable?.dispose()
          self.updatedFilterDisposable.dispose()
          self.pollFilterUpdatesDisposable?.dispose()
          self.chatFilterUpdatesDisposable?.dispose()
 diff --git a/submodules/ChatListUI/Sources/TabBarChatListFilterController.swift b/submodules/ChatListUI/Sources/TabBarChatListFilterController.swift
-index e0fe537ca1e81a4c4de4b77d7dbe47d2410e4b26..b07e0fd4633208ae7b242f35d35be363fdfd63be 100644
+index e0fe537ca1e81a4c4de4b77d7dbe47d2410e4b26..667d47c05e89ccdca599703eebea8cdf15c637d9 100644
 --- a/submodules/ChatListUI/Sources/TabBarChatListFilterController.swift
 +++ b/submodules/ChatListUI/Sources/TabBarChatListFilterController.swift
-@@ -7,6 +7,7 @@ import TelegramPresentationData
- import AccountContext
- import TelegramUIPreferences
- import TelegramCore
-+import EcoPreferences
- 
- public func chatListFilterItems(context: AccountContext) -> Signal<(Int, [(ChatListFilter, Int, Bool)]), NoError> {
-     // A folder never names a secret chat. ChatListFilterPredicate resolves a secret chat's identity
-@@ -18,6 +19,12 @@ public func chatListFilterItems(context: AccountContext) -> Signal<(Int, [(ChatL
+@@ -17,7 +17,13 @@ public func chatListFilterItems(context: AccountContext) -> Signal<(Int, [(ChatL
+     //
      // The folder users' secret chats are observed (`associatedPeerIds`), so one created later is picked up in
      // the transaction that stores it. A secret chat a folder names keeps the user it was created with.
-     return context.engine.peers.updatedChatListFilters()
-+    |> map { filters -> [ChatListFilter] in
-+        guard filters.count > 1 && EcoPreferences.shared.allChatsHidden else {
+-    return context.engine.peers.updatedChatListFilters()
++    return combineLatest(context.engine.peers.updatedChatListFilters(), ecoAllChatsHidden())
++    |> map { filters, allChatsHidden -> [ChatListFilter] in
++        guard filters.count > 1 && allChatsHidden else {
 +            return filters
 +        }
 +        return filters.filter { $0 != .allChats }
@@ -815,30 +990,17 @@ index e0fe537ca1e81a4c4de4b77d7dbe47d2410e4b26..b07e0fd4633208ae7b242f35d35be363
      |> mapToSignal { filters -> Signal<([ChatListFilter], ChatListFilterBadgeSecretChats), NoError> in
          var folderUserIds = Set<EnginePeer.Id>()
 diff --git a/submodules/ChatPresentationInterfaceState/Sources/ChatPanelInterfaceInteraction.swift b/submodules/ChatPresentationInterfaceState/Sources/ChatPanelInterfaceInteraction.swift
-index efae560fe2bed26b99a11d4e44006b94f94a1bcf..d2f5d958c7894ef2175156c2f9b72fbbbf43f401 100644
+index efae560fe2bed26b99a11d4e44006b94f94a1bcf..9055793b1f89217e6a64cc9f01aa330403066cf0 100644
 --- a/submodules/ChatPresentationInterfaceState/Sources/ChatPanelInterfaceInteraction.swift
 +++ b/submodules/ChatPresentationInterfaceState/Sources/ChatPanelInterfaceInteraction.swift
 @@ -213,6 +213,7 @@ public final class ChatPanelInterfaceInteraction {
      public let requestLayout: (ContainedViewLayoutTransition) -> Void
      public let chatController: () -> ViewController?
      public let statuses: ChatPanelInterfaceInteractionStatuses?
-+    public var ecoForward: ((EcoForwardMode, [EngineMessage.Id]) -> Void)?
++    public var ecoForwardAsShot: (([EngineMessage.Id]) -> Void)?
          
      public init(
          setupReplyMessage: @escaping (EngineMessage.Id?, EngineMessageReplyInnerSubject?, @escaping (ContainedViewLayoutTransition, @escaping () -> Void) -> Void) -> Void,
-diff --git a/submodules/ChatPresentationInterfaceState/Sources/EcoForwardMode.swift b/submodules/ChatPresentationInterfaceState/Sources/EcoForwardMode.swift
-new file mode 100644
-index 0000000000000000000000000000000000000000..58fa0dc75319993bcfdf30114c4d3eb02f4d6d8e
---- /dev/null
-+++ b/submodules/ChatPresentationInterfaceState/Sources/EcoForwardMode.swift
-@@ -0,0 +1,7 @@
-+import Foundation
-+
-+public enum EcoForwardMode {
-+    case saveToCloud
-+    case hidingSenderNames
-+    case asShot
-+}
 diff --git a/submodules/GalleryData/Sources/GalleryData.swift b/submodules/GalleryData/Sources/GalleryData.swift
 index b9274cc23eae00653ca4378bd41eb9c5086ff02f..3148075ecbf4b625ab20c76807e3b06c37d23269 100644
 --- a/submodules/GalleryData/Sources/GalleryData.swift
@@ -1499,7 +1661,7 @@ index 950db81185c38d91fdc8ab8cacc3878a15b21420..9f78906a4634b99fd75c50bfbce02cac
          "//submodules/Display",
      	"//submodules/SSignalKit/SwiftSignalKit",
 diff --git a/submodules/TabBarUI/Sources/TabBarContollerNode.swift b/submodules/TabBarUI/Sources/TabBarContollerNode.swift
-index 128c538e2a6e196e1ce1e37cfa829e597386e814..04d319d14b0e6dd0d0c84eed172aaf559a3e6499 100644
+index 128c538e2a6e196e1ce1e37cfa829e597386e814..130a06d29c4dc033221c96b7aa7b1b4c5359b66d 100644
 --- a/submodules/TabBarUI/Sources/TabBarContollerNode.swift
 +++ b/submodules/TabBarUI/Sources/TabBarContollerNode.swift
 @@ -8,6 +8,7 @@ import ComponentDisplayAdapters
@@ -1510,7 +1672,25 @@ index 128c538e2a6e196e1ce1e37cfa829e597386e814..04d319d14b0e6dd0d0c84eed172aaf55
  
  final class TabBarControllerNode: ASDisplayNode {
      private struct Params: Equatable {
-@@ -195,7 +196,7 @@ final class TabBarControllerNode: ASDisplayNode {
+@@ -17,6 +18,8 @@ final class TabBarControllerNode: ASDisplayNode {
+         let currentControllerSearchState: ViewController.TabBarSearchState?
+         /// The side placement depends on it, and with it the bottom inset the tab gets.
+         let itemCount: Int
++        let showsTabNames: Bool
++        let wideTabBar: Bool
+         
+         init(
+             layout: ContainerViewLayout,
+@@ -30,6 +33,8 @@ final class TabBarControllerNode: ASDisplayNode {
+             self.isTabBarHidden = isTabBarHidden
+             self.currentControllerSearchState = currentControllerSearchState
+             self.itemCount = itemCount
++            self.showsTabNames = EcoPreferences.shared.showTabNames
++            self.wideTabBar = EcoPreferences.shared.wideTabBar
+         }
+     }
+     
+@@ -195,7 +200,7 @@ final class TabBarControllerNode: ASDisplayNode {
          transition.updateAlpha(node: self.disabledOverlayNode, alpha: value ? 0.0 : 1.0)
      }
      
@@ -1519,26 +1699,28 @@ index 128c538e2a6e196e1ce1e37cfa829e597386e814..04d319d14b0e6dd0d0c84eed172aaf55
          didSet {
              if self.tabBarHidden != oldValue {
                  self.requestUpdate()
-@@ -237,7 +238,7 @@ final class TabBarControllerNode: ASDisplayNode {
+@@ -237,7 +242,8 @@ final class TabBarControllerNode: ASDisplayNode {
          panelsBottomInset = tabBarFloatingBottomInset(bottomInset: panelsBottomInset)
  
          let sidePlacement = self.sidePlacement(for: params.layout)
 -        let isCompact = tabBarIsCompact(layout: params.layout, sidePlacement: sidePlacement)
-+        let isCompact = tabBarIsCompact(layout: params.layout, sidePlacement: sidePlacement) || !EcoPreferences.shared.showTabNames
++        let isNativeCompact = tabBarIsCompact(layout: params.layout, sidePlacement: sidePlacement)
++        let isCompact = isNativeCompact || !params.showsTabNames
          // Where iOS 27 would switch its tab bar to the wide variant (a vertically compact phone, the bar at least
          // 568pt wide), the bar keeps its own horizontal layout; elsewhere a horizontal bar takes iOS 27's portrait one.
          let isWide = params.layout.size.width > params.layout.size.height && params.layout.size.width >= 568.0
-@@ -339,7 +340,7 @@ final class TabBarControllerNode: ASDisplayNode {
-                         }
-                     )
-                 },
--                search: sidePlacement != nil ? nil : self.currentController?.tabBarSearchState.flatMap { tabBarSearchState in
-+                search: (sidePlacement != nil || (!EcoPreferences.shared.tabBarSearchEnabled && self.currentController?.tabBarSearchState?.isActive != true)) ? nil : self.currentController?.tabBarSearchState.flatMap { tabBarSearchState in
-                     return TabBarComponent.Search(
-                         isActive: tabBarSearchState.isActive,
-                         activate: { [weak self] in
+@@ -360,7 +366,8 @@ final class TabBarControllerNode: ASDisplayNode {
+                 outerInsets: UIEdgeInsets(top: 0.0, left: tabBarSideInset, bottom: tabBarBottomInset, right: tabBarSideInset),
+                 axis: sidePlacement == nil ? .horizontal : .vertical,
+                 isCompact: isCompact,
+-                usesSystemLayout: !isWide
++                usesSystemLayout: !isWide,
++                fillsAvailableLength: sidePlacement == nil && !isNativeCompact && !params.showsTabNames
+             )),
+             environment: {},
+             containerSize: sidePlacement?.frame.size ?? CGSize(width: params.layout.size.width - tabBarSideInset * 2.0, height: 100.0)
 diff --git a/submodules/TabBarUI/Sources/TabBarController.swift b/submodules/TabBarUI/Sources/TabBarController.swift
-index ff6ddbf6b84ff13c08e932d28bf87f54108df552..a3bca0771fb62cab7b8bb9922fff1d1bd3b431aa 100644
+index ff6ddbf6b84ff13c08e932d28bf87f54108df552..491d22e81dea36d2d2362c8e2db0e36a4c75f394 100644
 --- a/submodules/TabBarUI/Sources/TabBarController.swift
 +++ b/submodules/TabBarUI/Sources/TabBarController.swift
 @@ -4,6 +4,7 @@ import AsyncDisplayKit
@@ -1549,11 +1731,52 @@ index ff6ddbf6b84ff13c08e932d28bf87f54108df552..a3bca0771fb62cab7b8bb9922fff1d1b
  
  public final class TabBarItemInfo: NSObject {
      public let previewing: Bool
-@@ -264,7 +265,7 @@ open class TabBarControllerImpl: ViewController, TabBarController {
+@@ -207,6 +208,8 @@ open class TabBarControllerImpl: ViewController, TabBarController {
+     
+     private var theme: PresentationTheme
+     private var strings: PresentationStrings
++    private var isTabBarHiddenByContent = false
++    private var ecoPreferencesObserver: NSObjectProtocol?
+     
+     public init(theme: PresentationTheme, strings: PresentationStrings) {
+         self.theme = theme
+@@ -214,6 +217,10 @@ open class TabBarControllerImpl: ViewController, TabBarController {
+         
+         super.init(navigationBarPresentationData: nil)
+         
++        self.ecoPreferencesObserver = NotificationCenter.default.addObserver(forName: EcoPreferences.didChange, object: nil, queue: .main, using: { [weak self] _ in
++            self?.ecoPreferencesUpdated()
++        })
++        
+         self.scrollToTop = { [weak self] in
+             guard let strongSelf = self else {
+                 return
+@@ -230,6 +237,19 @@ open class TabBarControllerImpl: ViewController, TabBarController {
+     
+     deinit {
+         self.pendingControllerDisposable.dispose()
++        if let ecoPreferencesObserver = self.ecoPreferencesObserver {
++            NotificationCenter.default.removeObserver(ecoPreferencesObserver)
++        }
++    }
++    
++    private func ecoPreferencesUpdated() {
++        guard self.isNodeLoaded else {
++            return
++        }
++        self.tabBarControllerNode.tabBarHidden = self.isTabBarHiddenByContent || EcoPreferences.shared.hideTabBar
++        if let layout = self.validLayout {
++            self.containerLayoutUpdated(layout, transition: .animated(duration: 0.4, curve: .slide))
++        }
+     }
+     
+     public func updateTheme(theme: PresentationTheme) {
+@@ -264,7 +284,8 @@ open class TabBarControllerImpl: ViewController, TabBarController {
      }
      
      public func updateIsTabBarHidden(_ value: Bool, transition: ContainedViewLayoutTransition) {
 -        self.tabBarControllerNode.tabBarHidden = value
++        self.isTabBarHiddenByContent = value
 +        self.tabBarControllerNode.tabBarHidden = value || EcoPreferences.shared.hideTabBar
          if let layout = self.validLayout {
              self.containerLayoutUpdated(layout, transition: .animated(duration: 0.4, curve: .slide))
@@ -2105,7 +2328,7 @@ index 860250c30b1007684b4bb56eee33417cdcb3a6ee..6804902807474c927781f0e88306df25
          "//submodules/Display",
          "//submodules/SSignalKit/SwiftSignalKit",
 diff --git a/submodules/TelegramUI/Components/Chat/ChatMessageBubbleItemNode/Sources/ChatMessageBubbleItemNode.swift b/submodules/TelegramUI/Components/Chat/ChatMessageBubbleItemNode/Sources/ChatMessageBubbleItemNode.swift
-index 6013f52575888b23cd4854b22a2275c8dd945021..b11ee6daa698ef1a2e55e27ad5eece2820d1c65c 100644
+index 6013f52575888b23cd4854b22a2275c8dd945021..d3ba58dd777c9a6e9182dcbf8b0342b892a61f45 100644
 --- a/submodules/TelegramUI/Components/Chat/ChatMessageBubbleItemNode/Sources/ChatMessageBubbleItemNode.swift
 +++ b/submodules/TelegramUI/Components/Chat/ChatMessageBubbleItemNode/Sources/ChatMessageBubbleItemNode.swift
 @@ -1,4 +1,5 @@
@@ -2273,7 +2496,17 @@ index 6013f52575888b23cd4854b22a2275c8dd945021..b11ee6daa698ef1a2e55e27ad5eece28
              var centerAligned = false
              for media in item.message.media {
                  if let action = media as? TelegramMediaAction {
-@@ -4313,6 +4362,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -3920,6 +3969,9 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+             // edge; a call card (the one card with an action) is as wide as its line, and a giveaway keeps its own width.
+             maxContentWidth = max(maxContentWidth, maximumContentWidth)
+         }
++        if rendersWideChannelPost && mosaicRange == nil {
++            maxContentWidth = max(maxContentWidth, maximumContentWidth)
++        }
+         
+         var contentSize = CGSize(width: maxContentWidth, height: 0.0)
+         var contentNodeFramesPropertiesAndApply: [(CGRect, ChatMessageBubbleContentProperties, Bool, (ListViewItemUpdateAnimation, Bool, ListViewItemApply?) -> Void)] = []
+@@ -4313,6 +4365,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                  authorNameColor: authorNameColor,
                  layoutConstants: layoutConstants,
                  currentCredibilityIcon: currentCredibilityIcon,
@@ -2281,7 +2514,7 @@ index 6013f52575888b23cd4854b22a2275c8dd945021..b11ee6daa698ef1a2e55e27ad5eece28
                  authorVerificationIcon: authorVerificationIcon,
                  rankBadgeNodeSizeApply: rankBadgeNodeSizeApply,
                  ephemeralBadgeNodeSizeApply: ephemeralBadgeNodeSizeApply,
-@@ -4398,6 +4448,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -4398,6 +4451,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
          authorNameColor: UIColor?,
          layoutConstants: ChatMessageItemLayoutConstants,
          currentCredibilityIcon: (EmojiStatusComponent.Content, UIColor?)?,
@@ -2289,7 +2522,7 @@ index 6013f52575888b23cd4854b22a2275c8dd945021..b11ee6daa698ef1a2e55e27ad5eece28
          authorVerificationIcon: EmojiStatusComponent.Content?,
          rankBadgeNodeSizeApply: (CGSize, () -> TextNode?, UIColor?),
          ephemeralBadgeNodeSizeApply: (CGSize, CGSize, () -> TextNode?),
-@@ -4624,6 +4675,10 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -4624,6 +4678,10 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
          var bubblelessLiftHeaderParts: [ChatMessageBubblelessLiftPart] = []
          var bubblelessLiftParts: [ChatMessageBubblelessLiftPart] = []
          var bubblelessLiftPartsByStableId: [UInt32: [ChatMessageBubblelessLiftPart]] = [:]
@@ -2300,7 +2533,7 @@ index 6013f52575888b23cd4854b22a2275c8dd945021..b11ee6daa698ef1a2e55e27ad5eece28
          if let nameNode = nameNodeSizeApply.1() {
              strongSelf.nameNode = nameNode
              nameNode.displaysAsynchronously = !item.presentationData.isPreview && !item.presentationData.theme.theme.forceSync
-@@ -4634,6 +4689,9 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -4634,6 +4692,9 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
              var nameNodeFrame = CGRect(origin: CGPoint(x: contentOrigin.x + (bubblelessCardTopInset != nil ? 0.0 : layoutConstants.text.bubbleInsets.left), y: layoutConstants.bubble.contentInsets.top + nameNodeOriginY), size: nameNodeSizeApply.0)
              
              var nameNavigateButtonOffset: CGFloat = currentCredibilityIcon == nil ? 4.0 : 28.0
@@ -2310,7 +2543,7 @@ index 6013f52575888b23cd4854b22a2275c8dd945021..b11ee6daa698ef1a2e55e27ad5eece28
              nameNavigateButtonOffset += 34.0
              
              if hasTitleAvatar {
-@@ -4928,9 +4986,9 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -4928,9 +4989,9 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                      containerSize: CGSize(width: 20.0, height: 20.0)
                  )
                  
@@ -2322,7 +2555,7 @@ index 6013f52575888b23cd4854b22a2275c8dd945021..b11ee6daa698ef1a2e55e27ad5eece28
                  }
                  animation.animator.updateFrame(layer: credibilityIconView.layer, frame: credibilityIconFrame, completion: nil)
                  
-@@ -4979,6 +5037,15 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -4979,6 +5040,15 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                  strongSelf.credibilityHighlightNode?.removeFromSupernode()
                  strongSelf.credibilityHighlightNode = nil
              }
@@ -2338,7 +2571,7 @@ index 6013f52575888b23cd4854b22a2275c8dd945021..b11ee6daa698ef1a2e55e27ad5eece28
              
              var boostCount: Int = 0
              if incoming {
-@@ -6683,7 +6750,9 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -6683,7 +6753,9 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
          switch recognizer.state {
          case .ended:
              if let (gesture, location) = recognizer.lastRecognizedGestureAndLocation, let item = self.item {
@@ -2349,13 +2582,13 @@ index 6013f52575888b23cd4854b22a2275c8dd945021..b11ee6daa698ef1a2e55e27ad5eece28
                      if case .doubleTap = gesture {
                          self.mainContainerNode.cancelGesture()
                      }
-@@ -9354,3 +9423,29 @@ private func bubblelessPanePath(size: CGSize, radii: ChatMessageBubblelessCorner
+@@ -9354,3 +9426,29 @@ private func bubblelessPanePath(size: CGSize, radii: ChatMessageBubblelessCorner
      path.closeSubpath()
      return path
  }
 +
 +private func ecoRendersWideChannelPost(item: ChatMessageItem) -> Bool {
-+    guard EcoPreferences.shared.wideChannelPosts, let channel = item.message.peers[item.message.id.peerId] as? TelegramChannel, case .broadcast = channel.info else {
++    guard EcoPreferences.shared.wideChannelPosts, item.message.adAttribute == nil, let channel = item.message.peers[item.message.id.peerId] as? TelegramChannel, case .broadcast = channel.info else {
 +        return false
 +    }
 +    let hasInstantVideo = item.message.media.contains(where: { ($0 as? TelegramMediaFile)?.isInstantVideo == true })
@@ -2393,7 +2626,7 @@ index 7324e7563957a75f1ac3bc6eaa1b71b38647608d..b5d1175d18969669e2844b35385cc199
          "//submodules/TelegramCore",
          "//submodules/Display",
 diff --git a/submodules/TelegramUI/Components/Chat/ChatMessageDateAndStatusNode/Sources/ChatMessageDateAndStatusNode.swift b/submodules/TelegramUI/Components/Chat/ChatMessageDateAndStatusNode/Sources/ChatMessageDateAndStatusNode.swift
-index 67774e5c594b7c43e2148ac22f0623be97753ad2..7b6ad95d9bad14ed339b4d348d2b52bee2488ee5 100644
+index 67774e5c594b7c43e2148ac22f0623be97753ad2..eff075a2008062fdf390b175c8809d5bcfd58c10 100644
 --- a/submodules/TelegramUI/Components/Chat/ChatMessageDateAndStatusNode/Sources/ChatMessageDateAndStatusNode.swift
 +++ b/submodules/TelegramUI/Components/Chat/ChatMessageDateAndStatusNode/Sources/ChatMessageDateAndStatusNode.swift
 @@ -13,6 +13,7 @@ import AnimationCache
@@ -2404,9 +2637,164 @@ index 67774e5c594b7c43e2148ac22f0623be97753ad2..7b6ad95d9bad14ed339b4d348d2b52be
  
  private func maybeAddRotationAnimation(_ layer: CALayer, duration: Double) {
      if let _ = layer.animation(forKey: "clockFrameAnimation") {
-@@ -1581,5 +1582,5 @@ public class ChatMessageDateAndStatusNode: ASDisplayNode {
+@@ -342,6 +343,8 @@ public class ChatMessageDateAndStatusNode: ASDisplayNode {
+     private var replyCountNode: TextNode?
+     private var starsIcon: ASImageNode?
+     private var starsCountNode: TextNode?
++    private var ecoReactionNodes: [MessageReaction.Reaction: StatusReactionNode] = [:]
++    private var ecoReactionCountNode: TextNode?
+ 
+     private var type: ChatMessageDateAndStatusType?
+     private var theme: ChatPresentationThemeData?
+@@ -403,6 +406,7 @@ public class ChatMessageDateAndStatusNode: ASDisplayNode {
+ 
+         let makeReplyCountLayout = TextNode.asyncLayout(self.replyCountNode)
+         let makeStarsCountLayout = TextNode.asyncLayout(self.starsCountNode)
++        let makeEcoReactionCountLayout = TextNode.asyncLayout(self.ecoReactionCountNode)
+ 
+         let reactionButtonsContainer = self.reactionButtonsContainer
+         
+@@ -836,6 +840,16 @@ public class ChatMessageDateAndStatusNode: ASDisplayNode {
+                 reactionInset += 13.0
+             }
+             
++            let ecoReactions = arguments.layoutInput.displayInlineReactions ? ecoCompactReactions(arguments.reactions, availableReactions: arguments.availableReactions) : []
++            var ecoReactionCountLayoutAndApply: (TextNodeLayout, () -> TextNode)?
++            if !ecoReactions.isEmpty {
++                let totalCount = arguments.reactions.reduce(0, { $0 + Int($1.count) })
++                if totalCount > ecoReactions.count {
++                    ecoReactionCountLayoutAndApply = makeEcoReactionCountLayout(TextNodeLayoutArguments(attributedString: NSAttributedString(string: countString(Int64(totalCount)), font: dateFont, textColor: dateColor), backgroundColor: nil, maximumNumberOfLines: 1, truncationType: .end, constrainedSize: CGSize(width: 100.0, height: 100.0)))
++                }
++                reactionInset += ecoCompactReactionsWidth(count: ecoReactions.count, countWidth: ecoReactionCountLayoutAndApply?.0.size.width, reactionSize: reactionSize, reactionSpacing: reactionSpacing)
++            }
++            
+             leftInset += reactionInset
+             
+             let layoutSize = CGSize(width: leftInset + impressionWidth + date.size.width + statusWidth + backgroundInsets.left + backgroundInsets.right, height: date.size.height + backgroundInsets.top + backgroundInsets.bottom)
+@@ -1415,6 +1429,88 @@ public class ChatMessageDateAndStatusNode: ASDisplayNode {
+                             }
+                         }
+                         
++                        if !ecoReactions.isEmpty {
++                            reactionOffset = leftOffset + leftInset - reactionInset + backgroundInsets.left + (arguments.messageEffect != nil ? 13.0 : 0.0)
++                        }
++                        var validEcoReactions = Set<MessageReaction.Reaction>()
++                        for reaction in ecoReactions {
++                            validEcoReactions.insert(reaction.value)
++                            let node: StatusReactionNode
++                            var animateNode = true
++                            if let current = strongSelf.ecoReactionNodes[reaction.value] {
++                                node = current
++                            } else {
++                                animateNode = false
++                                node = StatusReactionNode()
++                                strongSelf.ecoReactionNodes[reaction.value] = node
++                            }
++                            node.update(
++                                context: arguments.context,
++                                type: arguments.type,
++                                value: reaction.value,
++                                file: reaction.file,
++                                fileId: reaction.fileId,
++                                alternativeText: reaction.alternativeText,
++                                isSelected: reaction.isSelected,
++                                count: reaction.count,
++                                theme: arguments.presentationData.theme.theme,
++                                wallpaper: arguments.presentationData.theme.wallpaper,
++                                animationCache: arguments.animationCache,
++                                animationRenderer: arguments.animationRenderer,
++                                animated: false
++                            )
++                            if node.supernode == nil {
++                                strongSelf.addSubnode(node)
++                                if animation.isAnimated {
++                                    node.layer.animateAlpha(from: 0.0, to: 1.0, duration: 0.2)
++                                }
++                            }
++                            let nodeFrame = CGRect(origin: CGPoint(x: reactionOffset, y: backgroundInsets.top + offset + 3.0 + UIScreenPixel + verticalInset), size: CGSize(width: reactionSize, height: reactionSize))
++                            if animateNode {
++                                animation.animator.updateFrame(layer: node.layer, frame: nodeFrame, completion: nil)
++                            } else {
++                                node.frame = nodeFrame
++                            }
++                            reactionOffset += reactionSize + reactionSpacing
++                        }
++                        for (id, node) in strongSelf.ecoReactionNodes where !validEcoReactions.contains(id) {
++                            strongSelf.ecoReactionNodes.removeValue(forKey: id)
++                            if animation.isAnimated {
++                                node.layer.animateScale(from: 1.0, to: 0.1, duration: 0.2, removeOnCompletion: false)
++                                node.layer.animateAlpha(from: 1.0, to: 0.0, duration: 0.2, removeOnCompletion: false, completion: { [weak node] _ in
++                                    node?.layer.removeAllAnimations()
++                                    node?.removeFromSupernode()
++                                })
++                            } else {
++                                node.removeFromSupernode()
++                            }
++                        }
++                        if let (layout, apply) = ecoReactionCountLayoutAndApply {
++                            let node = apply()
++                            if strongSelf.ecoReactionCountNode !== node {
++                                strongSelf.ecoReactionCountNode?.removeFromSupernode()
++                                strongSelf.addSubnode(node)
++                                strongSelf.ecoReactionCountNode = node
++                                if animation.isAnimated {
++                                    node.layer.animateAlpha(from: 0.0, to: 1.0, duration: 0.15)
++                                }
++                            }
++                            animation.animator.updateFrame(layer: node.layer, frame: CGRect(origin: CGPoint(x: reactionOffset, y: backgroundInsets.top + 1.0 + offset + verticalInset), size: layout.size), completion: nil)
++                            reactionOffset += layout.size.width
++                        } else if let ecoReactionCountNode = strongSelf.ecoReactionCountNode {
++                            strongSelf.ecoReactionCountNode = nil
++                            if animation.isAnimated {
++                                ecoReactionCountNode.layer.animateAlpha(from: 1.0, to: 0.0, duration: 0.2, removeOnCompletion: false, completion: { [weak ecoReactionCountNode] _ in
++                                    ecoReactionCountNode?.removeFromSupernode()
++                                })
++                            } else {
++                                ecoReactionCountNode.removeFromSupernode()
++                            }
++                        }
++                        if !ecoReactions.isEmpty {
++                            reactionOffset += ecoCompactReactionsTrailingSpacing
++                        }
++                        
+                         if let currentRepliesIcon = currentRepliesIcon {
+                             currentRepliesIcon.displaysAsynchronously = false
+                             if currentRepliesIcon.image !== repliesImage {
+@@ -1580,6 +1676,37 @@ public class ChatMessageDateAndStatusNode: ASDisplayNode {
+     }
  }
  
++private struct EcoCompactReaction {
++    let value: MessageReaction.Reaction
++    let file: TelegramMediaFile?
++    let fileId: Int64?
++    let alternativeText: String
++    let isSelected: Bool
++    let count: Int
++}
++
++private let ecoCompactReactionsLimit = 3
++private let ecoCompactReactionsTrailingSpacing: CGFloat = 4.0
++
++private func ecoCompactReactions(_ reactions: [MessageReaction], availableReactions: AvailableReactions?) -> [EcoCompactReaction] {
++    return reactions.sorted(by: { $0.count > $1.count }).prefix(ecoCompactReactionsLimit).map { reaction in
++        switch reaction.value {
++        case let .builtin(emoji):
++            let file = availableReactions?.reactions.first(where: { $0.value == reaction.value })?.centerAnimation?._parse()
++            return EcoCompactReaction(value: reaction.value, file: file, fileId: file?.fileId.id, alternativeText: emoji, isSelected: reaction.chosenOrder != nil, count: Int(reaction.count))
++        case .stars:
++            let file = availableReactions?.reactions.first(where: { $0.value == .stars })?.centerAnimation?._parse()
++            return EcoCompactReaction(value: reaction.value, file: file, fileId: file?.fileId.id, alternativeText: "", isSelected: reaction.chosenOrder != nil, count: Int(reaction.count))
++        case let .custom(fileId):
++            return EcoCompactReaction(value: reaction.value, file: nil, fileId: fileId, alternativeText: "", isSelected: reaction.chosenOrder != nil, count: Int(reaction.count))
++        }
++    }
++}
++
++private func ecoCompactReactionsWidth(count: Int, countWidth: CGFloat?, reactionSize: CGFloat, reactionSpacing: CGFloat) -> CGFloat {
++    return CGFloat(count) * (reactionSize + reactionSpacing) + (countWidth ?? 0.0) + ecoCompactReactionsTrailingSpacing
++}
++
  public func shouldDisplayInlineDateReactions(message: EngineMessage, isPremium: Bool, forceInline: Bool) -> Bool {
 -    return false
 +    return EcoPreferences.shared.compactReactions
@@ -2818,7 +3206,7 @@ index f05b8b8b4e8a411133d8fa1fb4470def9c369b82..54ddb437c8e46df97a0f6edde71cb745
          "//submodules/TelegramCore",
          "//submodules/SSignalKit/SwiftSignalKit",
 diff --git a/submodules/TelegramUI/Components/Chat/ChatMessageSelectionInputPanelNode/Sources/ChatMessageSelectionInputPanelNode.swift b/submodules/TelegramUI/Components/Chat/ChatMessageSelectionInputPanelNode/Sources/ChatMessageSelectionInputPanelNode.swift
-index a0baaec7ab7e769842ff37344b710c832ab65164..456bcf49668ae496c4d35ccfa2401c81968cef0c 100644
+index a0baaec7ab7e769842ff37344b710c832ab65164..a43b79979937fd23c88acd3fce716151b99e5098 100644
 --- a/submodules/TelegramUI/Components/Chat/ChatMessageSelectionInputPanelNode/Sources/ChatMessageSelectionInputPanelNode.swift
 +++ b/submodules/TelegramUI/Components/Chat/ChatMessageSelectionInputPanelNode/Sources/ChatMessageSelectionInputPanelNode.swift
 @@ -1,4 +1,7 @@
@@ -2844,17 +3232,15 @@ index a0baaec7ab7e769842ff37344b710c832ab65164..456bcf49668ae496c4d35ccfa2401c81
      /// The source for a context menu this button opens: its glass, which morphs into the menu.
      var menuSourceView: UIView {
          return self.backgroundView
-@@ -187,6 +198,9 @@ public final class ChatMessageSelectionInputPanelNode: ChatInputPanelNode {
+@@ -187,6 +198,7 @@ public final class ChatMessageSelectionInputPanelNode: ChatInputPanelNode {
      private let deleteButton: GlassButtonView
      private let reportButton: GlassButtonView
      private let forwardButton: GlassButtonView
-+    private let cloudButton: GlassButtonView
-+    private let forwardHideNamesButton: GlassButtonView
 +    private let shotButton: GlassButtonView
      private let shareButton: GlassButtonView
      private let tagButton: GlassButtonView
      private let tagEditButton: GlassButtonView
-@@ -214,6 +228,8 @@ public final class ChatMessageSelectionInputPanelNode: ChatInputPanelNode {
+@@ -214,6 +226,8 @@ public final class ChatMessageSelectionInputPanelNode: ChatInputPanelNode {
          self.theme = theme
          self.peerMedia = peerMedia
          
@@ -2863,20 +3249,10 @@ index a0baaec7ab7e769842ff37344b710c832ab65164..456bcf49668ae496c4d35ccfa2401c81
          self.deleteButton = GlassButtonView()
          self.deleteButton.icon = "Chat/Input/Accessory Panels/MessageSelectionTrash"
          self.deleteButton.isEnabled = false
-@@ -231,6 +247,21 @@ public final class ChatMessageSelectionInputPanelNode: ChatInputPanelNode {
+@@ -231,6 +245,11 @@ public final class ChatMessageSelectionInputPanelNode: ChatInputPanelNode {
          self.forwardButton.isAccessibilityElement = true
          self.forwardButton.accessibilityLabel = strings.VoiceOver_MessageContextForward
          
-+        self.cloudButton = GlassButtonView()
-+        self.cloudButton.setIcon("Chat/Context Menu/Cloud", size: CGSize(width: 30.0, height: 30.0))
-+        self.cloudButton.isAccessibilityElement = true
-+        self.cloudButton.accessibilityLabel = ecoStrings.get(.saveToCloud)
-+        
-+        self.forwardHideNamesButton = GlassButtonView()
-+        self.forwardHideNamesButton.setIcon("Avatar/AnonymousSenderIcon", size: CGSize(width: 28.0, height: 28.0))
-+        self.forwardHideNamesButton.isAccessibilityElement = true
-+        self.forwardHideNamesButton.accessibilityLabel = strings.Conversation_ForwardOptions_HideSendersNames
-+        
 +        self.shotButton = GlassButtonView()
 +        self.shotButton.setIcon("Chat/Context Menu/Camera", size: CGSize(width: 30.0, height: 30.0))
 +        self.shotButton.isAccessibilityElement = true
@@ -2885,50 +3261,37 @@ index a0baaec7ab7e769842ff37344b710c832ab65164..456bcf49668ae496c4d35ccfa2401c81
          self.shareButton = GlassButtonView()
          self.shareButton.icon = "Chat/Input/Accessory Panels/MessageSelectionAction"
          self.shareButton.isAccessibilityElement = true
-@@ -253,6 +284,9 @@ public final class ChatMessageSelectionInputPanelNode: ChatInputPanelNode {
+@@ -253,6 +272,7 @@ public final class ChatMessageSelectionInputPanelNode: ChatInputPanelNode {
          self.view.addSubview(self.deleteButton)
          self.view.addSubview(self.reportButton)
          self.view.addSubview(self.forwardButton)
-+        self.view.addSubview(self.cloudButton)
-+        self.view.addSubview(self.forwardHideNamesButton)
 +        self.view.addSubview(self.shotButton)
          self.view.addSubview(self.shareButton)
          self.view.addSubview(self.tagButton)
          self.view.addSubview(self.tagEditButton)
-@@ -260,11 +294,16 @@ public final class ChatMessageSelectionInputPanelNode: ChatInputPanelNode {
-         self.viewForOverlayContent = self.reactionOverlayContainer
-         
-         self.forwardButton.isImplicitlyDisabled = true
-+        self.cloudButton.isImplicitlyDisabled = true
-+        self.forwardHideNamesButton.isImplicitlyDisabled = true
-         self.shareButton.isImplicitlyDisabled = true
-         
+@@ -265,6 +285,7 @@ public final class ChatMessageSelectionInputPanelNode: ChatInputPanelNode {
          self.deleteButton.button.addTarget(self, action: #selector(self.deleteButtonPressed), for: .touchUpInside)
          self.reportButton.button.addTarget(self, action: #selector(self.reportButtonPressed), for: .touchUpInside)
          self.forwardButton.button.addTarget(self, action: #selector(self.forwardButtonPressed), for: .touchUpInside)
-+        self.cloudButton.button.addTarget(self, action: #selector(self.cloudButtonPressed), for: .touchUpInside)
-+        self.forwardHideNamesButton.button.addTarget(self, action: #selector(self.forwardHideNamesButtonPressed), for: .touchUpInside)
 +        self.shotButton.button.addTarget(self, action: #selector(self.shotButtonPressed), for: .touchUpInside)
          self.shareButton.button.addTarget(self, action: #selector(self.shareButtonPressed), for: .touchUpInside)
          self.tagButton.button.addTarget(self, action: #selector(self.tagButtonPressed), for: .touchUpInside)
          self.tagEditButton.button.addTarget(self, action: #selector(self.tagButtonPressed), for: .touchUpInside)
-@@ -276,6 +315,9 @@ public final class ChatMessageSelectionInputPanelNode: ChatInputPanelNode {
+@@ -276,6 +297,7 @@ public final class ChatMessageSelectionInputPanelNode: ChatInputPanelNode {
      
      private func updateActions() {
          self.forwardButton.isEnabled = self.selectedMessages.count != 0
-+        self.cloudButton.isEnabled = self.forwardButton.isEnabled
-+        self.forwardHideNamesButton.isEnabled = self.forwardButton.isEnabled
 +        self.shotButton.isEnabled = self.forwardButton.isEnabled
          
          if self.selectedMessages.isEmpty {
              self.actions = nil
-@@ -315,12 +357,44 @@ public final class ChatMessageSelectionInputPanelNode: ChatInputPanelNode {
+@@ -315,12 +337,20 @@ public final class ChatMessageSelectionInputPanelNode: ChatInputPanelNode {
              return
          }
          if let actions = self.actions, actions.isCopyProtected {
 -            self.interfaceInteraction?.displayCopyProtectionTip(self.forwardButton, false)
 +            if self.canForwardAsShot(actions) {
-+                self.forwardSelected(mode: .asShot)
++                self.interfaceInteraction?.ecoForwardAsShot?(Array(self.selectedMessages))
 +            } else {
 +                self.interfaceInteraction?.displayCopyProtectionTip(self.forwardButton, false)
 +            }
@@ -2938,37 +3301,13 @@ index a0baaec7ab7e769842ff37344b710c832ab65164..456bcf49668ae496c4d35ccfa2401c81
      }
      
 +    private func canForwardAsShot(_ actions: ChatAvailableMessageActions) -> Bool {
-+        return ecoForwardsAsShot(actions.isCopyProtected) && self.interfaceInteraction?.ecoForward != nil
-+    }
-+    
-+    @objc private func cloudButtonPressed() {
-+        self.forwardSelected(mode: .saveToCloud, sourceButton: self.cloudButton)
-+    }
-+    
-+    @objc private func forwardHideNamesButtonPressed() {
-+        self.forwardSelected(mode: .hidingSenderNames, sourceButton: self.forwardHideNamesButton)
-+    }
-+    
-+    private func forwardSelected(mode: EcoForwardMode, sourceButton: GlassButtonView? = nil) {
-+        if let _ = self.presentationInterfaceState?.renderedPeer?.peer as? TelegramSecretChat {
-+            return
-+        }
-+        if let sourceButton {
-+            if let actions = self.actions, actions.isCopyProtected {
-+                self.interfaceInteraction?.displayCopyProtectionTip(sourceButton, false)
-+                return
-+            }
-+            if sourceButton.isImplicitlyDisabled {
-+                return
-+            }
-+        }
-+        self.interfaceInteraction?.ecoForward?(mode, Array(self.selectedMessages))
++        return ecoForwardsAsShot(actions.isCopyProtected) && self.interfaceInteraction?.ecoForwardAsShot != nil
 +    }
 +    
      @objc private func shareButtonPressed() {
          if let _ = self.presentationInterfaceState?.renderedPeer?.peer as? TelegramSecretChat {
              return
-@@ -332,6 +406,40 @@ public final class ChatMessageSelectionInputPanelNode: ChatInputPanelNode {
+@@ -332,6 +362,36 @@ public final class ChatMessageSelectionInputPanelNode: ChatInputPanelNode {
          }
      }
      
@@ -2986,10 +3325,6 @@ index a0baaec7ab7e769842ff37344b710c832ab65164..456bcf49668ae496c4d35ccfa2401c81
 +            .forward: self.forwardButton,
 +            .share: self.shareButton
 +        ]
-+        if self.interfaceInteraction?.ecoForward != nil {
-+            available[.saveToCloud] = self.cloudButton
-+            available[.hideSenderNames] = self.forwardHideNamesButton
-+        }
 +        if !self.deleteButton.isHidden {
 +            available[.delete] = self.deleteButton
 +        }
@@ -3000,7 +3335,7 @@ index a0baaec7ab7e769842ff37344b710c832ab65164..456bcf49668ae496c4d35ccfa2401c81
 +            available[.tag] = tagButton
 +        }
 +        let result = EcoPreferences.shared.enabledSelectionActions.compactMap { available[$0] }
-+        for button in [self.deleteButton, self.reportButton, self.forwardButton, self.cloudButton, self.forwardHideNamesButton, self.shareButton, self.tagButton, self.tagEditButton, self.shotButton] {
++        for button in [self.deleteButton, self.reportButton, self.forwardButton, self.shareButton, self.tagButton, self.tagEditButton, self.shotButton] {
 +            button.isHidden = !result.contains(where: { $0 === button })
 +        }
 +        return result
@@ -3009,23 +3344,16 @@ index a0baaec7ab7e769842ff37344b710c832ab65164..456bcf49668ae496c4d35ccfa2401c81
      @objc private func tagButtonPressed() {
          guard let context = self.context else {
              return
-@@ -470,7 +578,9 @@ public final class ChatMessageSelectionInputPanelNode: ChatInputPanelNode {
+@@ -470,7 +530,7 @@ public final class ChatMessageSelectionInputPanelNode: ChatInputPanelNode {
          if let actions = self.actions {
              self.deleteButton.isEnabled = false
              self.reportButton.isEnabled = false
 -            self.forwardButton.isImplicitlyDisabled = !actions.options.contains(.forward)
 +            self.forwardButton.isImplicitlyDisabled = !actions.options.contains(.forward) && !self.canForwardAsShot(actions)
-+            self.cloudButton.isImplicitlyDisabled = !actions.options.contains(.forward)
-+            self.forwardHideNamesButton.isImplicitlyDisabled = !actions.options.contains(.forward)
              
              if self.peerMedia {
                  self.deleteButton.isEnabled = !actions.options.intersection([.deleteLocally, .deleteGlobally]).isEmpty
-@@ -505,11 +615,11 @@ public final class ChatMessageSelectionInputPanelNode: ChatInputPanelNode {
-             self.reportButton.isEnabled = false
-             self.reportButton.isHidden = true
-             self.forwardButton.isImplicitlyDisabled = true
-+            self.cloudButton.isImplicitlyDisabled = true
-+            self.forwardHideNamesButton.isImplicitlyDisabled = true
+@@ -508,8 +568,6 @@ public final class ChatMessageSelectionInputPanelNode: ChatInputPanelNode {
              self.shareButton.isImplicitlyDisabled = true
              self.tagButton.isHidden = true
              self.tagEditButton.isHidden = true
@@ -3034,7 +3362,7 @@ index a0baaec7ab7e769842ff37344b710c832ab65164..456bcf49668ae496c4d35ccfa2401c81
          }
          
          if self.reportButton.isHidden || (self.peerMedia && self.deleteButton.isHidden && self.reportButton.isHidden) {
-@@ -532,57 +642,7 @@ public final class ChatMessageSelectionInputPanelNode: ChatInputPanelNode {
+@@ -532,57 +590,7 @@ public final class ChatMessageSelectionInputPanelNode: ChatInputPanelNode {
              tagButton = self.tagEditButton
          }
          
@@ -3093,7 +3421,7 @@ index a0baaec7ab7e769842ff37344b710c832ab65164..456bcf49668ae496c4d35ccfa2401c81
          
          let buttonSize = CGSize(width: 40.0, height: 40.0)
          
-@@ -592,7 +652,9 @@ public final class ChatMessageSelectionInputPanelNode: ChatInputPanelNode {
+@@ -592,7 +600,9 @@ public final class ChatMessageSelectionInputPanelNode: ChatInputPanelNode {
          for i in 0 ..< buttons.count {
              let button = buttons[i]
              let buttonFrame: CGRect
@@ -3462,7 +3790,7 @@ index 3bc98e0778052d5e9d69a2df6173f9c9daac763d..c65ddfa3b3a574d6bc7b901f04f7b012
          "//submodules/Display:Display",
          "//submodules/ComponentFlow:ComponentFlow",
 diff --git a/submodules/TelegramUI/Components/ChatList/ChatListV2Screen/Sources/ChatListV2HeaderModel.swift b/submodules/TelegramUI/Components/ChatList/ChatListV2Screen/Sources/ChatListV2HeaderModel.swift
-index 939dbdb96b50cd507daa34a2aff569a0b64bd684..3f5e94433fd0e022bcf9597f564703f9c79d9942 100644
+index 939dbdb96b50cd507daa34a2aff569a0b64bd684..b0af3850ff349482cfbffb6d4a0773a6e9a46487 100644
 --- a/submodules/TelegramUI/Components/ChatList/ChatListV2Screen/Sources/ChatListV2HeaderModel.swift
 +++ b/submodules/TelegramUI/Components/ChatList/ChatListV2Screen/Sources/ChatListV2HeaderModel.swift
 @@ -15,6 +15,7 @@ import TooltipUI
@@ -3505,7 +3833,39 @@ index 939dbdb96b50cd507daa34a2aff569a0b64bd684..3f5e94433fd0e022bcf9597f564703f9
              let appConfiguration: AppConfiguration = view?.get(AppConfiguration.self) ?? AppConfiguration.defaultValue
              switch StoriesConfiguration.with(appConfiguration: appConfiguration).posting {
              case .enabled, .premium:
-@@ -654,6 +662,7 @@ final class ChatListV2HeaderModel {
+@@ -179,8 +187,9 @@ final class ChatListV2HeaderModel {
+                     isReorderingTabs,
+                     peerStatus,
+                     presentationDataSignal,
+-                    storyPostingAvailable
+-                ).startStrict(next: { [weak self] networkState, proxy, passcode, stateAndFilterId, isReorderingTabs, peerStatus, presentationData, storyPostingAvailable in
++                    storyPostingAvailable,
++                    ecoTabBarHidden()
++                ).startStrict(next: { [weak self] networkState, proxy, passcode, stateAndFilterId, isReorderingTabs, peerStatus, presentationData, storyPostingAvailable, hideTabBar in
+                     guard let self else {
+                         return
+                     }
+@@ -192,7 +201,8 @@ final class ChatListV2HeaderModel {
+                         isReorderingTabs: isReorderingTabs,
+                         peerStatus: peerStatus,
+                         presentationData: presentationData,
+-                        storyPostingAvailable: storyPostingAvailable
++                        storyPostingAvailable: storyPostingAvailable,
++                        hideTabBar: hideTabBar
+                     )
+                 })
+             } else {
+@@ -630,7 +640,8 @@ final class ChatListV2HeaderModel {
+         isReorderingTabs: Bool,
+         peerStatus: NetworkStatusTitle.Status?,
+         presentationData: PresentationData,
+-        storyPostingAvailable: Bool
++        storyPostingAvailable: Bool,
++        hideTabBar: Bool
+     ) {
+         let defaultTitle: String
+         switch location {
+@@ -654,6 +665,7 @@ final class ChatListV2HeaderModel {
                  self.rightButton = nil
                  self.storyButton = nil
                  self.proxyButton = nil
@@ -3513,7 +3873,7 @@ index 939dbdb96b50cd507daa34a2aff569a0b64bd684..3f5e94433fd0e022bcf9597f564703f9
              }
              let title = !stateAndFilterId.state.selectedPeerIds.isEmpty ? presentationData.strings.ChatList_SelectedChats(Int32(stateAndFilterId.state.selectedPeerIds.count)) : defaultTitle
              
-@@ -670,6 +679,7 @@ final class ChatListV2HeaderModel {
+@@ -670,6 +682,7 @@ final class ChatListV2HeaderModel {
                  self.rightButton = nil
                  self.storyButton = nil
                  self.proxyButton = nil
@@ -3521,11 +3881,11 @@ index 939dbdb96b50cd507daa34a2aff569a0b64bd684..3f5e94433fd0e022bcf9597f564703f9
              }
              self.leftButton = NavigationBarComponent.Button(id: "done",
                  content: .text(title: presentationData.strings.Common_Done, isBold: true),
-@@ -760,6 +770,17 @@ final class ChatListV2HeaderModel {
+@@ -760,6 +773,17 @@ final class ChatListV2HeaderModel {
                  } else {
                      self.storyButton = nil
                  }
-+                if EcoPreferences.shared.hideTabBar {
++                if hideTabBar {
 +                    self.settingsButton = NavigationBarComponent.Button(id: "settings",
 +                        content: .more,
 +                        action: { [weak self] _ in
@@ -3539,6 +3899,34 @@ index 939dbdb96b50cd507daa34a2aff569a0b64bd684..3f5e94433fd0e022bcf9597f564703f9
              } else {
                  let screen = self.screen
                  self.rightButton = NavigationBarComponent.Button(id: "more",
+diff --git a/submodules/TelegramUI/Components/ChatList/ChatListV2Screen/Sources/ChatListV2Screen.swift b/submodules/TelegramUI/Components/ChatList/ChatListV2Screen/Sources/ChatListV2Screen.swift
+index 2166c0811bda26dcd63a5a55b8b06ac62fe103aa..c41d973c55458d737776e5947345a14e7f49b79e 100644
+--- a/submodules/TelegramUI/Components/ChatList/ChatListV2Screen/Sources/ChatListV2Screen.swift
++++ b/submodules/TelegramUI/Components/ChatList/ChatListV2Screen/Sources/ChatListV2Screen.swift
+@@ -110,6 +110,7 @@ public final class ChatListV2Screen: ViewControllerComponentContainer, ChatListC
+     private weak var sideListExpandedProfile: ViewController?
+ 
+     private var presentationDataDisposable: Disposable?
++    private var ecoPreferencesDisposable: Disposable?
+     private var appliedPresentationData: PresentationData?
+ 
+     /// The appearance prompts' once-only state (`ChatListV2ScreenLifecycle.swift`).
+@@ -255,6 +256,7 @@ public final class ChatListV2Screen: ViewControllerComponentContainer, ChatListC
+                 self.tabBarItem.animationName = presentationData.reduceMotion ? nil : "TabChats"
+             }
+         })
++        self.ecoPreferencesDisposable = self.ecoObservePreferences()
+         self.setupStories()
+         self.setupDownloads()
+         self.setupPageHost(shared.rootPageData)
+@@ -353,6 +355,7 @@ public final class ChatListV2Screen: ViewControllerComponentContainer, ChatListC
+ 
+     deinit {
+         self.presentationDataDisposable?.dispose()
++        self.ecoPreferencesDisposable?.dispose()
+         self.sideListTopicIconsDisposable.dispose()
+         self.storySubscriptionsDisposable?.dispose()
+         self.storyArchiveSubscriptionsDisposable?.dispose()
 diff --git a/submodules/TelegramUI/Components/ChatList/ChatListV2Screen/Sources/ChatListV2ScreenComponent.swift b/submodules/TelegramUI/Components/ChatList/ChatListV2Screen/Sources/ChatListV2ScreenComponent.swift
 index 5b99060e8a9599557090ea1053d771e27e7f60dc..2d4c4843ec76b7b29cbcdceb22d89f01407dd799 100644
 --- a/submodules/TelegramUI/Components/ChatList/ChatListV2Screen/Sources/ChatListV2ScreenComponent.swift
@@ -3588,12 +3976,14 @@ index 5b99060e8a9599557090ea1053d771e27e7f60dc..2d4c4843ec76b7b29cbcdceb22d89f01
              let hasLiveStream = canOpenStoryCamera && screen.chatListHeaderView()?.storyPeerListView()?.isLiveStreaming == true
 diff --git a/submodules/TelegramUI/Components/ChatList/ChatListV2Screen/Sources/ChatListV2ScreenEcoFolders.swift b/submodules/TelegramUI/Components/ChatList/ChatListV2Screen/Sources/ChatListV2ScreenEcoFolders.swift
 new file mode 100644
-index 0000000000000000000000000000000000000000..32c51309c478ca684187e6129e59beb1faf18bcb
+index 0000000000000000000000000000000000000000..04c2ebe9b0b59bba27939c9f7e69875e85fbfff0
 --- /dev/null
 +++ b/submodules/TelegramUI/Components/ChatList/ChatListV2Screen/Sources/ChatListV2ScreenEcoFolders.swift
-@@ -0,0 +1,42 @@
+@@ -0,0 +1,66 @@
 +import Foundation
 +import Display
++import SwiftSignalKit
++import ChatListUI
 +import AccountContext
 +import EcoPreferences
 +import ChatListV2Model
@@ -3627,6 +4017,28 @@ index 0000000000000000000000000000000000000000..32c51309c478ca684187e6129e59beb1
 +}
 +
 +extension ChatListV2Screen {
++    func ecoObservePreferences() -> Disposable {
++        let disposables = DisposableSet()
++        disposables.add((ecoChatListRowsUpdated()
++        |> deliverOnMainQueue).startStrict(next: { [weak self] _ in
++            self?.ecoRefreshRows()
++        }))
++        disposables.add((ecoFolderTabsUpdated()
++        |> deliverOnMainQueue).startStrict(next: { [weak self] _ in
++            self?.headerContentUpdated(transition: .animated(duration: 0.3, curve: .spring))
++        }))
++        return disposables
++    }
++
++    private func ecoRefreshRows() {
++        let presentationData = self.shared.presentationData.ecoRefreshed()
++        self.shared.updatePresentationData(presentationData)
++        self.inlineData?.updatePresentationData(presentationData)
++        if let pendingInlineData = self.pendingInlineData, pendingInlineData !== self.inlineData {
++            pendingInlineData.updatePresentationData(presentationData)
++        }
++    }
++
 +    func ecoOpenSettings() {
 +        guard let rootController = self.context.sharedContext.mainWindow?.viewController as? TelegramRootControllerInterface, let settingsController = rootController.getSettingsController() else {
 +            return
@@ -3920,12 +4332,13 @@ index 422acfb1b0498c0ed03abcd0742921e3f8abc43a..0e6837fd4fc46e05542011246121a40f
          "//submodules/TelegramUI/Components/NavigationBarComponent",
 diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/EcoPeerInfoItems.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/EcoPeerInfoItems.swift
 new file mode 100644
-index 0000000000000000000000000000000000000000..dbd3736732a23b9671d9a89eb4b1cbb8b4abc988
+index 0000000000000000000000000000000000000000..fab1850932b2abeb76f08a5048b2ef0492cb7517
 --- /dev/null
 +++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/EcoPeerInfoItems.swift
-@@ -0,0 +1,111 @@
+@@ -0,0 +1,163 @@
 +import Foundation
 +import UIKit
++import SwiftSignalKit
 +import AccountContext
 +import TelegramPresentationData
 +import TelegramCore
@@ -3973,15 +4386,66 @@ index 0000000000000000000000000000000000000000..dbd3736732a23b9671d9a89eb4b1cbb8
 +    return parts.joined(separator: " • ")
 +}
 +
-+private func ecoCreationTimestamp(_ peer: EnginePeer) -> Int32? {
++private final class EcoChannelCreationDates {
++    static let shared = EcoChannelCreationDates()
++
++    private var timestamps: [EnginePeer.Id: Int32?] = [:]
++    private var pending = Set<EnginePeer.Id>()
++    private let disposables = DisposableSet()
++
++    func timestamp(context: AccountContext, channel: TelegramChannel, loaded: @escaping () -> Void) -> Int32? {
++        if let timestamp = self.timestamps[channel.id] {
++            return timestamp
++        }
++        if self.pending.contains(channel.id) {
++            return nil
++        }
++        self.pending.insert(channel.id)
++        let channelId = channel.id
++        let fallback: Int32? = channel.flags.contains(.isCreator) && channel.creationDate != 0 ? channel.creationDate : nil
++        self.disposables.add((context.engine.messages.getMessagesLoadIfNecessary([EngineMessage.Id(peerId: channelId, namespace: Namespaces.Message.Cloud, id: 1)])
++        |> `catch` { _ -> Signal<GetMessagesResult, NoError> in
++            return .single(.result([]))
++        }
++        |> mapToSignal { result -> Signal<EngineMessage?, NoError> in
++            guard case let .result(messages) = result else {
++                return .complete()
++            }
++            return .single(messages.first.map(EngineMessage.init))
++        }
++        |> take(1)
++        |> deliverOnMainQueue).startStrict(next: { [weak self] message in
++            guard let self else {
++                return
++            }
++            self.pending.remove(channelId)
++            self.timestamps[channelId] = ecoCreationTimestamp(firstMessage: message) ?? fallback
++            loaded()
++        }))
++        return nil
++    }
++}
++
++private func ecoCreationTimestamp(firstMessage: EngineMessage?) -> Int32? {
++    guard let firstMessage else {
++        return nil
++    }
++    for media in firstMessage.engineMedia {
++        if case let .action(action) = media, case let .channelMigratedFromGroup(_, groupId) = action.action, case let .legacyGroup(group)? = firstMessage.enginePeers[groupId], group.creationDate != 0 {
++            return group.creationDate
++        }
++    }
++    return firstMessage.timestamp
++}
++
++private func ecoCreationTimestamp(_ peer: EnginePeer, context: AccountContext, interaction: PeerInfoInteraction) -> Int32? {
 +    switch peer {
 +    case let .legacyGroup(group):
 +        return group.creationDate != 0 ? group.creationDate : nil
 +    case let .channel(channel):
-+        guard channel.creationDate != 0, channel.flags.contains(.isCreator) || channel.participationStatus != .member else {
-+            return nil
-+        }
-+        return channel.creationDate
++        return EcoChannelCreationDates.shared.timestamp(context: context, channel: channel, loaded: {
++            interaction.requestLayout(true)
++        })
 +    default:
 +        return nil
 +    }
@@ -4027,7 +4491,7 @@ index 0000000000000000000000000000000000000000..dbd3736732a23b9671d9a89eb4b1cbb8
 +            interaction.requestLayout(animated)
 +        }))
 +    }
-+    if preferences.showCreationDate, let timestamp = ecoCreationTimestamp(peer) {
++    if preferences.showCreationDate, let timestamp = ecoCreationTimestamp(peer, context: context, interaction: interaction) {
 +        items.append(ecoCopyItem(id: 2, label: strings.get(.createdOn), text: stringForDate(timestamp: timestamp, timeZone: .current, strings: presentationData.strings), copiedText: presentationData.strings.Conversation_TextCopied, presentationData: presentationData, interaction: interaction))
 +    }
 +    if preferences.showRegistrationDate, let text = ecoRegistrationText(data: data, presentationData: presentationData) {
@@ -4062,7 +4526,7 @@ index 0c879df848c396f6c5d07fde72b5bf56ffca26db..b6fd6099bcbfa1a852d7b8c56ee9ef80
                      self.videoNode?.removeFromSupernode()
                      
 diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift
-index e0f1b15309fa5085288c94e7e197705745487762..fcb871b4ab562d07d1b780549d5a0e307c494cae 100644
+index e0f1b15309fa5085288c94e7e197705745487762..f38d23e942a4aae88000933b15ae7769aa1faba2 100644
 --- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift
 +++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift
 @@ -1,4 +1,6 @@
@@ -4271,7 +4735,7 @@ index e0f1b15309fa5085288c94e7e197705745487762..fcb871b4ab562d07d1b780549d5a0e30
 +    }
 +
 +    private func ecoIslandGeometry(deviceMetrics: DeviceMetrics, statusBarHeight: CGFloat, contentOffset: CGFloat) -> EcoIslandGeometry {
-+        if deviceMetrics.hasDynamicIsland || !self.ecoIslandEffect(deviceMetrics) || EcoPreferences.shared.islandEffectStyle == .telegram {
++        if deviceMetrics.hasDynamicIsland || !self.ecoIslandEffect(deviceMetrics) {
 +            return .native
 +        }
 +        let alignment = statusBarHeight - PeerInfoHeaderNode.ecoIslandStatusBarHeight
@@ -4970,7 +5434,7 @@ index 0000000000000000000000000000000000000000..9e3d29c9814edeed4a57fc3cb29f4a9d
 +    ], dismissOnOutsideTap: false)
 +}
 diff --git a/submodules/TelegramUI/Components/Stories/StoryContainerScreen/Sources/StoryContainerScreen.swift b/submodules/TelegramUI/Components/Stories/StoryContainerScreen/Sources/StoryContainerScreen.swift
-index 4ebe39eb1aa727b17225b21b9f40d4e335fe4839..1d5681cee8108799a094743dd4faf86458a4970a 100644
+index 4ebe39eb1aa727b17225b21b9f40d4e335fe4839..69ab5b6890ae654c00397600205c5fee7c086a0e 100644
 --- a/submodules/TelegramUI/Components/Stories/StoryContainerScreen/Sources/StoryContainerScreen.swift
 +++ b/submodules/TelegramUI/Components/Stories/StoryContainerScreen/Sources/StoryContainerScreen.swift
 @@ -19,6 +19,7 @@ import TooltipUI
@@ -5016,7 +5480,7 @@ index 4ebe39eb1aa727b17225b21b9f40d4e335fe4839..1d5681cee8108799a094743dd4faf864
 +                        self.state?.updated(transition: .immediate)
 +                    }, cancel: { [weak controller] in
 +                        controller?.dismiss()
-+                    }), in: .window(.root))
++                    }), in: .current)
 +                }
 +            }
 +            
@@ -5045,7 +5509,7 @@ index a6655efb0baf0ae0ab0c5025531d25d8b1ea8e9f..052ac82c45c5082b21f20bca9a2acec3
          "//submodules/TelegramPresentationData",
          "//submodules/ComponentFlow",
 diff --git a/submodules/TelegramUI/Components/TabBarComponent/Sources/TabBarComponent.swift b/submodules/TelegramUI/Components/TabBarComponent/Sources/TabBarComponent.swift
-index 82ac96d6ab884aba8750278557219f0ec101d3d6..790eb0ba75c3486b4b98ec442c018a259a140211 100644
+index 82ac96d6ab884aba8750278557219f0ec101d3d6..91a80309a43793ac563ab8ad870f7734a0acb3d7 100644
 --- a/submodules/TelegramUI/Components/TabBarComponent/Sources/TabBarComponent.swift
 +++ b/submodules/TelegramUI/Components/TabBarComponent/Sources/TabBarComponent.swift
 @@ -14,6 +14,7 @@ import AppBundle
@@ -5056,15 +5520,76 @@ index 82ac96d6ab884aba8750278557219f0ec101d3d6..790eb0ba75c3486b4b98ec442c018a25
  
  /// The items VoiceOver may reach: while search is active every item but the selected one is faded out.
  func tabBarAccessibleItemIds<Id: Hashable>(ids: [Id], selectedId: Id?, isSearchActive: Bool) -> [Id] {
-@@ -952,7 +953,7 @@ public final class TabBarComponent: Component {
+@@ -501,6 +502,7 @@ public final class TabBarComponent: Component {
+     /// A horizontal regular bar takes iOS 27's portrait tab bar layout (`tabBarSystemItemsLayout`); without it, its
+     /// items share the available width (`tabBarItemsLayout`), as where iOS would switch to its wide bar.
+     public let usesSystemLayout: Bool
++    public let fillsAvailableLength: Bool
+ 
+     public init(
+         theme: PresentationTheme,
+@@ -513,7 +515,8 @@ public final class TabBarComponent: Component {
+         outerInsets: UIEdgeInsets,
+         axis: Axis,
+         isCompact: Bool,
+-        usesSystemLayout: Bool = true
++        usesSystemLayout: Bool = true,
++        fillsAvailableLength: Bool = false
+     ) {
+         self.theme = theme
+         self.tintSelectedItem = tintSelectedItem
+@@ -526,6 +529,7 @@ public final class TabBarComponent: Component {
+         self.axis = axis
+         self.isCompact = isCompact
+         self.usesSystemLayout = usesSystemLayout
++        self.fillsAvailableLength = fillsAvailableLength
+     }
+     
+     public static func ==(lhs: TabBarComponent, rhs: TabBarComponent) -> Bool {
+@@ -562,6 +566,9 @@ public final class TabBarComponent: Component {
+         if lhs.usesSystemLayout != rhs.usesSystemLayout {
+             return false
+         }
++        if lhs.fillsAvailableLength != rhs.fillsAvailableLength {
++            return false
++        }
+         return true
+     }
+ 
+@@ -952,9 +959,9 @@ public final class TabBarComponent: Component {
              }
              let itemsLayout: TabBarItemsLayout
              if isSystemLayout {
 -                itemsLayout = tabBarSystemItemsLayout(fittedItemWidths: titleWidths, availableLength: availableLength, hasAccessory: search != nil)
 +                itemsLayout = tabBarSystemItemsLayout(fittedItemWidths: titleWidths, availableLength: availableLength, hasAccessory: search != nil || EcoPreferences.shared.wideTabBar)
              } else {
-                 itemsLayout = tabBarItemsLayout(axis: component.axis, isCompact: component.isCompact, unboundItemWidths: titleWidths.map { $0 + 10.0 * 2.0 }, availableLength: availableLength)
+-                itemsLayout = tabBarItemsLayout(axis: component.axis, isCompact: component.isCompact, unboundItemWidths: titleWidths.map { $0 + 10.0 * 2.0 }, availableLength: availableLength)
++                itemsLayout = tabBarItemsLayout(axis: component.axis, isCompact: component.isCompact, fillsAvailableLength: component.fillsAvailableLength, unboundItemWidths: titleWidths.map { $0 + 10.0 * 2.0 }, availableLength: availableLength)
              }
+             let tabsSize = itemsLayout.size
+ 
+diff --git a/submodules/TelegramUI/Components/TabBarLayout/Sources/TabBarItemsLayout.swift b/submodules/TelegramUI/Components/TabBarLayout/Sources/TabBarItemsLayout.swift
+index 6548cde897e1d9dd0f4b2980fa531994b3c79544..d45672ccc7010318cca4876c94abb7b22bb572f5 100644
+--- a/submodules/TelegramUI/Components/TabBarLayout/Sources/TabBarItemsLayout.swift
++++ b/submodules/TelegramUI/Components/TabBarLayout/Sources/TabBarItemsLayout.swift
+@@ -38,7 +38,7 @@ public struct TabBarItemsLayout: Equatable {
+ /// that a horizontal compact bar hugging them within `tabBarCompactFillThreshold` of `availableLength`
+ /// (or beyond it) takes `availableLength`, its items sharing it equally. The widths are unused outside
+ /// horizontal regular, and `availableLength` on the vertical axis.
+-public func tabBarItemsLayout(axis: TabBarAxis, isCompact: Bool, unboundItemWidths: [CGFloat], availableLength: CGFloat) -> TabBarItemsLayout {
++public func tabBarItemsLayout(axis: TabBarAxis, isCompact: Bool, fillsAvailableLength: Bool = false, unboundItemWidths: [CGFloat], availableLength: CGFloat) -> TabBarItemsLayout {
+     let count = unboundItemWidths.count
+     let thickness = isCompact ? tabBarCompactItemThickness : tabBarItemLength
+ 
+@@ -52,7 +52,7 @@ public func tabBarItemsLayout(axis: TabBarAxis, isCompact: Bool, unboundItemWidt
+             let weight = availableItemsLength / unboundItemWidths.reduce(0.0, +)
+             lengths = unboundItemWidths.map { floorToScreenPixels($0 * weight) }
+         }
+-    } else if axis == .horizontal && isCompact && count != 0 && availableLength - (CGFloat(count) * tabBarItemLength + tabBarInnerInset * 2.0) < tabBarCompactFillThreshold {
++    } else if axis == .horizontal && isCompact && count != 0 && (fillsAvailableLength || availableLength - (CGFloat(count) * tabBarItemLength + tabBarInnerInset * 2.0) < tabBarCompactFillThreshold) {
+         let equalLength = floorToScreenPixels((availableLength - tabBarInnerInset * 2.0) / CGFloat(count))
+         lengths = Array(repeating: equalLength, count: count)
+     } else {
 diff --git a/submodules/TelegramUI/Components/TextProcessingScreen/BUILD b/submodules/TelegramUI/Components/TextProcessingScreen/BUILD
 index 25b0dfb9099dc1149f8b9bbe20ac96728dd75cf6..625074e1151ad60df17961eefbe7f029e77768fb 100644
 --- a/submodules/TelegramUI/Components/TextProcessingScreen/BUILD
@@ -5078,7 +5603,7 @@ index 25b0dfb9099dc1149f8b9bbe20ac96728dd75cf6..625074e1151ad60df17961eefbe7f029
          "//submodules/TelegramPresentationData",
          "//submodules/ComponentFlow",
 diff --git a/submodules/TelegramUI/Components/TextProcessingScreen/Sources/TextProcessingTranslateContentComponent.swift b/submodules/TelegramUI/Components/TextProcessingScreen/Sources/TextProcessingTranslateContentComponent.swift
-index 28785a65a1332cba1920e5c5aaa9bb834d45fa4b..c489caf49c404e0353f3e39e68ab9346510e20d4 100644
+index 28785a65a1332cba1920e5c5aaa9bb834d45fa4b..2312e80b7ed30fe3a25bf6ea45bae5bf2491e00d 100644
 --- a/submodules/TelegramUI/Components/TextProcessingScreen/Sources/TextProcessingTranslateContentComponent.swift
 +++ b/submodules/TelegramUI/Components/TextProcessingScreen/Sources/TextProcessingTranslateContentComponent.swift
 @@ -14,6 +14,7 @@ import TooltipComponent
@@ -5089,12 +5614,20 @@ index 28785a65a1332cba1920e5c5aaa9bb834d45fa4b..c489caf49c404e0353f3e39e68ab9346
  
  private let languageRecognizer = NLLanguageRecognizer()
  
-@@ -272,7 +273,31 @@ final class TextProcessingTranslateContentComponent: Component {
+@@ -231,6 +232,7 @@ final class TextProcessingTranslateContentComponent: Component {
+         private var isUpdating: Bool = false
+         
+         private var processDisposable: Disposable?
++        private var ecoAlternativeTranslationFailed = false
+         
+         override init(frame: CGRect) {
+             self.separatorLayer = SimpleLayer()
+@@ -272,7 +274,27 @@ final class TextProcessingTranslateContentComponent: Component {
                      // A received rich message is translated by id, which takes an article of any length and keeps its
                      // formatting; the result is not stored on the message, which keeps the chat's own translation. Emojify
                      // and styles exist only in AI compose, which takes the page itself and refuses a long one.
 -                    if let richMessageId, !component.externalState.emojify, component.externalState.style == .neutral {
-+                    if EcoPreferences.shared.translationService == .google, !component.externalState.emojify, component.externalState.style == .neutral, case let .plain(text, _) = component.inputText {
++                    if EcoPreferences.shared.translationService == .google, !self.ecoAlternativeTranslationFailed, !component.externalState.emojify, component.externalState.style == .neutral, case let .plain(text, _) = component.inputText {
 +                        mappedMode = nil
 +                        component.externalState.isProcessing = true
 +                        self.processDisposable = (alternativeTranslateText(text: text, fromLang: component.externalState.sourceLanguage, toLang: result.language)
@@ -5102,26 +5635,35 @@ index 28785a65a1332cba1920e5c5aaa9bb834d45fa4b..c489caf49c404e0353f3e39e68ab9346
 +                            guard let self, let component = self.component else {
 +                                return
 +                            }
-+                            component.externalState.isProcessing = false
-+                            if let translated {
-+                                component.externalState.result = (result.language, .plain(text: translated.0, entities: translated.1), [])
++                            guard let translated else {
++                                self.ecoFallBackFromAlternativeTranslation()
++                                return
 +                            }
++                            component.externalState.isProcessing = false
++                            component.externalState.result = (result.language, .plain(text: translated.0, entities: translated.1), [])
 +                            if !self.isUpdating {
 +                                self.state?.updated(transition: .spring(duration: 0.4))
 +                            }
 +                        }, error: { [weak self] _ in
-+                            guard let self, let component = self.component else {
-+                                return
-+                            }
-+                            component.externalState.isProcessing = false
-+                            if !self.isUpdating {
-+                                self.state?.updated(transition: .spring(duration: 0.4))
-+                            }
++                            self?.ecoFallBackFromAlternativeTranslation()
 +                        })
 +                    } else if let richMessageId, !component.externalState.emojify, component.externalState.style == .neutral {
                          mappedMode = nil
                          component.externalState.isProcessing = true
                          // A long article can time out on the server (`TRANSLATION_TIMEOUT`) and succeed when asked again.
+@@ -380,6 +402,12 @@ final class TextProcessingTranslateContentComponent: Component {
+             }
+         }
+         
++        private func ecoFallBackFromAlternativeTranslation() {
++            self.ecoAlternativeTranslationFailed = true
++            self.processDisposable = nil
++            self.beginTranslationIfNecessary(reset: false, force: true)
++        }
++
+         func refreshResult() {
+             if let processDisposable = self.processDisposable {
+                 self.processDisposable = nil
 diff --git a/submodules/TelegramUI/Components/VideoMessageCameraScreen/BUILD b/submodules/TelegramUI/Components/VideoMessageCameraScreen/BUILD
 index 60699294c28cdd17c3ae168b3383d71001e3d0c7..e57d73b03f91a073c6fb685ea25c2aa17ed6bb90 100644
 --- a/submodules/TelegramUI/Components/VideoMessageCameraScreen/BUILD
@@ -5187,80 +5729,56 @@ index fcb2d3abe7b877e59eea014aa1a09c967bf89385..0d910ed51c715a3fb15dbfba88afdfd3
          guard let callResult = self.sharedContext.callManager?.requestCall(context: self, peerId: peerId, isVideo: isVideo, endCurrentIfAny: false) else {
              return
          }
-diff --git a/submodules/TelegramUI/Sources/Chat/ChatControllerEcoForward.swift b/submodules/TelegramUI/Sources/Chat/ChatControllerEcoForward.swift
-new file mode 100644
-index 0000000000000000000000000000000000000000..f9234e5fcf3a6e2176822db1bffc38d2f2783816
---- /dev/null
-+++ b/submodules/TelegramUI/Sources/Chat/ChatControllerEcoForward.swift
-@@ -0,0 +1,68 @@
-+import Foundation
-+import Display
-+import SwiftSignalKit
-+import TelegramCore
-+import AccountContext
-+import UndoUI
-+import ChatInterfaceState
-+import ChatPresentationInterfaceState
-+import TopMessageReactions
-+
-+extension ChatControllerImpl {
-+    func ecoForward(mode: EcoForwardMode, messageIds: [EngineMessage.Id]) {
-+        let messageIds = messageIds.sorted()
-+        guard !messageIds.isEmpty, !self.presentAccountFrozenInfoIfNeeded(delay: true) else {
-+            return
-+        }
-+        self.commitPurposefulAction()
-+        switch mode {
-+        case .saveToCloud:
-+            self.ecoSaveToCloud(messageIds: messageIds)
-+        case .hidingSenderNames:
-+            self.forwardMessages(messageIds: messageIds, options: ChatInterfaceForwardOptionsState(hideNames: true, hideCaptions: false, unhideNamesOnCaptionChange: false))
-+        case .asShot:
-+            self.ecoForwardAsShot(messageIds: messageIds)
-+        }
-+    }
-+
-+    private func ecoSaveToCloud(messageIds: [EngineMessage.Id]) {
-+        let accountPeerId = self.context.account.peerId
-+        self.updateChatPresentationInterfaceState(animated: true, interactive: true, { $0.updatedInterfaceState({ $0.withoutSelectionState() }) })
-+
-+        var correlationIds: [Int64] = []
-+        let mappedMessages = messageIds.map { messageId -> EnqueueMessage in
-+            let correlationId = Int64.random(in: Int64.min ... Int64.max)
-+            correlationIds.append(correlationId)
-+            return .forward(source: messageId, threadId: nil, grouping: .auto, attributes: [], correlationId: correlationId)
-+        }
-+
-+        Queue.mainQueue().after(0.88) { [weak self] in
-+            self?.chatDisplayNode.hapticFeedback.success()
-+        }
-+
-+        let _ = (tagMessageReactions(context: self.context, subPeerId: nil)
-+        |> take(1)
-+        |> deliverOnMainQueue).startStandalone(next: { [weak self] reactionItems in
+diff --git a/submodules/TelegramUI/Sources/ApplicationContext.swift b/submodules/TelegramUI/Sources/ApplicationContext.swift
+index 36e9aaa02cd323f4d9ac9bc7d84c24779b534bda..5aa23ebd6ade8dce41f2448077275e6f78a43f25 100644
+--- a/submodules/TelegramUI/Sources/ApplicationContext.swift
++++ b/submodules/TelegramUI/Sources/ApplicationContext.swift
+@@ -33,6 +33,7 @@ import AttachmentUI
+ import MinimizedContainer
+ import BrowserUI
+ import NewsFeedSupport
++import EcoPreferences
+ 
+ final class UnauthorizedApplicationContext {
+     let sharedContext: SharedAccountContextImpl
+@@ -155,6 +156,8 @@ final class AuthorizedApplicationContext {
+     private var showCallsTabDisposable: Disposable?
+     private var showNewsTab: Bool
+     private var showNewsTabDisposable: Disposable?
++    private var ecoTabsSignature: [String] = ecoRootTabsSignature()
++    private var ecoTabsObserver: NSObjectProtocol?
+     private var enablePostboxTransactionsDiposable: Disposable?
+     
+     init(sharedApplicationContext: SharedApplicationContext, mainWindow: Window1, context: AccountContextImpl, accountManager: AccountManager<TelegramAccountManagerTypes>, showCallsTab: Bool, reinitializedNotificationSettings: @escaping () -> Void) {
+@@ -847,6 +850,18 @@ final class AuthorizedApplicationContext {
+             self.rootController.updateRootControllers(showCallsTab: self.showCallsTab, showNewsTab: value)
+         })
+         
++        self.ecoTabsObserver = NotificationCenter.default.addObserver(forName: EcoPreferences.didChange, object: nil, queue: .main, using: { [weak self] _ in
 +            guard let self else {
 +                return
 +            }
-+            let presentationData = self.context.sharedContext.currentPresentationData.with { $0 }
-+            let text = messageIds.count == 1 ? presentationData.strings.Conversation_ForwardTooltip_SavedMessages_One : presentationData.strings.Conversation_ForwardTooltip_SavedMessages_Many
-+            self.present(UndoOverlayController(presentationData: presentationData, content: .forward(savedMessages: true, text: text), elevatedLayout: false, position: .top, animateInAsReplacement: true, action: { [weak self] value in
-+                guard case .info = value, let self else {
-+                    return false
-+                }
-+                let _ = (self.context.engine.data.get(TelegramEngine.EngineData.Item.Peer.Peer(id: accountPeerId))
-+                |> deliverOnMainQueue).startStandalone(next: { [weak self] peer in
-+                    guard let self, let peer, let navigationController = self.effectiveNavigationController else {
-+                        return
-+                    }
-+                    self.context.sharedContext.navigateToChatController(NavigateToChatControllerParams(navigationController: navigationController, context: self.context, chatLocation: .peer(peer), keepStack: .always, purposefulAction: {}, peekData: nil, forceOpenChat: true))
-+                })
-+                return true
-+            }, additionalView: chatShareToSavedMessagesAdditionalView(self, reactionItems: reactionItems, correlationIds: correlationIds)), in: .current)
++            let signature = ecoRootTabsSignature()
++            guard self.ecoTabsSignature != signature else {
++                return
++            }
++            self.ecoTabsSignature = signature
++            self.rootController.updateRootControllers(showCallsTab: self.showCallsTab, showNewsTab: self.showNewsTab)
 +        })
-+
-+        let _ = enqueueMessages(account: self.context.account, peerId: accountPeerId, messages: mappedMessages).startStandalone()
-+    }
-+}
++        
+         self.rootController.setForceInCallStatusBar((self.context.sharedContext as! SharedAccountContextImpl).currentCallStatusBarNode)
+         if let groupCallController = self.context.sharedContext.currentGroupCallController as? VoiceChatController {
+             if let overlayController = groupCallController.currentOverlayController {
+@@ -859,6 +874,9 @@ final class AuthorizedApplicationContext {
+     deinit {
+         self.context.account.postbox.clearCaches()
+         self.showNewsTabDisposable?.dispose()
++        if let ecoTabsObserver = self.ecoTabsObserver {
++            NotificationCenter.default.removeObserver(ecoTabsObserver)
++        }
+         self.context.account.shouldKeepOnlinePresence.set(.single(false))
+         self.context.account.shouldBeServiceTaskMaster.set(.single(.never))
+         self.loggedOutDisposable.dispose()
 diff --git a/submodules/TelegramUI/Sources/Chat/ChatControllerEcoShot.swift b/submodules/TelegramUI/Sources/Chat/ChatControllerEcoShot.swift
 new file mode 100644
 index 0000000000000000000000000000000000000000..a7bdff4a79e321a689a446e62da46e8820305db7
@@ -5374,7 +5892,7 @@ index 0000000000000000000000000000000000000000..a7bdff4a79e321a689a446e62da46e88
 +    }
 +}
 diff --git a/submodules/TelegramUI/Sources/Chat/ChatControllerLoadDisplayNode.swift b/submodules/TelegramUI/Sources/Chat/ChatControllerLoadDisplayNode.swift
-index bacb57f896e28794fef4e58b8f6855cb38784717..4afe4c10765fd4c0819ed67808b344c49cd6a1f0 100644
+index bacb57f896e28794fef4e58b8f6855cb38784717..77e6d54ed3ec66b6196b4fe0f5ea94cbc70b1685 100644
 --- a/submodules/TelegramUI/Sources/Chat/ChatControllerLoadDisplayNode.swift
 +++ b/submodules/TelegramUI/Sources/Chat/ChatControllerLoadDisplayNode.swift
 @@ -131,6 +131,7 @@ import ComponentDisplayAdapters
@@ -5394,12 +5912,16 @@ index bacb57f896e28794fef4e58b8f6855cb38784717..4afe4c10765fd4c0819ed67808b344c4
              self.sendAsPeersDisposable = (combineLatest(
                  queue: Queue.mainQueue(),
                  currentAccountPeer,
-@@ -4848,6 +4849,9 @@ extension ChatControllerImpl {
+@@ -4848,6 +4849,13 @@ extension ChatControllerImpl {
              // own pieces from where everything is going, on the same transition.
              self.chatDisplayNode.view.layoutIfNeeded()
          }
-+        interfaceInteraction.ecoForward = { [weak self] mode, messageIds in
-+            self?.ecoForward(mode: mode, messageIds: messageIds)
++        interfaceInteraction.ecoForwardAsShot = { [weak self] messageIds in
++            guard let self, !self.presentAccountFrozenInfoIfNeeded(delay: true) else {
++                return
++            }
++            self.commitPurposefulAction()
++            self.ecoForwardAsShot(messageIds: messageIds.sorted())
 +        }
          self.interfaceInteraction = interfaceInteraction
          
@@ -5431,10 +5953,10 @@ index fe873b27d659376f4d24fec316805f714ea34d7f..9db46dc3ec0b04985f19f4604dff512e
                      self?.canReadHistory.set(true)
 diff --git a/submodules/TelegramUI/Sources/Chat/ChatInterfaceEcoContextMenu.swift b/submodules/TelegramUI/Sources/Chat/ChatInterfaceEcoContextMenu.swift
 new file mode 100644
-index 0000000000000000000000000000000000000000..8d64139aac6f1b74e84b798699052df7a42ff4f2
+index 0000000000000000000000000000000000000000..a61fd002fdb9c448eff0e3b4363504430b85249f
 --- /dev/null
 +++ b/submodules/TelegramUI/Sources/Chat/ChatInterfaceEcoContextMenu.swift
-@@ -0,0 +1,182 @@
+@@ -0,0 +1,170 @@
 +import Foundation
 +import UIKit
 +import Display
@@ -5457,7 +5979,6 @@ index 0000000000000000000000000000000000000000..8d64139aac6f1b74e84b798699052df7
 +    let messages: [EngineRawMessage]
 +    let selectAll: Bool
 +    let isImage: Bool
-+    let canForward: Bool
 +    let canSelect: Bool
 +    let isProtectedContent: Bool
 +
@@ -5479,7 +6000,9 @@ index 0000000000000000000000000000000000000000..8d64139aac6f1b74e84b798699052df7
 +func ecoContextMenuItems(context: AccountContext, chatPresentationInterfaceState: ChatPresentationInterfaceState, controllerInteraction: ChatControllerInteraction, interfaceInteraction: ChatPanelInterfaceInteraction, subject: EcoContextMenuSubject) -> [ContextMenuItem] {
 +    let ecoStrings = EcoStrings(languageCode: chatPresentationInterfaceState.strings.baseLanguageCode)
 +    var items: [ContextMenuItem] = []
-+    items.append(contentsOf: ecoForwardItems(context: context, chatPresentationInterfaceState: chatPresentationInterfaceState, interfaceInteraction: interfaceInteraction, subject: subject, ecoStrings: ecoStrings))
++    if let item = ecoForwardAsShotItem(interfaceInteraction: interfaceInteraction, subject: subject, ecoStrings: ecoStrings) {
++        items.append(item)
++    }
 +    if let item = ecoRestrictItem(context: context, chatPresentationInterfaceState: chatPresentationInterfaceState, controllerInteraction: controllerInteraction, message: subject.message) {
 +        items.append(item)
 +    }
@@ -5495,29 +6018,16 @@ index 0000000000000000000000000000000000000000..8d64139aac6f1b74e84b798699052df7
 +    return items
 +}
 +
-+private func ecoForwardItems(context: AccountContext, chatPresentationInterfaceState: ChatPresentationInterfaceState, interfaceInteraction: ChatPanelInterfaceInteraction, subject: EcoContextMenuSubject, ecoStrings: EcoStrings) -> [ContextMenuItem] {
-+    var items: [ContextMenuItem] = []
++private func ecoForwardAsShotItem(interfaceInteraction: ChatPanelInterfaceInteraction, subject: EcoContextMenuSubject, ecoStrings: EcoStrings) -> ContextMenuItem? {
 +    let message = subject.message
-+    if subject.canForward && !subject.isProtectedContent {
-+        if message.id.peerId != context.account.peerId {
-+            items.append(.action(ContextMenuActionItem(text: ecoStrings.get(.saveToCloud), icon: ecoContextIcon("Cloud"), action: { _, f in
-+                interfaceInteraction.ecoForward?(.saveToCloud, subject.targetMessageIds)
-+                f(.dismissWithoutContent)
-+            })))
-+        }
-+        items.append(.action(ContextMenuActionItem(text: chatPresentationInterfaceState.strings.NotificationSettings_Stories_CompactHideName, icon: ecoContextIcon("Forward"), action: { _, f in
-+            interfaceInteraction.ecoForward?(.hidingSenderNames, subject.targetMessageIds)
-+            f(.dismissWithoutContent)
-+        })))
-+    }
 +    let isShotForwardable = message.id.peerId.namespace != Namespaces.Peer.SecretChat && !message.containsSecretMedia && !message.media.contains(where: { $0 is TelegramMediaAction || $0 is TelegramMediaExpiredContent })
-+    if ecoForwardsAsShot(subject.isProtectedContent) && isShotForwardable {
-+        items.append(.action(ContextMenuActionItem(text: ecoStrings.get(.forwardViaShot), icon: ecoContextIcon("Forward"), action: { _, f in
-+            interfaceInteraction.ecoForward?(.asShot, subject.targetMessageIds)
-+            f(.dismissWithoutContent)
-+        })))
++    guard ecoForwardsAsShot(subject.isProtectedContent) && isShotForwardable else {
++        return nil
 +    }
-+    return items
++    return .action(ContextMenuActionItem(text: ecoStrings.get(.forwardViaShot), icon: ecoContextIcon("Forward"), action: { _, f in
++        interfaceInteraction.ecoForwardAsShot?(subject.targetMessageIds)
++        f(.dismissWithoutContent)
++    }))
 +}
 +
 +private func ecoCanRestrictMembers(_ peer: EngineRawPeer) -> Bool {
@@ -5735,7 +6245,7 @@ index 90e5bf1c3bf1826fc74d426c7d7099ccefd7ddaf..f4abf8e6d2c96afa3854029f84af720b
                          accessoryItems.append(.input(isEnabled: true, inputMode: stickersAreEmoji ? .emoji : .stickers))
                      } else {
 diff --git a/submodules/TelegramUI/Sources/ChatInterfaceStateContextMenus.swift b/submodules/TelegramUI/Sources/ChatInterfaceStateContextMenus.swift
-index 43adb0dd86aca259958daf4f835bc24383ff683d..f14e799996e6fe1223de49063ee98d21a2078c66 100644
+index 43adb0dd86aca259958daf4f835bc24383ff683d..9f4c137c7a458e91756ea7d851de5be2dc10db4d 100644
 --- a/submodules/TelegramUI/Sources/ChatInterfaceStateContextMenus.swift
 +++ b/submodules/TelegramUI/Sources/ChatInterfaceStateContextMenus.swift
 @@ -41,6 +41,7 @@ import AdsInfoScreen
@@ -5793,7 +6303,7 @@ index 43adb0dd86aca259958daf4f835bc24383ff683d..f14e799996e6fe1223de49063ee98d21
                  actions.append(.action(ContextMenuActionItem(text: chatPresentationInterfaceState.strings.Conversation_ContextMenuForward, icon: { theme in
                      return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Forward"), color: theme.actionSheet.primaryTextColor)
                  }, action: { _, f in
-@@ -2214,6 +2217,17 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
+@@ -2214,6 +2217,16 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
              canViewStats = canViewReadStats(message: message, participantCount: infoSummaryData.participantCount, isMessageRead: isMessageRead, isPremium: isPremium, appConfig: appConfig)
          }
          
@@ -5802,7 +6312,6 @@ index 43adb0dd86aca259958daf4f835bc24383ff683d..f14e799996e6fe1223de49063ee98d21
 +            messages: messages,
 +            selectAll: selectAll,
 +            isImage: isImage,
-+            canForward: data.messageActions.options.contains(.forward),
 +            canSelect: !isPinnedMessages && !isReplyThreadHead && data.canSelect,
 +            isProtectedContent: isProtectedContent
 +        )))
@@ -5998,7 +6507,7 @@ index 0e41f69498474062111f39d02909480e890f2403..09138418fee5a42b724f49edba3aa2c2
                  } else {
                      account.shouldBeServiceTaskMaster.set(.single(.never))
 diff --git a/submodules/TelegramUI/Sources/TelegramRootController.swift b/submodules/TelegramUI/Sources/TelegramRootController.swift
-index 66e74ffebe12e295a3f297687ff5eff0853a9bf4..7a1e2518bf77c424c99c84754ad355abd47402d0 100644
+index 66e74ffebe12e295a3f297687ff5eff0853a9bf4..c683cb5468b258a1bb2886ac91d0f68fdc8ae1e0 100644
 --- a/submodules/TelegramUI/Sources/TelegramRootController.swift
 +++ b/submodules/TelegramUI/Sources/TelegramRootController.swift
 @@ -1,4 +1,6 @@
@@ -6008,7 +6517,45 @@ index 66e74ffebe12e295a3f297687ff5eff0853a9bf4..7a1e2518bf77c424c99c84754ad355ab
  import UIKit
  import Display
  import AsyncDisplayKit
-@@ -279,6 +281,11 @@ public final class TelegramRootController: NavigationController, TelegramRootCon
+@@ -222,23 +224,10 @@ public final class TelegramRootController: NavigationController, TelegramRootCon
+         // Created even when hidden, like the calls tab: `updateRootControllers` shows and hides it.
+         let newsController = NewsScreen(context: self.context)
+         
+-        var controllers: [ViewController] = []
+-        
+         let contactsController = ContactsController(context: self.context)
+         contactsController.switchToChatsController = {  [weak self] in
+             self?.openChatsController(activateSearch: false)
+         }
+-        if !showNewsTab {
+-            controllers.append(contactsController)
+-        }
+-        
+-        if showCallsTab {
+-            controllers.append(callListController)
+-        }
+-        if showNewsTab {
+-            controllers.append(newsController)
+-        }
+-        controllers.append(chatListController)
+         
+         var restoreSettignsController: (ViewController & SettingsController)?
+         if let sharedContext = self.context.sharedContext as? SharedAccountContextImpl {
+@@ -267,10 +256,10 @@ public final class TelegramRootController: NavigationController, TelegramRootCon
+             }
+             strongSelf.pushViewController(debugController(sharedContext: strongSelf.context.sharedContext, context: strongSelf.context))
+         }
+-        controllers.append(accountSettingsController)
+-                
++        let controllers = ecoRootTabControllers(showCallsTab: showCallsTab, showNewsTab: showNewsTab, contacts: contactsController, calls: callListController, news: newsController, chats: chatListController, settings: accountSettingsController)
+         let chatsIndex = controllers.firstIndex(where: { $0 === chatListController }) ?? 0
+-        tabBarController.setControllers(controllers, selectedIndex: restoreSettignsController != nil ? (controllers.count - 1) : chatsIndex)
++        let settingsIndex = controllers.firstIndex(where: { $0 === accountSettingsController }) ?? chatsIndex
++        tabBarController.setControllers(controllers, selectedIndex: restoreSettignsController != nil ? settingsIndex : chatsIndex)
+         
+         self.contactsController = contactsController
+         self.callListController = callListController
+@@ -279,24 +268,21 @@ public final class TelegramRootController: NavigationController, TelegramRootCon
          self.accountSettingsController = accountSettingsController
          self.rootTabController = tabBarController
          self.pushViewController(tabBarController, animated: false)
@@ -6020,6 +6567,65 @@ index 66e74ffebe12e295a3f297687ff5eff0853a9bf4..7a1e2518bf77c424c99c84754ad355ab
      }
          
      public func updateRootControllers(showCallsTab: Bool, showNewsTab: Bool) {
+         guard let rootTabController = self.rootTabController as? TabBarControllerImpl else {
+             return
+         }
+-        var controllers: [ViewController] = []
+-        if !showNewsTab {
+-            controllers.append(self.contactsController!)
+-        }
+-        if showCallsTab {
+-            controllers.append(self.callListController!)
+-        }
+-        if showNewsTab, let newsController = self.newsController {
+-            controllers.append(newsController)
++        guard let chatListController = self.chatListController, let accountSettingsController = self.accountSettingsController else {
++            return
+         }
+-        controllers.append(self.chatListController!)
+-        controllers.append(self.accountSettingsController!)
++        let controllers = ecoRootTabControllers(showCallsTab: showCallsTab, showNewsTab: showNewsTab, contacts: self.contactsController, calls: self.callListController, news: self.newsController, chats: chatListController, settings: accountSettingsController)
+ 
+         // A removed selected tab would otherwise fall back to index 0 (Contacts): select Chats instead.
+         var selectedIndex: Int?
+diff --git a/submodules/TelegramUI/Sources/TelegramRootControllerEcoTabs.swift b/submodules/TelegramUI/Sources/TelegramRootControllerEcoTabs.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..6f51b2b6175b23d38539705308f69062c4369e79
+--- /dev/null
++++ b/submodules/TelegramUI/Sources/TelegramRootControllerEcoTabs.swift
+@@ -0,0 +1,32 @@
++import Foundation
++import Display
++import EcoPreferences
++
++func ecoRootTabControllers(showCallsTab: Bool, showNewsTab: Bool, contacts: ViewController?, calls: ViewController?, news: ViewController?, chats: ViewController, settings: ViewController) -> [ViewController] {
++    let preferences = EcoPreferences.shared
++    var controllers: [ViewController] = []
++    for tab in preferences.tabOrder {
++        let controller: ViewController?
++        switch tab {
++        case .contacts:
++            controller = preferences.isTabShown(.contacts) ? contacts : nil
++        case .calls:
++            controller = showCallsTab ? calls : nil
++        case .news:
++            controller = showNewsTab && preferences.isTabShown(.news) ? news : nil
++        case .chats:
++            controller = chats
++        case .settings:
++            controller = settings
++        }
++        if let controller {
++            controllers.append(controller)
++        }
++    }
++    return controllers
++}
++
++func ecoRootTabsSignature() -> [String] {
++    let preferences = EcoPreferences.shared
++    return preferences.tabOrder.filter { preferences.isTabShown($0) }.map { $0.rawValue }
++}
 diff --git a/submodules/TranslateUI/Sources/Translate.swift b/submodules/TranslateUI/Sources/Translate.swift
 index 604d887457b17be0a88a08e84be48f70647f3765..503165c1088197b33400e92355af05d1d306e73c 100644
 --- a/submodules/TranslateUI/Sources/Translate.swift

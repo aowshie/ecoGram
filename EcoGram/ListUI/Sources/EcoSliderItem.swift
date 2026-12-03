@@ -4,8 +4,9 @@ import Display
 import AsyncDisplayKit
 import SwiftSignalKit
 import TelegramPresentationData
-import LegacyComponents
 import ItemListUI
+import ComponentFlow
+import SliderComponent
 
 final class EcoSliderItem: ListViewItem, ItemListItem {
     let theme: PresentationTheme
@@ -62,11 +63,9 @@ private final class EcoSliderItemNode: ListViewItemNode {
     private let minimumTextNode: ImmediateTextNode
     private let maximumTextNode: ImmediateTextNode
     private let valueTextNode: ImmediateTextNode
-    private let activateArea: AccessibilityAreaNode
-    private var sliderView: TGPhotoEditorSliderView?
+    private let slider = ComponentView<Empty>()
 
     private var item: EcoSliderItem?
-    private var layoutParams: ListViewItemLayoutParams?
 
     init() {
         self.backgroundNode = ASDisplayNode()
@@ -79,96 +78,20 @@ private final class EcoSliderItemNode: ListViewItemNode {
         self.minimumTextNode = ImmediateTextNode()
         self.maximumTextNode = ImmediateTextNode()
         self.valueTextNode = ImmediateTextNode()
-        self.activateArea = AccessibilityAreaNode()
 
         super.init(layerBacked: false)
 
         self.addSubnode(self.minimumTextNode)
         self.addSubnode(self.maximumTextNode)
         self.addSubnode(self.valueTextNode)
-        self.addSubnode(self.activateArea)
-
-        self.activateArea.increment = { [weak self] in
-            self?.step(by: 1)
-        }
-        self.activateArea.decrement = { [weak self] in
-            self?.step(by: -1)
-        }
-    }
-
-    override func didLoad() {
-        super.didLoad()
-
-        let sliderView = TGPhotoEditorSliderView()
-        sliderView.enablePanHandling = true
-        sliderView.enableEdgeTap = true
-        sliderView.trackCornerRadius = 2.0
-        sliderView.lineSize = 4.0
-        sliderView.minimumValue = 0.0
-        sliderView.startValue = 0.0
-        sliderView.maximumValue = 1.0
-        sliderView.disablesInteractiveTransitionGestureRecognizer = true
-        self.view.addSubview(sliderView)
-        sliderView.addTarget(self, action: #selector(self.sliderValueChanged), for: .valueChanged)
-        self.sliderView = sliderView
-
-        if let item = self.item, let params = self.layoutParams {
-            self.applyTheme(item.theme)
-            self.updateSlider(item: item, params: params)
-        }
-    }
-
-    private func applyTheme(_ theme: PresentationTheme) {
-        guard let sliderView = self.sliderView else {
-            return
-        }
-        sliderView.backgroundColor = theme.list.itemBlocksBackgroundColor
-        sliderView.backColor = theme.list.itemSwitchColors.frameColor
-        sliderView.startColor = theme.list.itemSwitchColors.frameColor
-        sliderView.trackColor = theme.list.itemAccentColor
-        sliderView.knobImage = PresentationResourcesItemList.knobImage(theme)
-    }
-
-    private func updateSlider(item: EcoSliderItem, params: ListViewItemLayoutParams) {
-        guard let sliderView = self.sliderView else {
-            return
-        }
-        let span = CGFloat(item.range.upperBound - item.range.lowerBound)
-        sliderView.value = span > 0.0 ? CGFloat(item.value - item.range.lowerBound) / span : 0.0
-        sliderView.frame = CGRect(origin: CGPoint(x: params.leftInset + 15.0, y: 37.0), size: CGSize(width: params.width - params.leftInset - params.rightInset - 15.0 * 2.0, height: 44.0))
-        sliderView.hitTestEdgeInsets = UIEdgeInsets(top: -sliderView.frame.minX, left: 0.0, bottom: 0.0, right: -(params.rightInset + 15.0))
-    }
-
-    private func value(for position: CGFloat, item: EcoSliderItem) -> Int32 {
-        let span = CGFloat(item.range.upperBound - item.range.lowerBound)
-        let raw = Int32((max(0.0, min(1.0, position)) * span).rounded()) + item.range.lowerBound
-        return min(item.range.upperBound, max(item.range.lowerBound, raw))
-    }
-
-    private func step(by delta: Int32) {
-        guard let item = self.item else {
-            return
-        }
-        let stepSize = max(1, (item.range.upperBound - item.range.lowerBound) / 10)
-        item.updated(min(item.range.upperBound, max(item.range.lowerBound, item.value + delta * stepSize)))
-    }
-
-    @objc private func sliderValueChanged() {
-        guard let sliderView = self.sliderView, let item = self.item else {
-            return
-        }
-        let value = self.value(for: sliderView.value, item: item)
-        if value != item.value {
-            item.updated(value)
-        }
     }
 
     func asyncLayout() -> (_ item: EcoSliderItem, _ params: ListViewItemLayoutParams, _ neighbors: ItemListNeighbors) -> (ListViewItemNodeLayout, () -> Void) {
-        let currentItem = self.item
         return { [weak self] item, params, neighbors in
-            let themeUpdated = currentItem?.theme !== item.theme
             let separatorHeight = UIScreenPixel
-            let contentSize = CGSize(width: params.width, height: 88.0)
+            let separatorRightInset: CGFloat = 16.0
+            let verticalInset: CGFloat = 4.0
+            let contentSize = CGSize(width: params.width, height: 88.0 + verticalInset * 2.0)
             let insets = itemListNeighborsGroupedInsets(neighbors, params)
             let layout = ListViewItemNodeLayout(contentSize: contentSize, insets: insets)
             let layoutSize = layout.size
@@ -178,7 +101,6 @@ private final class EcoSliderItemNode: ListViewItemNode {
                     return
                 }
                 self.item = item
-                self.layoutParams = params
 
                 self.backgroundNode.backgroundColor = item.theme.list.itemBlocksBackgroundColor
                 self.topStripeNode.backgroundColor = item.theme.list.itemBlocksSeparatorColor
@@ -206,12 +128,15 @@ private final class EcoSliderItemNode: ListViewItemNode {
                     hasTopCorners = true
                     self.topStripeNode.isHidden = hasCorners
                 }
+                let bottomStripeInset: CGFloat
                 let bottomStripeOffset: CGFloat
                 switch neighbors.bottom {
                 case .sameSection(false):
+                    bottomStripeInset = params.leftInset + 16.0
                     bottomStripeOffset = -separatorHeight
                     self.bottomStripeNode.isHidden = false
                 default:
+                    bottomStripeInset = 0.0
                     bottomStripeOffset = 0.0
                     hasBottomCorners = true
                     self.bottomStripeNode.isHidden = hasCorners
@@ -221,7 +146,7 @@ private final class EcoSliderItemNode: ListViewItemNode {
                 self.backgroundNode.frame = CGRect(origin: CGPoint(x: 0.0, y: -min(insets.top, separatorHeight)), size: CGSize(width: params.width, height: contentSize.height + min(insets.top, separatorHeight) + min(insets.bottom, separatorHeight)))
                 self.maskNode.frame = self.backgroundNode.frame.inset(by: UIEdgeInsets(top: 0.0, left: params.leftInset, bottom: 0.0, right: params.rightInset))
                 self.topStripeNode.frame = CGRect(origin: CGPoint(x: 0.0, y: -min(insets.top, separatorHeight)), size: CGSize(width: layoutSize.width, height: separatorHeight))
-                self.bottomStripeNode.frame = CGRect(origin: CGPoint(x: 0.0, y: contentSize.height + bottomStripeOffset), size: CGSize(width: layoutSize.width, height: separatorHeight))
+                self.bottomStripeNode.frame = CGRect(origin: CGPoint(x: bottomStripeInset, y: contentSize.height + bottomStripeOffset), size: CGSize(width: layoutSize.width - bottomStripeInset - params.rightInset - separatorRightInset, height: separatorHeight))
 
                 let secondaryFont = Font.regular(13.0)
                 self.minimumTextNode.attributedText = NSAttributedString(string: "\(item.range.lowerBound)", font: secondaryFont, textColor: item.theme.list.itemSecondaryTextColor)
@@ -232,18 +157,44 @@ private final class EcoSliderItemNode: ListViewItemNode {
                 let maximumSize = self.maximumTextNode.updateLayout(CGSize(width: 100.0, height: 100.0))
                 let valueSize = self.valueTextNode.updateLayout(CGSize(width: 200.0, height: 100.0))
                 let sideInset: CGFloat = 18.0
-                self.minimumTextNode.frame = CGRect(origin: CGPoint(x: params.leftInset + sideInset, y: 15.0), size: minimumSize)
-                self.maximumTextNode.frame = CGRect(origin: CGPoint(x: params.width - params.rightInset - sideInset - maximumSize.width, y: 15.0), size: maximumSize)
-                self.valueTextNode.frame = CGRect(origin: CGPoint(x: floor((params.width - valueSize.width) / 2.0), y: 11.0), size: valueSize)
+                self.minimumTextNode.frame = CGRect(origin: CGPoint(x: params.leftInset + sideInset, y: 15.0 + verticalInset), size: minimumSize)
+                self.maximumTextNode.frame = CGRect(origin: CGPoint(x: params.width - params.rightInset - sideInset - maximumSize.width, y: 15.0 + verticalInset), size: maximumSize)
+                self.valueTextNode.frame = CGRect(origin: CGPoint(x: params.leftInset + floor((params.width - params.leftInset - params.rightInset - valueSize.width) / 2.0), y: 11.0 + verticalInset), size: valueSize)
 
-                if themeUpdated {
-                    self.applyTheme(item.theme)
+                let lowerBound = item.range.lowerBound
+                let sliderSize = self.slider.update(
+                    transition: .immediate,
+                    component: AnyComponent(
+                        SliderComponent(
+                            content: .discrete(.init(
+                                valueCount: Int(item.range.upperBound - lowerBound) + 1,
+                                value: Int(item.value - lowerBound),
+                                markPositions: false,
+                                valueUpdated: { [weak self] position in
+                                    guard let item = self?.item else {
+                                        return
+                                    }
+                                    let value = lowerBound + Int32(position)
+                                    if value != item.value {
+                                        item.updated(value)
+                                    }
+                                }
+                            )),
+                            useNative: true,
+                            trackBackgroundColor: item.theme.list.itemSwitchColors.frameColor,
+                            trackForegroundColor: item.theme.list.itemAccentColor,
+                            accessibilityValue: "\(item.value)"
+                        )
+                    ),
+                    environment: {},
+                    containerSize: CGSize(width: params.width - params.leftInset - params.rightInset - 15.0 * 2.0, height: 44.0)
+                )
+                if let sliderView = self.slider.view {
+                    if sliderView.superview == nil {
+                        self.view.addSubview(sliderView)
+                    }
+                    sliderView.frame = CGRect(origin: CGPoint(x: floorToScreenPixels(params.leftInset + (params.width - params.leftInset - params.rightInset - sliderSize.width) / 2.0), y: 36.0 + verticalInset), size: sliderSize)
                 }
-                self.updateSlider(item: item, params: params)
-
-                self.activateArea.accessibilityValue = "\(item.value)"
-                self.activateArea.accessibilityTraits = .adjustable
-                self.activateArea.frame = CGRect(origin: CGPoint(x: params.leftInset, y: 0.0), size: CGSize(width: params.width - params.leftInset - params.rightInset, height: contentSize.height))
             })
         }
     }

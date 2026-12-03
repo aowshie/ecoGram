@@ -26,10 +26,6 @@ struct EcoActionCatalog {
             return self.strings.Conversation_ContextMenuShare
         case .tag:
             return self.ecoStrings.get(.actionTag)
-        case .saveToCloud:
-            return self.ecoStrings.get(.actionSaveToCloud)
-        case .hideSenderNames:
-            return self.strings.Conversation_ForwardOptions_HideSendersNames
         case .report:
             return self.strings.Conversation_ContextMenuReport
         }
@@ -47,10 +43,6 @@ struct EcoActionCatalog {
             return UIImage(bundleImageName: "Chat/Context Menu/Share")
         case .tag:
             return UIImage(bundleImageName: "Chat/Context Menu/PriceTag")
-        case .saveToCloud:
-            return UIImage(bundleImageName: "Chat/Context Menu/Fave")
-        case .hideSenderNames:
-            return UIImage(bundleImageName: "Chat/Context Menu/User")
         case .report:
             return UIImage(bundleImageName: "Chat/Context Menu/Report")
         }
@@ -92,12 +84,6 @@ struct EcoActionCatalog {
             return self.strings.Conversation_ContextMenuReport
         case .viewReplies:
             return self.strings.Conversation_ContextViewThread
-        case .saveToCloud:
-            return self.ecoStrings.get(.saveToCloud)
-        case .hideForwardName:
-            return self.strings.NotificationSettings_Stories_CompactHideName
-        case .sendLogs:
-            return "Send Logs"
         }
     }
 
@@ -136,12 +122,6 @@ struct EcoActionCatalog {
             name = "Report"
         case .viewReplies:
             name = "Replies"
-        case .saveToCloud:
-            name = "Cloud"
-        case .hideForwardName:
-            name = "Forward"
-        case .sendLogs:
-            name = "Message"
         }
         return UIImage(bundleImageName: "Chat/Context Menu/" + name)
     }

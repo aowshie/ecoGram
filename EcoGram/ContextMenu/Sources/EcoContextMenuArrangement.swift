@@ -40,12 +40,6 @@ private func ecoContextAction(title: String, strings: PresentationStrings) -> Ec
         return .report
     case strings.Conversation_ContextViewThread:
         return .viewReplies
-    case EcoStrings(languageCode: strings.baseLanguageCode).get(.saveToCloud):
-        return .saveToCloud
-    case strings.NotificationSettings_Stories_CompactHideName:
-        return .hideForwardName
-    case "Send Logs":
-        return .sendLogs
     default:
         return nil
     }

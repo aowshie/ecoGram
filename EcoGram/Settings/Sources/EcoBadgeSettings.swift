@@ -29,9 +29,9 @@ private func ecoBadgeSourceIcon(_ source: EcoBadgeSource) -> UIImage? {
     case .telegram:
         return UIImage(bundleImageName: "Chat List/PeerPremiumIcon")
     case .ayugram:
-        return AyuBadgeImages.image(.official, side: 22.0)
+        return AyuBadgeImages.image(.official, side: 18.0)
     case .ecogram:
-        return EcoBadgeImages.image(.developer, side: 22.0)
+        return EcoBadgeImages.image(.developer, side: 18.0)
     }
 }
 

@@ -3,7 +3,6 @@ import Foundation
 public enum EcoChatListLines: String, CaseIterable {
     case three = "3"
     case two = "2"
-    case one = "1"
 }
 
 extension EcoPreferences {
@@ -20,7 +19,7 @@ extension EcoPreferences {
     }
 
     public var chatListLines: EcoChatListLines {
-        get { return self.choice("chatListLines", fallback: .three) }
+        get { return self.choice("chatListLines", fallback: .two) }
         set { self.setOption(newValue.rawValue, "chatListLines") }
     }
 

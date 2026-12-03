@@ -4,7 +4,6 @@ public struct EcoStrings {
     public enum Key: CaseIterable {
         case settingsTitle
         case selectFromAuthor
-        case saveToCloud
         case ayuTitle
         case ghostMode
         case ghostHideRead
@@ -117,7 +116,6 @@ public struct EcoStrings {
         case labelTimer
         case actionShot
         case actionTag
-        case actionSaveToCloud
         case shotSave
         case shotSaved
         case shotFailed
@@ -180,7 +178,6 @@ public struct EcoStrings {
         .editOriginal: ("Original", "Исходное", "元の内容"),
         .editEdited: ("Edited", "Изменено", "編集"),
         .selectFromAuthor: ("Select from Author", "Выбрать от автора", "作成者のメッセージを選択"),
-        .saveToCloud: ("Save to Cloud", "Сохранить в Избранное", "保存済みに保存"),
         .editCurrent: ("Current", "Сейчас", "現在"),
         .labelDeleted: ("deleted", "удалено", "削除済み"),
         .labelExpired: ("expired", "истекло", "期限切れ"),
@@ -240,7 +237,6 @@ public struct EcoStrings {
         .labelTimer: ("timer", "таймер", "タイマー"),
         .actionShot: ("Shot", "Shot", "Shot"),
         .actionTag: ("Tag", "Тег", "タグ"),
-        .actionSaveToCloud: ("Save to Saved Messages", "В Избранное", "保存済みメッセージに保存"),
         .shotSave: ("Save", "Сохранить", "保存"),
         .shotSaved: ("Saved to Photos", "Сохранено в Фото", "写真に保存しました"),
         .shotFailed: ("Couldn't create the shot", "Не удалось сделать снимок", "スクリーンショットを作成できませんでした"),

@@ -8,6 +8,7 @@ import TelegramUIPreferences
 import ItemListUI
 import AccountContext
 import PresentationDataUtils
+import UndoUI
 import EcoPreferences
 import EcoStrings
 import EcoListUI
@@ -65,20 +66,44 @@ private func ecoFeatureEntries(_ sections: [EcoFeatureSection]) -> [EcoSettingsE
     return entries
 }
 
+func ecoPresentRestartNotice(context: AccountContext, present: (ViewController) -> Void) {
+    let presentationData = context.sharedContext.currentPresentationData.with { $0 }
+    let strings = EcoSettingsStrings(languageCode: presentationData.strings.baseLanguageCode)
+    present(UndoOverlayController(presentationData: presentationData, content: .info(title: nil, text: strings.get(.restartRequired), timeout: nil, customUndoText: strings.get(.restartNow)), elevatedLayout: false, action: { action in
+        if case .undo = action {
+            exit(0)
+        }
+        return false
+    }))
+}
+
 func ecoFeatureController(_ category: EcoFeatureCategory, context: AccountContext) -> ViewController {
     let sections = Atomic<[EcoFeatureSection]>(value: [])
+    var restartNoticeImpl: (() -> Void)?
     let arguments = EcoListArguments<EcoSettingsAction>(context: context, toggle: { key, value in
-        sections.with { $0 }.flatMap { $0.toggles }.first(where: { $0.id == key })?.apply(value)
+        guard let toggle = sections.with({ $0 }).flatMap({ $0.toggles }).first(where: { $0.id == key }) else {
+            return
+        }
+        toggle.apply(value)
+        if toggle.requiresRestart {
+            restartNoticeImpl?()
+        }
     }, slide: { key, value in
         for section in sections.with({ $0 }) {
             if case let .slider(slider) = section.content, slider.id == key {
                 slider.apply(value)
+                if slider.requiresRestart {
+                    restartNoticeImpl?()
+                }
             }
         }
     }, choose: { key, value in
         for section in sections.with({ $0 }) {
-            if case let .choice(choice) = section.content, choice.id == key {
+            if case let .choice(choice) = section.content, choice.id == key, choice.selected != value {
                 choice.apply(value)
+                if choice.requiresRestart {
+                    restartNoticeImpl?()
+                }
             }
         }
     }, perform: { _ in })
@@ -93,5 +118,28 @@ func ecoFeatureController(_ category: EcoFeatureCategory, context: AccountContex
         let listState = ItemListNodeState(presentationData: ItemListPresentationData(presentationData), entries: ecoFeatureEntries(current), style: .blocks, ensureVisibleItemTag: nil, initialScrollToItem: nil)
         return (controllerState, (listState, arguments))
     }
-    return ItemListController(context: context, state: signal)
+    let controller = ItemListController(context: context, state: signal)
+    restartNoticeImpl = { [weak controller] in
+        guard let controller, !controller.ecoHasRestartNotice else {
+            return
+        }
+        ecoPresentRestartNotice(context: context, present: { notice in
+            controller.present(notice, in: .current)
+        })
+    }
+    return controller
+}
+
+private extension ViewController {
+    var ecoHasRestartNotice: Bool {
+        var found = false
+        self.forEachController { controller in
+            if controller is UndoOverlayController {
+                found = true
+                return false
+            }
+            return true
+        }
+        return found
+    }
 }
