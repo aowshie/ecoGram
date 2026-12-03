@@ -5431,10 +5431,10 @@ index fe873b27d659376f4d24fec316805f714ea34d7f..9db46dc3ec0b04985f19f4604dff512e
                      self?.canReadHistory.set(true)
 diff --git a/submodules/TelegramUI/Sources/Chat/ChatInterfaceEcoContextMenu.swift b/submodules/TelegramUI/Sources/Chat/ChatInterfaceEcoContextMenu.swift
 new file mode 100644
-index 0000000000000000000000000000000000000000..114917c000bb896a214d04dd59da9a5344368ee6
+index 0000000000000000000000000000000000000000..8d64139aac6f1b74e84b798699052df7a42ff4f2
 --- /dev/null
 +++ b/submodules/TelegramUI/Sources/Chat/ChatInterfaceEcoContextMenu.swift
-@@ -0,0 +1,181 @@
+@@ -0,0 +1,182 @@
 +import Foundation
 +import UIKit
 +import Display
@@ -5450,6 +5450,7 @@ index 0000000000000000000000000000000000000000..114917c000bb896a214d04dd59da9a53
 +import AyuSettingsUI
 +import EcoStrings
 +import TelegramPresentationData
++import PresentationDataUtils
 +
 +struct EcoContextMenuSubject {
 +    let message: EngineRawMessage
