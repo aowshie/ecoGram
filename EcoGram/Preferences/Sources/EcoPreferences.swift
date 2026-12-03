@@ -19,7 +19,6 @@ public final class EcoPreferences {
         case allowsProtectedSaving
         case forwardsProtectedAsShot
         case initialContextMenuApplied = "swiftgramDefaultsApplied.v2"
-        case saveToFilesDefaultApplied
         case shotDefaultApplied
         case shotFromHereDefaultApplied
 
@@ -192,8 +191,6 @@ public final class EcoPreferences {
         }
         let values: [EcoContextAction: Bool] = [
             .report: false,
-            .saveToFiles: true,
-            .viewReplies: false,
             .reply: true,
             .pin: true,
             .restrict: true,
@@ -208,10 +205,6 @@ public final class EcoPreferences {
     }
 
     private func applyContextDefaults() {
-        if !self.defaults.bool(forKey: Key.saveToFilesDefaultApplied.name), let key = EcoContextAction.saveToFiles.optionKey {
-            self.defaults.set(true, forKey: key)
-        }
-        self.introduce(.saveToFiles, after: .copy, flag: .saveToFilesDefaultApplied)
         self.introduce(.shot, after: .forward, flag: .shotDefaultApplied)
         self.introduce(.shotFromHere, after: .shot, flag: .shotFromHereDefaultApplied)
     }

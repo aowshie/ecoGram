@@ -11,12 +11,8 @@ extension EcoContextAction {
             return "contextShowRestrict"
         case .selectFromAuthor:
             return "contextShowSelectFromUser"
-        case .saveToFiles:
-            return "contextShowSaveMedia"
         case .report:
             return "contextShowReport"
-        case .viewReplies:
-            return "contextShowMessageReplies"
         default:
             return nil
         }
@@ -29,8 +25,6 @@ extension EcoPreferences {
         "contextShowPin": true,
         "contextShowRestrict": true,
         "contextShowSelectFromUser": true,
-        "contextShowSaveMedia": true,
-        "contextShowReport": true,
-        "contextShowMessageReplies": true
+        "contextShowReport": true
     ]
 }

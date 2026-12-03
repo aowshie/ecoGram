@@ -2150,7 +2150,7 @@ index 860250c30b1007684b4bb56eee33417cdcb3a6ee..6804902807474c927781f0e88306df25
          "//submodules/Display",
          "//submodules/SSignalKit/SwiftSignalKit",
 diff --git a/submodules/TelegramUI/Components/Chat/ChatMessageBubbleItemNode/Sources/ChatMessageBubbleItemNode.swift b/submodules/TelegramUI/Components/Chat/ChatMessageBubbleItemNode/Sources/ChatMessageBubbleItemNode.swift
-index 6013f52575888b23cd4854b22a2275c8dd945021..d3ba58dd777c9a6e9182dcbf8b0342b892a61f45 100644
+index 6013f52575888b23cd4854b22a2275c8dd945021..e2d8afd873a2869482120940bb2843b0636e8d52 100644
 --- a/submodules/TelegramUI/Components/Chat/ChatMessageBubbleItemNode/Sources/ChatMessageBubbleItemNode.swift
 +++ b/submodules/TelegramUI/Components/Chat/ChatMessageBubbleItemNode/Sources/ChatMessageBubbleItemNode.swift
 @@ -1,4 +1,5 @@
@@ -2213,7 +2213,27 @@ index 6013f52575888b23cd4854b22a2275c8dd945021..d3ba58dd777c9a6e9182dcbf8b0342b8
      override public func asyncLayout() -> (_ item: ChatMessageItem, _ params: ListViewItemLayoutParams, _ mergedTop: ChatMessageMerge, _ mergedBottom: ChatMessageMerge, _ dateHeaderAtBottom: ChatMessageHeaderSpec) -> (ListViewItemNodeLayout, (ListViewItemUpdateAnimation, ListViewItemApply, Bool) -> Void) {
          var currentContentClassesPropertiesAndLayouts: [(Message, AnyClass, Bool, Int?, (_ item: ChatMessageBubbleContentItem, _ layoutConstants: ChatMessageItemLayoutConstants, _ preparePosition: ChatMessageBubblePreparePosition, _ messageSelection: Bool?, _ constrainedSize: CGSize, _ avatarInset: CGFloat) -> (ChatMessageBubbleContentProperties, CGSize?, CGFloat, (CGSize, ChatMessageBubbleContentPosition) -> (CGFloat, (CGFloat) -> (CGSize, (ListViewItemUpdateAnimation, Bool, ListViewItemApply?) -> Void))))] = []
          for contentNode in self.contentNodes {
-@@ -2251,6 +2278,12 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -1986,7 +2013,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+             if let channel = firstMessage.peers[firstMessage.id.peerId] as? TelegramChannel, case let .broadcast(info) = channel.info {
+                 if isEphemeralMessage {
+                     overrideEffectiveAuthor = true
+-                } else if info.flags.contains(.messagesShouldHaveProfiles) && !item.presentationData.isPreview {
++                } else if info.flags.contains(.messagesShouldHaveProfiles) && (!item.presentationData.isPreview || item.presentationData.isSnapshot) {
+                     var allowAuthor = incoming
+                     overrideEffectiveAuthor = true
+                     
+@@ -2179,7 +2206,9 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+         }
+         
+         if isPreview {
+-            needsShareButton = false
++            if !item.presentationData.isSnapshot {
++                needsShareButton = false
++            }
+             needsSummarizeButton = false
+         }
+         let isAd = item.content.firstMessage.adAttribute != nil
+@@ -2251,6 +2280,12 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
          
          tmpWidth -= deliveryFailedInset
  
@@ -2226,7 +2246,7 @@ index 6013f52575888b23cd4854b22a2275c8dd945021..d3ba58dd777c9a6e9182dcbf8b0342b8
          var maximumContentWidth = floor(tmpWidth - layoutConstants.bubble.edgeInset * 3.0 - layoutConstants.bubble.contentInsets.left - layoutConstants.bubble.contentInsets.right - avatarInset)
          if (needsShareButton && !isSidePanelOpen) {
              maximumContentWidth -= 10.0
-@@ -2679,7 +2712,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -2679,7 +2714,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
          } else {
              bubbleReactions = ReactionsMessageAttribute(canViewList: false, isTags: false, reactions: [], recentPeers: [], topPeers: [])
          }
@@ -2235,7 +2255,7 @@ index 6013f52575888b23cd4854b22a2275c8dd945021..d3ba58dd777c9a6e9182dcbf8b0342b8
              if incoming {
                  bottomNodeMergeStatus = .Left
              } else {
-@@ -2688,6 +2721,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -2688,6 +2723,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
          }
          
          var currentCredibilityIcon: (EmojiStatusComponent.Content, UIColor?)?
@@ -2243,7 +2263,7 @@ index 6013f52575888b23cd4854b22a2275c8dd945021..d3ba58dd777c9a6e9182dcbf8b0342b8
          // The author's third-party verification icon, drawn left of the name. A channel's own posts carry no badges
          // beside its name (the chat header shows them), so it is the effective author's only.
          var authorVerificationIconFileId: Int64?
-@@ -2918,13 +2952,24 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -2918,13 +2954,24 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
          var mosaicStatusSizeAndApply: (CGSize, (ListViewItemUpdateAnimation) -> ChatMessageDateAndStatusNode)?
          
          if let mosaicRange = mosaicRange {
@@ -2271,7 +2291,7 @@ index 6013f52575888b23cd4854b22a2275c8dd945021..d3ba58dd777c9a6e9182dcbf8b0342b8
              
              let framesAndPositions = innerFramesAndPositions.map { ($0.0.offsetBy(dx: layoutConstants.image.bubbleInsets.left, dy: layoutConstants.image.bubbleInsets.top), $0.1) }
              
-@@ -2973,7 +3018,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -2973,7 +3020,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                  }
                  
                  let dateFormat: MessageTimestampStatusFormat
@@ -2280,7 +2300,7 @@ index 6013f52575888b23cd4854b22a2275c8dd945021..d3ba58dd777c9a6e9182dcbf8b0342b8
                      dateFormat = .full
                  } else if let subject = item.associatedData.subject, case let .messageOptions(_, _, info) = subject, case .forward = info {
                      dateFormat = .minimal
-@@ -3003,7 +3048,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -3003,7 +3050,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                  let statusSuggestedWidthAndContinue = mosaicStatusLayout(ChatMessageDateAndStatusNode.Arguments(
                      context: item.context,
                      presentationData: item.presentationData,
@@ -2289,7 +2309,7 @@ index 6013f52575888b23cd4854b22a2275c8dd945021..d3ba58dd777c9a6e9182dcbf8b0342b8
                      impressionCount: !item.presentationData.isPreview ? viewCount : nil,
                      dateText: dateText,
                      type: statusType,
-@@ -3160,6 +3205,10 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -3160,6 +3207,10 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                          credibilityIconWidth += 20.0
                      }
                  }
@@ -2300,7 +2320,7 @@ index 6013f52575888b23cd4854b22a2275c8dd945021..d3ba58dd777c9a6e9182dcbf8b0342b8
                  
                  let rankBadgeSizeAndApply = rankBadgeLayout(TextNodeLayoutArguments(attributedString: rankBadgeString, backgroundColor: nil, maximumNumberOfLines: 1, truncationType: .end, constrainedSize: CGSize(width: max(0, maximumNodeWidth - layoutConstants.text.bubbleInsets.left - layoutConstants.text.bubbleInsets.right), height: CGFloat.greatestFiniteMagnitude), alignment: .natural, cutout: nil, insets: UIEdgeInsets()))
                  if rankBadgeSizeAndApply.0.size.width > 0.0 {
-@@ -3220,7 +3269,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -3220,7 +3271,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                      // baseline. It is just the time: who signed a post and when a message was edited are at the top of
                      // its context menu. A post keeps its view count after it: an eye and a short number.
                      let dateFont = Font.regular(chatMessageBubblelessHeaderTimeFontSize(baseDisplaySize: item.presentationData.fontSize.baseDisplaySize))
@@ -2309,7 +2329,7 @@ index 6013f52575888b23cd4854b22a2275c8dd945021..d3ba58dd777c9a6e9182dcbf8b0342b8
                      let dateLayout = bubblelessHeaderDateLayout ?? TextNode.asyncLayout(nil)
                      let dateSizeAndApply = dateLayout(TextNodeLayoutArguments(attributedString: NSAttributedString(string: timeText, font: dateFont, textColor: messageTheme.secondaryTextColor), backgroundColor: nil, maximumNumberOfLines: 1, truncationType: .end, constrainedSize: CGSize(width: max(0.0, maximumNodeWidth * 0.5), height: CGFloat.greatestFiniteMagnitude), alignment: .natural, cutout: nil, insets: UIEdgeInsets()))
                      var rankSpace: CGFloat = 0.0
-@@ -3691,7 +3740,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -3691,7 +3742,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
          }
          
          var reactionButtonsFinalize: ((CGFloat) -> (CGSize, (_ animation: ListViewItemUpdateAnimation) -> ChatMessageReactionButtonsNode))?
@@ -2318,7 +2338,7 @@ index 6013f52575888b23cd4854b22a2275c8dd945021..d3ba58dd777c9a6e9182dcbf8b0342b8
              var centerAligned = false
              for media in item.message.media {
                  if let action = media as? TelegramMediaAction {
-@@ -3920,6 +3969,9 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -3920,6 +3971,9 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
              // edge; a call card (the one card with an action) is as wide as its line, and a giveaway keeps its own width.
              maxContentWidth = max(maxContentWidth, maximumContentWidth)
          }
@@ -2328,7 +2348,7 @@ index 6013f52575888b23cd4854b22a2275c8dd945021..d3ba58dd777c9a6e9182dcbf8b0342b8
          
          var contentSize = CGSize(width: maxContentWidth, height: 0.0)
          var contentNodeFramesPropertiesAndApply: [(CGRect, ChatMessageBubbleContentProperties, Bool, (ListViewItemUpdateAnimation, Bool, ListViewItemApply?) -> Void)] = []
-@@ -4313,6 +4365,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -4313,6 +4367,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                  authorNameColor: authorNameColor,
                  layoutConstants: layoutConstants,
                  currentCredibilityIcon: currentCredibilityIcon,
@@ -2336,7 +2356,16 @@ index 6013f52575888b23cd4854b22a2275c8dd945021..d3ba58dd777c9a6e9182dcbf8b0342b8
                  authorVerificationIcon: authorVerificationIcon,
                  rankBadgeNodeSizeApply: rankBadgeNodeSizeApply,
                  ephemeralBadgeNodeSizeApply: ephemeralBadgeNodeSizeApply,
-@@ -4398,6 +4451,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -4343,7 +4398,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+                 mediaInfoOrigin: mediaInfoOrigin,
+                 mediaInfoSizeAndApply: mediaInfoSizeApply,
+                 needsSummarizeButton: needsSummarizeButton,
+-                needsShareButton: needsShareButton,
++                needsShareButton: needsShareButton && !item.presentationData.isSnapshot,
+                 shareButtonOffset: shareButtonOffset,
+                 avatarOffset: avatarOffset,
+                 hidesHeaders: hidesHeaders,
+@@ -4398,6 +4453,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
          authorNameColor: UIColor?,
          layoutConstants: ChatMessageItemLayoutConstants,
          currentCredibilityIcon: (EmojiStatusComponent.Content, UIColor?)?,
@@ -2344,7 +2373,7 @@ index 6013f52575888b23cd4854b22a2275c8dd945021..d3ba58dd777c9a6e9182dcbf8b0342b8
          authorVerificationIcon: EmojiStatusComponent.Content?,
          rankBadgeNodeSizeApply: (CGSize, () -> TextNode?, UIColor?),
          ephemeralBadgeNodeSizeApply: (CGSize, CGSize, () -> TextNode?),
-@@ -4624,6 +4678,10 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -4624,6 +4680,10 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
          var bubblelessLiftHeaderParts: [ChatMessageBubblelessLiftPart] = []
          var bubblelessLiftParts: [ChatMessageBubblelessLiftPart] = []
          var bubblelessLiftPartsByStableId: [UInt32: [ChatMessageBubblelessLiftPart]] = [:]
@@ -2355,7 +2384,7 @@ index 6013f52575888b23cd4854b22a2275c8dd945021..d3ba58dd777c9a6e9182dcbf8b0342b8
          if let nameNode = nameNodeSizeApply.1() {
              strongSelf.nameNode = nameNode
              nameNode.displaysAsynchronously = !item.presentationData.isPreview && !item.presentationData.theme.theme.forceSync
-@@ -4634,6 +4692,9 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -4634,6 +4694,9 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
              var nameNodeFrame = CGRect(origin: CGPoint(x: contentOrigin.x + (bubblelessCardTopInset != nil ? 0.0 : layoutConstants.text.bubbleInsets.left), y: layoutConstants.bubble.contentInsets.top + nameNodeOriginY), size: nameNodeSizeApply.0)
              
              var nameNavigateButtonOffset: CGFloat = currentCredibilityIcon == nil ? 4.0 : 28.0
@@ -2365,7 +2394,7 @@ index 6013f52575888b23cd4854b22a2275c8dd945021..d3ba58dd777c9a6e9182dcbf8b0342b8
              nameNavigateButtonOffset += 34.0
              
              if hasTitleAvatar {
-@@ -4928,9 +4989,9 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -4928,9 +4991,9 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                      containerSize: CGSize(width: 20.0, height: 20.0)
                  )
                  
@@ -2377,7 +2406,7 @@ index 6013f52575888b23cd4854b22a2275c8dd945021..d3ba58dd777c9a6e9182dcbf8b0342b8
                  }
                  animation.animator.updateFrame(layer: credibilityIconView.layer, frame: credibilityIconFrame, completion: nil)
                  
-@@ -4979,6 +5040,15 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -4979,6 +5042,15 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                  strongSelf.credibilityHighlightNode?.removeFromSupernode()
                  strongSelf.credibilityHighlightNode = nil
              }
@@ -2393,7 +2422,7 @@ index 6013f52575888b23cd4854b22a2275c8dd945021..d3ba58dd777c9a6e9182dcbf8b0342b8
              
              var boostCount: Int = 0
              if incoming {
-@@ -6683,7 +6753,9 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -6683,7 +6755,9 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
          switch recognizer.state {
          case .ended:
              if let (gesture, location) = recognizer.lastRecognizedGestureAndLocation, let item = self.item {
@@ -2404,7 +2433,7 @@ index 6013f52575888b23cd4854b22a2275c8dd945021..d3ba58dd777c9a6e9182dcbf8b0342b8
                      if case .doubleTap = gesture {
                          self.mainContainerNode.cancelGesture()
                      }
-@@ -9354,3 +9426,29 @@ private func bubblelessPanePath(size: CGSize, radii: ChatMessageBubblelessCorner
+@@ -9354,3 +9428,29 @@ private func bubblelessPanePath(size: CGSize, radii: ChatMessageBubblelessCorner
      path.closeSubpath()
      return path
  }

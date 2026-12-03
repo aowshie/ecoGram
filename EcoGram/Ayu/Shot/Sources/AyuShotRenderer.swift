@@ -71,6 +71,13 @@ final class AyuShotRenderer {
     }
 }
 
+private func ayuShotShowsAvatar(_ message: EngineMessage) -> Bool {
+    guard let channel = message.peers[message.id.peerId] as? TelegramChannel, case let .broadcast(info) = channel.info else {
+        return true
+    }
+    return info.flags.contains(.messagesShouldHaveProfiles)
+}
+
 private final class AyuShotRenderPass {
     private static let padding: CGFloat = 12.0
     private static let maximumPixelHeight: CGFloat = 16384.0
@@ -268,7 +275,7 @@ private final class AyuShotRenderPass {
         }
 
         for index in 0 ..< groups.count {
-            guard let message = groups[index].first, let author = message.author, message._asMessage().effectivelyIncoming(accountPeerId) else {
+            guard let message = groups[index].first, let author = message.author, message._asMessage().effectivelyIncoming(accountPeerId), ayuShotShowsAvatar(message) else {
                 continue
             }
             let nextMessage = index + 1 < groups.count ? groups[index + 1].first : nil

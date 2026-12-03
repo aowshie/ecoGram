@@ -15,7 +15,6 @@ public enum EcoSelectionAction: String, CaseIterable {
 public enum EcoContextAction: String, CaseIterable {
     case reply
     case copy
-    case saveToFiles
     case pin
     case copyLink
     case forward
@@ -27,9 +26,7 @@ public enum EcoContextAction: String, CaseIterable {
     case select
     case editHistory
     case edit
-    case translate
     case report
-    case viewReplies
 
     static let enabledByDefault: Set<EcoContextAction> = [.reply, .copy, .pin, .copyLink, .forward, .shot, .shotFromHere, .restrict, .delete, .selectFromAuthor, .select, .editHistory]
 }

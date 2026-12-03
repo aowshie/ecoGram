@@ -76,14 +76,8 @@ struct EcoActionCatalog {
             return self.ecoStrings.get(.editHistory)
         case .edit:
             return self.strings.Conversation_MessageDialogEdit
-        case .translate:
-            return self.strings.Conversation_ContextMenuTranslate
-        case .saveToFiles:
-            return self.strings.Conversation_SaveToFiles
         case .report:
             return self.strings.Conversation_ContextMenuReport
-        case .viewReplies:
-            return self.strings.Conversation_ContextViewThread
         }
     }
 
@@ -114,14 +108,8 @@ struct EcoActionCatalog {
             name = "Time"
         case .edit:
             name = "Edit"
-        case .translate:
-            name = "Translate"
-        case .saveToFiles:
-            name = "Save"
         case .report:
             name = "Report"
-        case .viewReplies:
-            name = "Replies"
         }
         return UIImage(bundleImageName: "Chat/Context Menu/" + name)
     }

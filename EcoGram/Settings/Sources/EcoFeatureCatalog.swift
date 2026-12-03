@@ -157,8 +157,10 @@ func ecoFeatureSections(_ category: EcoFeatureCategory, strings: EcoSettingsStri
         ]
     case .stories:
         return [
-            EcoFeatureSection(.toggles([EcoFeatureToggle(s(.hideStories), \.hideStories)])),
-            EcoFeatureSection(.toggles([EcoFeatureToggle(s(.storyStealthMode), \.storyStealthMode)]), footer: s(.storyStealthModeFooter))
+            EcoFeatureSection(.toggles([
+                EcoFeatureToggle(s(.hideStories), \.hideStories),
+                EcoFeatureToggle(s(.storyStealthMode), \.storyStealthMode)
+            ]), footer: s(.storyStealthModeFooter))
         ]
     case .messages:
         return [

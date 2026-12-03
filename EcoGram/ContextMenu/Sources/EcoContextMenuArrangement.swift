@@ -32,14 +32,8 @@ private func ecoContextAction(title: String, strings: PresentationStrings) -> Ec
         return .editHistory
     case strings.Conversation_MessageDialogEdit:
         return .edit
-    case strings.Conversation_ContextMenuTranslate:
-        return .translate
-    case strings.Conversation_SaveToFiles, strings.Gallery_SaveImage, strings.Gallery_SaveVideo:
-        return .saveToFiles
     case strings.Conversation_ContextMenuReport:
         return .report
-    case strings.Conversation_ContextViewThread:
-        return .viewReplies
     default:
         return nil
     }
