@@ -4,6 +4,11 @@ public final class AyuSettings {
     public static let shared = AyuSettings()
     public static let didChange = Notification.Name("ecogram.ayu.settingsDidChange")
 
+    // Ghost mode is disconnected from the client: Telegram's API Terms of Service require clients to send
+    // read receipts, online status, typing and story views as usual. The settings and hooks stay in place;
+    // set this to true to reconnect them.
+    public static let ghostModeAvailable = false
+
     public static let mediaLimitOptions: [Int] = [0, 20, 100, 500, 1024]
     public static let cleanupOptions: [Int] = [0, 365, 180, 90, 30, 14, 7, 3, 1]
 
@@ -98,6 +103,9 @@ public final class AyuSettings {
     }
 
     public var ghostEnabledCount: Int {
+        guard AyuSettings.ghostModeAvailable else {
+            return 0
+        }
         return [self.ghostHidesReadReceipts, self.ghostHidesStoryViews, self.ghostHidesOnline, self.ghostHidesTyping].filter { $0 }.count
     }
 
@@ -164,6 +172,9 @@ public final class AyuSettings {
     }
 
     private func ghostEffective(_ peerId: Int64) -> AyuGhostOptions {
+        guard AyuSettings.ghostModeAvailable else {
+            return AyuGhostOptions.disabled
+        }
         return self.ghostException(peerId: peerId) ?? self.ghostOptions
     }
 
@@ -242,11 +253,11 @@ public final class AyuSettings {
     }
 
     public var suppressReadReceipts: Bool {
-        return self.ghostHidesReadReceipts
+        return AyuSettings.ghostModeAvailable && self.ghostHidesReadReceipts
     }
 
     public var suppressOnline: Bool {
-        return self.ghostHidesOnline
+        return AyuSettings.ghostModeAvailable && self.ghostHidesOnline
     }
 
     public func suppressReadReceipts(peerId: Int64) -> Bool {

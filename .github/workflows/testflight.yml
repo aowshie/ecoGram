@@ -1,0 +1,124 @@
+name: TestFlight
+
+on:
+  workflow_dispatch:
+    inputs:
+      upload:
+        description: Upload to App Store Connect
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: testflight
+  cancel-in-progress: false
+
+jobs:
+  appstore:
+    runs-on: ${{ vars.ECOGRAM_RUNNER || 'xcode-27' }}
+    timeout-minutes: 330
+    env:
+      TREE: ${{ github.workspace }}/.work/telegram
+      SIGNING: ${{ github.workspace }}/.work/signing
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Install tools
+        run: |
+          brew install librsvg
+          python -m pip install --quiet "pyjwt[crypto]==2.10.1"
+          echo "ECOGRAM_BAZEL_CACHE=$RUNNER_TEMP/bazel-cache" >> "$GITHUB_ENV"
+
+      - name: Prepare tree
+        run: python -m Tools.ecogram prepare --tree "$TREE"
+
+      - name: Select Xcode
+        run: |
+          set -euo pipefail
+          version="$(python -c 'import json,sys; print(json.load(open(sys.argv[1]))["xcode"])' "$TREE/versions.json")"
+          developer="/Applications/Xcode_${version}.app/Contents/Developer"
+          [[ -d "$developer" ]] || { echo "::error::Xcode $version is not installed on this runner"; ls -d /Applications/Xcode*.app; exit 1; }
+          sudo xcode-select --switch "$developer"
+          echo "DEVELOPER_DIR=$developer" >> "$GITHUB_ENV"
+
+      - name: Free disk space
+        run: |
+          set -uo pipefail
+          keep="$(cd "${DEVELOPER_DIR%/Contents/Developer}" && pwd -P)"
+          for app in /Applications/Xcode*.app; do
+            [[ ! -L "$app" && "$(cd "$app" && pwd -P)" != "$keep" ]] && sudo rm -rf "$app" &
+          done
+          xcrun simctl runtime delete all 2>/dev/null || true
+          sudo rm -rf ~/Library/Android /usr/local/share/dotnet ~/.dotnet ~/Library/Developer/CoreSimulator/Caches &
+          wait || true
+          df -h /
+
+      - name: Install Metal toolchain
+        run: |
+          set -euo pipefail
+          xcrun metal --version >/dev/null 2>&1 || xcodebuild -downloadComponent MetalToolchain
+          for _ in $(seq 60); do xcrun metal --version >/dev/null 2>&1 && break; sleep 5; done
+          xcrun metal --version
+
+      - name: Signing
+        env:
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_KEY: ${{ secrets.APP_STORE_CONNECT_KEY }}
+          ECOGRAM_DISTRIBUTION_P12: ${{ secrets.ECOGRAM_DISTRIBUTION_P12 }}
+          ECOGRAM_DISTRIBUTION_P12_PASSWORD: ${{ secrets.ECOGRAM_DISTRIBUTION_P12_PASSWORD }}
+        run: python -u -m Tools.ecogram signing --output "$SIGNING"
+
+      - uses: actions/cache/restore@v4
+        with:
+          path: ${{ env.ECOGRAM_BAZEL_CACHE }}
+          key: bazel-appstore-${{ github.run_id }}
+          restore-keys: |
+            bazel-appstore-
+            bazel-
+
+      - name: Build
+        env:
+          TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
+          TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
+          ECOGRAM_TEAM_ID: ${{ secrets.ECOGRAM_TEAM_ID }}
+          ECOGRAM_APPSTORE_ID: ${{ vars.ECOGRAM_APPSTORE_ID }}
+        run: python -u -m Tools.ecogram build --tree "$TREE" --output artifacts --configuration release_arm64 --signing "$SIGNING"
+
+      - uses: actions/cache/save@v4
+        if: always()
+        continue-on-error: true
+        with:
+          path: ${{ env.ECOGRAM_BAZEL_CACHE }}
+          key: bazel-appstore-${{ github.run_id }}
+
+      - name: Upload to App Store Connect
+        if: inputs.upload
+        env:
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_KEY: ${{ secrets.APP_STORE_CONNECT_KEY }}
+        run: |
+          set -euo pipefail
+          ipa="$(python -c 'import json; print(json.load(open("artifacts/build-manifest.json"))["ipa"])')"
+          python -u -m Tools.ecogram upload "artifacts/$ipa"
+
+      - name: Remove signing keychain
+        if: always()
+        run: security delete-keychain ecogram-signing.keychain-db 2>/dev/null || true
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ecogram-appstore-${{ github.run_number }}
+          path: |
+            artifacts/*.ipa
+            artifacts/build-manifest.json
+          retention-days: 14

@@ -1,6 +1,10 @@
 import Foundation
 
 extension EcoPreferences {
+    // Story stealth mode stops sending story views, like ghost mode, and is disconnected for the same reason:
+    // Telegram's API Terms of Service. Set this to true to reconnect it.
+    public static let storyStealthAvailable = false
+
     static let storyDefaults: [String: Any] = [
         "hideStories": false,
         "storyStealthMode": false
@@ -12,7 +16,7 @@ extension EcoPreferences {
     }
 
     public var storyStealthMode: Bool {
-        get { return self.bool("storyStealthMode") }
+        get { return EcoPreferences.storyStealthAvailable && self.bool("storyStealthMode") }
         set { self.setOption(newValue, "storyStealthMode") }
     }
 }

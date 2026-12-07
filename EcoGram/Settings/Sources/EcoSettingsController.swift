@@ -75,9 +75,13 @@ private func ecoSettingsEntries(strings: EcoStrings, presentationStrings: Presen
 
     let notifications = EcoSettingsSection.notifications.rawValue
     entries.append(.header(section: notifications, order: next(), text: strings.get(.notificationsHeader)))
-    entries.append(.toggle(section: notifications, order: next(), key: EcoToggle.localNotifications.rawValue, title: strings.get(.notificationsBackground), value: preferences.backgroundNotifications, enabled: true))
+    if EcoPreferences.backgroundNotificationsAvailable {
+        entries.append(.toggle(section: notifications, order: next(), key: EcoToggle.localNotifications.rawValue, title: strings.get(.notificationsBackground), value: preferences.backgroundNotifications, enabled: true))
+    }
     entries.append(.disclosure(section: notifications, order: next(), action: .notificationSettings, title: strings.get(.notificationSettings), label: ""))
-    entries.append(.notice(section: notifications, order: next(), text: strings.get(.notificationsFooter)))
+    if EcoPreferences.backgroundNotificationsAvailable {
+        entries.append(.notice(section: notifications, order: next(), text: strings.get(.notificationsFooter)))
+    }
 
     let storage = EcoSettingsSection.storage.rawValue
     entries.append(.header(section: storage, order: next(), text: strings.get(.storageHeader)))

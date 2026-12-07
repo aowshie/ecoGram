@@ -51,8 +51,17 @@ public final class EcoPreferences {
         self.applyContextDefaults()
     }
 
+    // App Store and TestFlight builds carry no embedded provisioning profile. They get real push
+    // notifications through APNs, and the silent-audio keep-alive behind local notifications is not
+    // allowed there (App Store Review Guideline 2.5.4), so it is disconnected in those builds.
+    public static let isStoreDistribution: Bool = Bundle.main.path(forResource: "embedded", ofType: "mobileprovision") == nil
+
+    public static var backgroundNotificationsAvailable: Bool {
+        return !EcoPreferences.isStoreDistribution
+    }
+
     public var backgroundNotifications: Bool {
-        get { return self.defaults.bool(forKey: Key.backgroundNotifications.name) }
+        get { return EcoPreferences.backgroundNotificationsAvailable && self.defaults.bool(forKey: Key.backgroundNotifications.name) }
         set { self.store(newValue, .backgroundNotifications) }
     }
 

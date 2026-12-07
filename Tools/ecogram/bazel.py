@@ -3,10 +3,13 @@ from contextlib import chdir, contextmanager
 from pathlib import Path
 from typing import Iterator
 
-UNSIGNED_RC = "\n".join((
-    "build --action_env=PATH=/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin",
+UNSIGNED_ONLY_RC = (
     "build --//Telegram:disableProvisioningProfiles=true",
     "build --features=disable_legacy_signing",
+)
+UNSIGNED_RC = "\n".join((
+    "build --action_env=PATH=/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin",
+    *UNSIGNED_ONLY_RC,
     "build --jobs=2",
     "build --worker_max_instances=SwiftCompile=1",
     "build --experimental_ui_max_stdouterr_bytes=-1",
@@ -39,6 +42,19 @@ def unsigned_build(tree: Path) -> Iterator[None]:
         yield
     finally:
         rules.write_bytes(original_rules)
+        rc.write_bytes(original_rc)
+
+
+@contextmanager
+def signed_build(tree: Path) -> Iterator[None]:
+    """The same build settings as unsigned_build, with provisioning profiles and signing left on."""
+    rc = tree / ".bazelrc"
+    original_rc = rc.read_bytes()
+    signed_rc = "\n".join(line for line in UNSIGNED_RC.splitlines() if line not in UNSIGNED_ONLY_RC)
+    try:
+        rc.write_bytes(original_rc + b"\n" + signed_rc.encode() + b"\n")
+        yield
+    finally:
         rc.write_bytes(original_rc)
 
 

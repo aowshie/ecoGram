@@ -26,15 +26,13 @@ Every setting lives in one ecoGram screen, grouped by category, each showing how
 
 AyuGram
 
-- Ghost mode: don't send read receipts, online status, typing or story views, each on its own, with per-chat exceptions
-- Keep chats unread on this device too, read on interact
+- ~~Ghost mode~~: removed, it breaks Telegram's API Terms of Service. Its code stays, switched off by `AyuSettings.ghostModeAvailable`
 - Deleted messages stay in the chat, marked as deleted
 - Edit history of edited messages, for channels optional
 - One-time and self-destructing photos and videos are kept and can be reopened
 
 ecoGram
 
-- In ghost mode, opening them neither tells the sender nor starts the timer
 - Protected chats: screenshots, copying text and saving media where content is restricted
 - Forward from protected chats as a Shot image
 
@@ -45,7 +43,7 @@ ecoGram
 - <img src="Branding/Readme/swiftgram.png" width="14" height="14"> Tabs: hide the tab bar, Contacts and Calls tabs, tab names, search button, wide tab bar
 - <img src="Branding/Readme/swiftgram.png" width="14" height="14"> Chat folders: folders at the bottom, hide or rename "All Chats", compact names, open the last folder
 - <img src="Branding/Readme/swiftgram.png" width="14" height="14"> Chat list: swipe actions
-- <img src="Branding/Readme/swiftgram.png" width="14" height="14"> Stories: hide stories, stealth mode
+- <img src="Branding/Readme/swiftgram.png" width="14" height="14"> Stories: hide stories
 - Badges: ecoGram badges for the developer, the official channel and the first 30 users, AyuGram badges, whose to show and in what order
 - Experiments: Telegram's Profile v2 and its Dynamic Island effect next to ecoGram's
 
@@ -81,7 +79,7 @@ ecoGram
 
 ### <img src="Branding/Readme/ecogram.svg" width="20" height="20"> Notifications
 
-- Local notifications while ecoGram stays in the background, cleared once the chat is read elsewhere
+- Push notifications in App Store and TestFlight builds. Sideloaded builds use local notifications while ecoGram stays in the background, cleared once the chat is read elsewhere
 - <img src="Branding/Readme/swiftgram.png" width="14" height="14"> Hide the account name in notifications
 
 ### <img src="Branding/Readme/ecogram.svg" width="20" height="20"> Data and Storage

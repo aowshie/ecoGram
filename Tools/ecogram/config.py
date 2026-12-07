@@ -7,6 +7,7 @@ from .paths import BRANDING_CONFIG
 
 API_ID = re.compile(r"[1-9][0-9]{0,9}")
 API_HASH = re.compile(r"[0-9a-fA-F]{32}")
+TEAM_ID = re.compile(r"[A-Z0-9]{10}")
 
 
 @dataclass(frozen=True)
@@ -32,18 +33,27 @@ def telegram_credentials() -> tuple[str, str]:
     return api_id, api_hash
 
 
-def make_configuration() -> dict:
+def team_id(appstore: bool) -> str:
+    if not appstore:
+        return branding().team_id
+    value = os.environ.get("ECOGRAM_TEAM_ID", "").strip()
+    if not TEAM_ID.fullmatch(value):
+        raise ValueError("ECOGRAM_TEAM_ID is missing or malformed, it is the 10-character Apple Developer Team ID")
+    return value
+
+
+def make_configuration(appstore: bool = False) -> dict:
     brand = branding()
     api_id, api_hash = telegram_credentials()
     return {
         "bundle_id": brand.bundle_id,
         "api_id": api_id,
         "api_hash": api_hash,
-        "team_id": brand.team_id,
+        "team_id": team_id(appstore),
         "app_center_id": "0",
-        "is_internal_build": "true",
-        "is_appstore_build": "false",
-        "appstore_id": "0",
+        "is_internal_build": "false" if appstore else "true",
+        "is_appstore_build": "true" if appstore else "false",
+        "appstore_id": (os.environ.get("ECOGRAM_APPSTORE_ID", "").strip() or "0") if appstore else "0",
         "app_specific_url_scheme": brand.url_scheme,
         "premium_iap_product_id": "",
         "enable_siri": False,

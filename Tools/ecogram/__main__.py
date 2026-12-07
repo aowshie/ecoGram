@@ -32,7 +32,17 @@ def command_prepare(args: argparse.Namespace) -> None:
 
 def command_build(args: argparse.Namespace) -> None:
     from . import build
-    build.run_build(args.tree, args.output, args.configuration)
+    build.run_build(args.tree, args.output, args.configuration, signing=args.signing)
+
+
+def command_signing(args: argparse.Namespace) -> None:
+    from . import appstore
+    print(f"signing ready in {appstore.prepare_signing(args.output)}")
+
+
+def command_upload(args: argparse.Namespace) -> None:
+    from . import appstore
+    appstore.upload(args.ipa)
 
 
 def parser() -> argparse.ArgumentParser:
@@ -61,7 +71,16 @@ def parser() -> argparse.ArgumentParser:
     build.add_argument("--tree", **tree)
     build.add_argument("--output", type=Path, default=Path("artifacts"))
     build.add_argument("--configuration", choices=["release_arm64", "debug_arm64"], default="release_arm64")
+    build.add_argument("--signing", type=Path, help="App Store build signed with the profiles and certificate in this directory (see signing)")
     build.set_defaults(handler=command_build)
+
+    signing = commands.add_parser("signing", help="download App Store profiles and import the distribution certificate")
+    signing.add_argument("--output", type=Path, default=Path(".work/signing"))
+    signing.set_defaults(handler=command_signing)
+
+    upload = commands.add_parser("upload", help="upload an App Store IPA to App Store Connect for TestFlight")
+    upload.add_argument("ipa", type=Path)
+    upload.set_defaults(handler=command_upload)
     return root
 
 

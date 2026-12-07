@@ -55,7 +55,8 @@ def _app_info(ipa: Path, bundle_id: str) -> dict:
     return {key: info.get(key) for key in ("CFBundleIdentifier", "CFBundleDisplayName", "CFBundleShortVersionString", "CFBundleVersion")}
 
 
-def run_build(tree: Path, output: Path, configuration: str) -> Path:
+def run_build(tree: Path, output: Path, configuration: str, signing: Path | None = None) -> Path:
+    """Builds an unsigned IPA for sideloading, or with signing (a --codesigningInformationPath directory) an App Store IPA."""
     if sys.platform != "darwin":
         raise RuntimeError("iOS builds require macOS with Xcode")
     tree, output = tree.resolve(), output.resolve()
@@ -67,15 +68,19 @@ def run_build(tree: Path, output: Path, configuration: str) -> Path:
     output.mkdir(parents=True, exist_ok=True)
     configuration_file = tree / "build-input/ecogram-configuration.json"
     configuration_file.parent.mkdir(exist_ok=True)
-    configuration_file.write_text(json.dumps(config.make_configuration()), encoding="utf-8")
+    appstore = signing is not None
+    configuration_file.write_text(json.dumps(config.make_configuration(appstore=appstore)), encoding="utf-8")
     configuration_file.chmod(0o600)
     try:
-        with bazel.unsigned_build(tree):
+        with bazel.signed_build(tree) if appstore else bazel.unsigned_build(tree):
             make = [sys.executable, "-u", "build-system/Make/Make.py", f"--bazel={bazel.locate(tree, versions)}"]
             if cache := os.environ.get("ECOGRAM_BAZEL_CACHE"):
                 make.append(f"--cacheDir={cache}")
-            common = [f"--configurationPath={configuration_file}", "--xcodeManagedCodesigning", f"--buildNumber={number}"]
-            run([*make, "generateProject", *common, "--disableProvisioningProfiles"], cwd=tree)
+            if appstore:
+                common = [f"--configurationPath={configuration_file}", f"--codesigningInformationPath={signing.resolve()}", f"--buildNumber={number}"]
+            else:
+                common = [f"--configurationPath={configuration_file}", "--xcodeManagedCodesigning", f"--buildNumber={number}"]
+                run([*make, "generateProject", *common, "--disableProvisioningProfiles"], cwd=tree)
             run([*make, "build", *common, f"--configuration={configuration}"], cwd=tree)
     finally:
         configuration_file.unlink(missing_ok=True)
@@ -83,15 +88,21 @@ def run_build(tree: Path, output: Path, configuration: str) -> Path:
     built = tree / "bazel-bin/Telegram/Telegram.ipa"
     if not built.is_file():
         raise RuntimeError("Build finished without bazel-bin/Telegram/Telegram.ipa")
-    target = output / f"{brand.artifact_prefix}-{versions['app']}-{build_name}.ipa"
+    suffix = "-appstore" if appstore else ""
+    target = output / f"{brand.artifact_prefix}-{versions['app']}-{build_name}{suffix}.ipa"
     shutil.copyfile(built, target)
     target.chmod(0o644)
-    extensions = sideload.embed_entitlements(target, brand.team_id)
+    if appstore:
+        with zipfile.ZipFile(target) as archive:
+            extensions = sorted({n.split("/")[3] for n in archive.namelist() if n.count("/") >= 4 and n.split("/")[2] == "PlugIns"})
+    else:
+        extensions = sideload.embed_entitlements(target, brand.team_id)
     manifest = {
         "app": _app_info(target, brand.bundle_id),
         "build_number": number,
         "build_name": build_name,
         "configuration": configuration,
+        "distribution": "appstore" if appstore else "sideload",
         "extensions": extensions,
         "ipa": target.name,
         "sha256": hashlib.sha256(target.read_bytes()).hexdigest(),

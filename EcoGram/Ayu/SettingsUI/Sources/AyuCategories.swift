@@ -26,6 +26,9 @@ public func ayuCategorySummary(_ category: AyuCategory, strings: EcoStrings, pre
     let iconColor = theme.list.itemAccentColor
     switch category {
     case .ghost:
+        guard AyuSettings.ghostModeAvailable else {
+            return AyuCategorySummary(icon: ecoOutlineIcon("Premium/Stories/Stealth", color: iconColor), title: strings.get(.ghostMode), subtitle: strings.get(.ghostRemoved), label: "", enabled: 0, total: 0)
+        }
         let enabled = settings.ghostEnabledCount
         let total = AyuSettings.ghostOptionCount
         var subtitle = ecoCountLabel(strings, enabled: enabled, total: total)
