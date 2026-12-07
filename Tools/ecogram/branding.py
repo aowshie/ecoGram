@@ -10,7 +10,10 @@ from .shell import run
 ICON_SOURCES = BRANDING / "Icon"
 COMPOSER_LAYERS = ("plane.svg", "braces.svg")
 ALTERNATE_ICONS = {"EcoDark": "dark.svg", "EcoLight": "light.svg"}
-ALTERNATE_SCALES = {2: 120, 3: 180}
+# File name suffixes and pixel sizes, named like upstream .alticon folders: iPhone, iPad, iPad Pro.
+ALTERNATE_SIZES = {"@2x": 120, "@3x": 180, "Ipad": 76, "Ipad@2x": 152, "LargeIpad@2x": 167}
+LOCATION_ALWAYS_KEY = "    <key>NSLocationAlwaysUsageDescription</key>\n"
+LOCATION_BOTH_KEY = "NSLocationAlwaysAndWhenInUseUsageDescription"
 INTRO_DIRECTORIES = ("Telegram/Telegram-iOS/Resources/intro", "submodules/RMIntro/Sources/platform/ios/Resources")
 INTRO_LOGO = "telegram_sphere@2x.png"
 INTRO_OVERLAY = "telegram_plane1@2x.png"
@@ -39,7 +42,20 @@ def _brand_build_file(tree: Path, name: str) -> None:
     text = build.read_text(encoding="utf-8")
     text = _replace_list(text, "alternate_icon_folders", list(ALTERNATE_ICONS))
     text = _replace_list(text, "composer_icon_folders", ["EcoGram"])
+    text = _add_location_always_and_when_in_use(text)
     build.write_text(_rename(text, STRING_VALUE, name), encoding="utf-8")
+
+
+def _add_location_always_and_when_in_use(text: str) -> str:
+    """App Store Connect asks for this key (ITMS-90683); it reuses the NSLocationAlwaysUsageDescription text."""
+    if LOCATION_BOTH_KEY in text:
+        return text
+    start = text.find(LOCATION_ALWAYS_KEY)
+    end = text.find("</string>\n", start) + len("</string>\n") if start >= 0 else -1
+    if start < 0 or end < len("</string>\n"):
+        raise RuntimeError("Telegram/BUILD no longer defines NSLocationAlwaysUsageDescription")
+    entry = text[start:end]
+    return text[:end] + entry.replace("NSLocationAlwaysUsageDescription", LOCATION_BOTH_KEY) + text[end:]
 
 
 def _brand_strings(tree: Path, name: str) -> None:
@@ -65,9 +81,9 @@ def _install_alternate_icons(tree: Path) -> None:
         if target.exists():
             shutil.rmtree(target)
         target.mkdir(parents=True)
-        for scale, size in ALTERNATE_SCALES.items():
+        for suffix, size in ALTERNATE_SIZES.items():
             run(["rsvg-convert", "--width", size, "--height", size, "--background-color", "black",
-                 "--output", target / f"{name}@{scale}x.png", ICON_SOURCES / source])
+                 "--output", target / f"{name}{suffix}.png", ICON_SOURCES / source])
 
 
 def _png_size(path: Path) -> tuple[int, int]:
