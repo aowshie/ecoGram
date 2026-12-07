@@ -138,7 +138,7 @@ public struct EcoStrings {
         .ghostEssentials: ("GHOST ESSENTIALS", "ПРИЗРАК", "ゴースト"),
         .spyEssentials: ("SPY ESSENTIALS", "ШПИОН", "スパイ"),
         .ghostEnabledCount: ("%d of %d enabled", "Включено %d из %d", "%d / %d 有効"),
-        .ghostRemoved: ("Removed due to Telegram's Terms of Service", "Удалён из-за правил Telegram", "Telegram の利用規約により削除されました"),
+        .ghostRemoved: ("Removed", "Удалён", "削除済み"),
         .ghostRemovedText: ("Ghost Mode was removed because it breaks Telegram's API Terms of Service: apps must show others when you read their messages, are online, typing or viewing their stories.", "Режим призрака удалён, потому что нарушает правила Telegram API: приложение должно показывать собеседникам, что вы прочитали сообщения, в сети, печатаете или смотрите их истории.", "ゴーストモードは Telegram API の利用規約に違反するため削除されました。既読、オンライン、入力中、ストーリーの閲覧は相手に表示される必要があります。"),
         .historyTitle: ("Message History", "История сообщений", "メッセージ履歴"),
         .exceptionsFooter: ("Online status is shared by all chats and can only be changed in Ghost Mode settings.", "Онлайн-статус общий для всех чатов, он меняется только в настройках режима призрака.", "オンライン状態はすべてのチャット共通で、ゴーストモードの設定でのみ変更できます。"),

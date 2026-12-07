@@ -17,7 +17,6 @@ import EcoStrings
 import EcoListUI
 
 enum EcoSettingsAction: Hashable {
-    case notificationSettings
     case dataAndStorage
     case selectionPanel
     case contextMenu
@@ -73,13 +72,11 @@ private func ecoSettingsEntries(strings: EcoStrings, presentationStrings: Presen
         return order
     }
 
-    let notifications = EcoSettingsSection.notifications.rawValue
-    entries.append(.header(section: notifications, order: next(), text: strings.get(.notificationsHeader)))
+    // The section only holds the sideload keep-alive toggle; store builds have no section at all.
     if EcoPreferences.backgroundNotificationsAvailable {
+        let notifications = EcoSettingsSection.notifications.rawValue
+        entries.append(.header(section: notifications, order: next(), text: strings.get(.notificationsHeader)))
         entries.append(.toggle(section: notifications, order: next(), key: EcoToggle.localNotifications.rawValue, title: strings.get(.notificationsBackground), value: preferences.backgroundNotifications, enabled: true))
-    }
-    entries.append(.disclosure(section: notifications, order: next(), action: .notificationSettings, title: strings.get(.notificationSettings), label: ""))
-    if EcoPreferences.backgroundNotificationsAvailable {
         entries.append(.notice(section: notifications, order: next(), text: strings.get(.notificationsFooter)))
     }
 
@@ -127,7 +124,14 @@ private func ecoSettingsEntries(strings: EcoStrings, presentationStrings: Presen
 
 private func ecoVersionText() -> String? {
     let info = Bundle.main.infoDictionary
-    guard let build = (info?["CFBundleVersion"] as? String).flatMap({ Int($0) }), build > 100_000, let telegram = info?["CFBundleShortVersionString"] as? String else {
+    guard let build = (info?["CFBundleVersion"] as? String).flatMap({ Int($0) }), let telegram = info?["CFBundleShortVersionString"] as? String else {
+        return nil
+    }
+    // App Store builds carry the build number App Store Connect shows; sideload builds encode the CI run.
+    if EcoPreferences.isStoreDistribution {
+        return "ecoGram \(telegram) (\(build))"
+    }
+    guard build > 100_000 else {
         return nil
     }
     let attempt = build % 10
@@ -170,8 +174,6 @@ public func ecoSettingsController(context: AccountContext) -> ViewController {
         }
     }, perform: { action in
         switch action {
-        case .notificationSettings:
-            pushControllerImpl?(notificationsAndSoundsController(context: context, exceptionsList: nil))
         case .dataAndStorage:
             pushControllerImpl?(dataAndStorageController(context: context))
         case .selectionPanel:
