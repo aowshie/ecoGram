@@ -47,6 +47,17 @@ def _get(path: str, query: dict) -> dict:
         return json.load(response)
 
 
+def next_build_number(version: str) -> int:
+    """One more than the highest build uploaded for this version, so every new version starts at 1."""
+    bundle_id = branding().bundle_id
+    apps = [a for a in _get("apps", {"filter[bundleId]": bundle_id, "fields[apps]": "bundleId"})["data"] if a["attributes"]["bundleId"] == bundle_id]
+    if not apps:
+        raise RuntimeError(f"No App Store Connect app for {bundle_id}")
+    builds = _get("builds", {"filter[app]": apps[0]["id"], "filter[preReleaseVersion.version]": version, "fields[builds]": "version", "limit": 200})
+    numbers = [int(b["attributes"]["version"]) for b in builds["data"] if b["attributes"]["version"].isdigit()]
+    return max(numbers, default=0) + 1
+
+
 def _download_profiles(target: Path) -> None:
     wanted = set(bundle_ids())
     result = _get("profiles", {

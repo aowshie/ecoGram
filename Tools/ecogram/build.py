@@ -7,7 +7,7 @@ import sys
 import zipfile
 from pathlib import Path
 
-from . import bazel, config, sideload
+from . import appstore as appstore_api, bazel, config, sideload
 from .shell import run
 
 
@@ -63,12 +63,17 @@ def run_build(tree: Path, output: Path, configuration: str, signing: Path | None
     versions = _versions(tree)
     xcode = _check_xcode(versions)
     brand = config.branding()
-    number = _build_number()
-    build_name = _build_name()
+    appstore = signing is not None
+    if appstore:
+        number = appstore_api.next_build_number(versions["app"])
+        build_name = str(number)
+        print(f"App Store build {versions['app']} ({number})")
+    else:
+        number = _build_number()
+        build_name = _build_name()
     output.mkdir(parents=True, exist_ok=True)
     configuration_file = tree / "build-input/ecogram-configuration.json"
     configuration_file.parent.mkdir(exist_ok=True)
-    appstore = signing is not None
     configuration_file.write_text(json.dumps(config.make_configuration(appstore=appstore)), encoding="utf-8")
     configuration_file.chmod(0o600)
     try:

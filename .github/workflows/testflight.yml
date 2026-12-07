@@ -91,6 +91,9 @@ jobs:
           TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
           ECOGRAM_TEAM_ID: ${{ secrets.ECOGRAM_TEAM_ID }}
           ECOGRAM_APPSTORE_ID: ${{ vars.ECOGRAM_APPSTORE_ID }}
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_KEY: ${{ secrets.APP_STORE_CONNECT_KEY }}
         run: python -u -m Tools.ecogram build --tree "$TREE" --output artifacts --configuration release_arm64 --signing "$SIGNING"
 
       - uses: actions/cache/save@v4
