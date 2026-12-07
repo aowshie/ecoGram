@@ -66,6 +66,10 @@ public struct EcoStrings {
         case notificationsHeader
         case notificationsBackground
         case notificationSettings
+        case qrLoginStep1
+        case qrLoginStep2
+        case qrLoginStep3
+        case qrLoginPhone
         case notificationsFooter
         case chatHeader
         case selectionPanel
@@ -189,6 +193,10 @@ public struct EcoStrings {
         .notificationsHeader: ("NOTIFICATIONS", "УВЕДОМЛЕНИЯ", "通知"),
         .notificationsBackground: ("Local Notifications", "Локальные уведомления", "ローカル通知"),
         .notificationSettings: ("Notification Settings", "Настройки уведомлений", "通知設定"),
+        .qrLoginStep1: ("Open Telegram on your phone", "Откройте Telegram на телефоне", "スマートフォンで Telegram を開きます"),
+        .qrLoginStep2: ("Go to **Settings** > **Devices** > **Link Desktop Device**", "Перейдите в **Настройки** > **Устройства** > **Подключить устройство**", "**設定** > **デバイス** > **デスクトップ端末をリンク** を開きます"),
+        .qrLoginStep3: ("Point your phone at this screen to confirm login", "Наведите телефон на этот экран, чтобы подтвердить вход", "このコードをスキャンしてログインを確認します"),
+        .qrLoginPhone: ("Log in by Phone Number", "Войти по номеру телефона", "電話番号でログイン"),
         .notificationsFooter: ("Keeps ecoGram running in the background with silent audio so new messages arrive as local notifications without any servers.", "ecoGram работает в фоне благодаря беззвучному звуку и показывает новые сообщения локальными уведомлениями, без серверов.", "無音のオーディオでecoGramをバックグラウンドで動作させ、サーバーを使わずに新着メッセージをローカル通知で表示します。"),
         .chatHeader: ("CHAT", "ЧАТ", "チャット"),
         .selectionPanel: ("Selection Bar", "Панель выделения", "選択バー"),

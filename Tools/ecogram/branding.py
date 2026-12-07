@@ -23,6 +23,8 @@ APP_BADGE_SOURCE = BRANDING / "AppBadge" / "ecoBadge.png"
 APP_BADGE_TARGET = "submodules/TelegramUI/Images.xcassets/Components/AppBadge.imageset/AppBadge@3x.png"
 STRING_VALUE = re.compile(r"(<string>)([^<]*)(</string>)")
 STRINGS_ENTRY = re.compile(r'^(\s*"[^"]+"\s*=\s*")(.*)(";\s*)$', re.MULTILINE)
+# The intro screen before login, which always reads the bundled English strings.
+TOUR_ENTRY = re.compile(r'^(\s*"Tour\.[^"]+"\s*=\s*")(.*)(";\s*)$', re.MULTILINE)
 
 
 def _replace_list(text: str, variable: str, values: list[str]) -> str:
@@ -63,6 +65,11 @@ def _brand_strings(tree: Path, name: str) -> None:
         text = strings.read_text(encoding="utf-8")
         if UPSTREAM_NAME.search(text):
             strings.write_text(_rename(text, STRINGS_ENTRY, name), encoding="utf-8")
+    for strings in (tree / "Telegram/Telegram-iOS").glob("*.lproj/Localizable.strings"):
+        text = strings.read_text(encoding="utf-8")
+        branded = _rename(text, TOUR_ENTRY, name)
+        if branded != text:
+            strings.write_text(branded, encoding="utf-8")
 
 
 def _install_composer_icon(tree: Path) -> None:

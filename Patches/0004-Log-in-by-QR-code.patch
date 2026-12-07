@@ -1,0 +1,276 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: aowshie <anekq@icloud.com>
+Date: Tue, 8 Dec 2026 01:45:06 +0200
+Subject: [PATCH] Log in by QR code
+
+
+diff --git a/submodules/AuthorizationUI/BUILD b/submodules/AuthorizationUI/BUILD
+index c26003a8547597b9bb1b1136403710feb8453fef..cc5f3ce47a13d80f47466b9d6648b49ff1a9ce63 100644
+--- a/submodules/AuthorizationUI/BUILD
++++ b/submodules/AuthorizationUI/BUILD
+@@ -47,6 +47,7 @@ swift_library(
+         "//submodules/TelegramUI/Components/PlainButtonComponent",
+         "//submodules/Utils/DeviceModel",
+         "//submodules/PresentationDataUtils",
++        "//EcoGram/Strings:EcoStrings",
+         "//submodules/TelegramUI/Components/GlassBarButtonComponent",
+         "//submodules/ComponentFlow",
+         "//submodules/TelegramUI/Components/AlertComponent",
+diff --git a/submodules/AuthorizationUI/Sources/AuthorizationSequencePhoneEntryControllerNode.swift b/submodules/AuthorizationUI/Sources/AuthorizationSequencePhoneEntryControllerNode.swift
+index 47bf5e3cff258a00c071f7f255140fd790ec9d8a..f905d0ef715aecacae8ff0589110a28bca26fda4 100644
+--- a/submodules/AuthorizationUI/Sources/AuthorizationSequencePhoneEntryControllerNode.swift
++++ b/submodules/AuthorizationUI/Sources/AuthorizationSequencePhoneEntryControllerNode.swift
+@@ -323,6 +323,9 @@ final class AuthorizationSequencePhoneEntryControllerNode: ASDisplayNode {
+     private let proceedNode: SolidRoundedButtonNode
+     
+     private var qrNode: ASImageNode?
++    private let qrLoginButtonNode: HighlightableButtonNode
++    private var qrLoginNode: EcoQrLoginNode?
++    private var validLayout: (ContainerViewLayout, CGFloat)?
+     private let exportTokenDisposable = MetaDisposable()
+     private let tokenEventsDisposable = MetaDisposable()
+     var accountUpdated: ((UnauthorizedAccount) -> Void)?
+@@ -431,6 +434,11 @@ final class AuthorizationSequencePhoneEntryControllerNode: ASDisplayNode {
+         self.proceedNode.isEnabled = false
+         self.proceedNode.accessibilityIdentifier = "Auth.PhoneEntry.ContinueButton"
+ 
++        self.qrLoginButtonNode = HighlightableButtonNode()
++        self.qrLoginButtonNode.setAttributedTitle(NSAttributedString(string: strings.AuthSessions_AddDeviceIntro_Title, font: Font.regular(17.0), textColor: theme.list.itemAccentColor), for: [])
++        self.qrLoginButtonNode.accessibilityTraits = [.button]
++        self.qrLoginButtonNode.isHidden = account == nil
++
+         super.init()
+         
+         self.setViewBlock({
+@@ -446,6 +454,7 @@ final class AuthorizationSequencePhoneEntryControllerNode: ASDisplayNode {
+         self.addSubnode(self.phoneAndCountryNode)
+         self.addSubnode(self.contactSyncNode)
+         self.addSubnode(self.proceedNode)
++        self.addSubnode(self.qrLoginButtonNode)
+         self.addSubnode(self.animationNode)
+         self.addSubnode(self.managedAnimationNode)
+         self.contactSyncNode.isHidden = true
+@@ -492,6 +501,7 @@ final class AuthorizationSequencePhoneEntryControllerNode: ASDisplayNode {
+         self.proceedNode.pressed = { [weak self] in
+             self?.checkPhone?()
+         }
++        self.qrLoginButtonNode.addTarget(self, action: #selector(self.qrLoginButtonPressed), forControlEvents: .touchUpInside)
+         
+         self.animationNode.completed = { [weak self] _ in
+             self?.animationNode.removeFromSupernode()
+@@ -601,6 +611,7 @@ final class AuthorizationSequencePhoneEntryControllerNode: ASDisplayNode {
+     }
+     
+     func containerLayoutUpdated(_ layout: ContainerViewLayout, navigationBarHeight: CGFloat, transition: ContainedViewLayoutTransition) {
++        self.validLayout = (layout, navigationBarHeight)
+         var insets = layout.insets(options: [])
+         insets.top = layout.statusBarHeight ?? 20.0
+         if let inputHeight = layout.inputHeight, !inputHeight.isZero {
+@@ -608,7 +619,9 @@ final class AuthorizationSequencePhoneEntryControllerNode: ASDisplayNode {
+         }
+         
+         let titleInset: CGFloat = layout.size.width > 320.0 ? 18.0 : 0.0
+-        let additionalBottomInset: CGFloat = layout.size.width > 320.0 ? 80.0 : 10.0
++        let qrLoginButtonHeight: CGFloat = 44.0
++        let showsQrLoginButton = self.account != nil && layout.size.width > 320.0
++        let additionalBottomInset: CGFloat = (layout.size.width > 320.0 ? 80.0 : 10.0) + (showsQrLoginButton ? qrLoginButtonHeight : 0.0)
+         
+         self.titleNode.attributedText = NSAttributedString(string: self.account == nil ? self.strings.Login_NewNumber : self.strings.Login_PhoneTitle, font: Font.bold(28.0), textColor: self.theme.list.itemPrimaryTextColor)
+         self.titleActivateAreaNode.accessibilityLabel = self.titleNode.attributedText?.string ?? ""
+@@ -679,6 +692,14 @@ final class AuthorizationSequencePhoneEntryControllerNode: ASDisplayNode {
+         }
+         
+         transition.updateFrame(node: self.proceedNode, frame: buttonFrame)
++
++        self.qrLoginButtonNode.isHidden = !showsQrLoginButton
++        transition.updateFrame(node: self.qrLoginButtonNode, frame: CGRect(origin: CGPoint(x: buttonFrame.minX, y: buttonFrame.minY - qrLoginButtonHeight - 6.0), size: CGSize(width: buttonFrame.width, height: qrLoginButtonHeight)))
++
++        if let qrLoginNode = self.qrLoginNode {
++            transition.updateFrame(node: qrLoginNode, frame: CGRect(origin: CGPoint(), size: layout.size))
++            qrLoginNode.updateLayout(size: layout.size, insets: UIEdgeInsets(top: max(navigationBarHeight, layout.statusBarHeight ?? 20.0), left: 0.0, bottom: layout.intrinsicInsets.bottom, right: 0.0))
++        }
+         
+         self.animationNode.updateLayout(size: animationSize)
+         
+@@ -725,6 +746,39 @@ final class AuthorizationSequencePhoneEntryControllerNode: ASDisplayNode {
+         }
+     }
+     
++    @objc private func qrLoginButtonPressed() {
++        guard self.qrLoginNode == nil, self.account != nil else {
++            return
++        }
++        self.view.endEditing(true)
++
++        let qrLoginNode = EcoQrLoginNode(strings: self.strings, theme: self.theme)
++        qrLoginNode.phonePressed = { [weak self] in
++            self?.dismissQrLogin()
++        }
++        self.qrLoginNode = qrLoginNode
++        self.qrNode = qrLoginNode.codeNode
++        self.addSubnode(qrLoginNode)
++        if let (layout, navigationBarHeight) = self.validLayout {
++            self.containerLayoutUpdated(layout, navigationBarHeight: navigationBarHeight, transition: .immediate)
++        }
++        qrLoginNode.layer.animateAlpha(from: 0.0, to: 1.0, duration: 0.2)
++
++        self.refreshQrToken()
++    }
++
++    private func dismissQrLogin() {
++        guard let qrLoginNode = self.qrLoginNode else {
++            return
++        }
++        self.qrLoginNode = nil
++        self.qrNode = nil
++        self.exportTokenDisposable.set(nil)
++        qrLoginNode.layer.animateAlpha(from: 1.0, to: 0.0, duration: 0.2, removeOnCompletion: false, completion: { [weak qrLoginNode] _ in
++            qrLoginNode?.removeFromSupernode()
++        })
++    }
++
+     @objc private func debugQrTap(_ recognizer: UITapGestureRecognizer) {
+         if self.qrNode == nil {
+             let qrNode = ASImageNode()
+diff --git a/submodules/AuthorizationUI/Sources/EcoQrLoginNode.swift b/submodules/AuthorizationUI/Sources/EcoQrLoginNode.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..37eb93b54d4b048264731e20fb2ee652c056bc47
+--- /dev/null
++++ b/submodules/AuthorizationUI/Sources/EcoQrLoginNode.swift
+@@ -0,0 +1,136 @@
++import Foundation
++import UIKit
++import AsyncDisplayKit
++import Display
++import TelegramPresentationData
++import Markdown
++import EcoStrings
++
++// Full-screen QR login over the phone entry screen, after Telegram Desktop's: the code is scanned from
++// Settings > Devices > Link Desktop Device on a device where the account is already logged in.
++final class EcoQrLoginNode: ASDisplayNode {
++    private let titleNode: ImmediateTextNode
++    private let codeBackgroundNode: ASDisplayNode
++    let codeNode: ASImageNode
++    private let stepNodes: [(ASDisplayNode, ImmediateTextNode, ImmediateTextNode)]
++    private let phoneButtonNode: HighlightableButtonNode
++
++    var phonePressed: (() -> Void)?
++
++    static let codeSize = CGSize(width: 220.0, height: 220.0)
++
++    init(strings: PresentationStrings, theme: PresentationTheme) {
++        let ecoStrings = EcoStrings(languageCode: strings.baseLanguageCode)
++        let textColor = theme.list.itemPrimaryTextColor
++
++        self.titleNode = ImmediateTextNode()
++        self.titleNode.displaysAsynchronously = false
++        self.titleNode.attributedText = NSAttributedString(string: strings.AuthSessions_AddDeviceIntro_Title, font: Font.bold(28.0), textColor: textColor)
++        self.titleNode.textAlignment = .center
++        self.titleNode.maximumNumberOfLines = 2
++
++        self.codeBackgroundNode = ASDisplayNode()
++        self.codeBackgroundNode.backgroundColor = .white
++        self.codeBackgroundNode.cornerRadius = 16.0
++
++        self.codeNode = ASImageNode()
++        self.codeNode.displaysAsynchronously = false
++        self.codeNode.contentMode = .scaleAspectFit
++
++        let steps: [EcoStrings.Key] = [.qrLoginStep1, .qrLoginStep2, .qrLoginStep3]
++        self.stepNodes = steps.enumerated().map { index, key in
++            let circleNode = ASDisplayNode()
++            circleNode.backgroundColor = theme.list.itemAccentColor
++            circleNode.cornerRadius = 11.0
++
++            let numberNode = ImmediateTextNode()
++            numberNode.displaysAsynchronously = false
++            numberNode.attributedText = NSAttributedString(string: "\(index + 1)", font: Font.semibold(13.0), textColor: theme.list.itemCheckColors.foregroundColor)
++            circleNode.addSubnode(numberNode)
++
++            let textNode = ImmediateTextNode()
++            textNode.displaysAsynchronously = false
++            textNode.maximumNumberOfLines = 0
++            textNode.attributedText = parseMarkdownIntoAttributedString(ecoStrings.get(key), attributes: MarkdownAttributes(
++                body: MarkdownAttributeSet(font: Font.regular(16.0), textColor: textColor),
++                bold: MarkdownAttributeSet(font: Font.semibold(16.0), textColor: textColor),
++                link: MarkdownAttributeSet(font: Font.regular(16.0), textColor: textColor),
++                linkAttribute: { _ in nil }
++            ))
++            return (circleNode, numberNode, textNode)
++        }
++
++        self.phoneButtonNode = HighlightableButtonNode()
++        self.phoneButtonNode.setAttributedTitle(NSAttributedString(string: ecoStrings.get(.qrLoginPhone), font: Font.regular(17.0), textColor: theme.list.itemAccentColor), for: [])
++        self.phoneButtonNode.accessibilityTraits = [.button]
++
++        super.init()
++
++        self.backgroundColor = theme.list.plainBackgroundColor
++
++        self.addSubnode(self.titleNode)
++        self.addSubnode(self.codeBackgroundNode)
++        self.codeBackgroundNode.addSubnode(self.codeNode)
++        for (circleNode, _, textNode) in self.stepNodes {
++            self.addSubnode(circleNode)
++            self.addSubnode(textNode)
++        }
++        self.addSubnode(self.phoneButtonNode)
++
++        self.phoneButtonNode.addTarget(self, action: #selector(self.phoneButtonPressed), forControlEvents: .touchUpInside)
++    }
++
++    @objc private func phoneButtonPressed() {
++        self.phonePressed?()
++    }
++
++    func updateLayout(size: CGSize, insets: UIEdgeInsets) {
++        let sideInset: CGFloat = 32.0
++        let contentWidth = min(size.width - sideInset * 2.0, 360.0)
++        let contentMinX = floor((size.width - contentWidth) / 2.0)
++
++        let titleSize = self.titleNode.updateLayout(CGSize(width: contentWidth, height: .greatestFiniteMagnitude))
++
++        let codePadding: CGFloat = 14.0
++        let codeSide = min(EcoQrLoginNode.codeSize.width, contentWidth - codePadding * 2.0)
++        let backgroundSide = codeSide + codePadding * 2.0
++
++        let numberSide: CGFloat = 22.0
++        let stepSpacing: CGFloat = 14.0
++        let textInset = numberSide + 12.0
++        let stepSizes = self.stepNodes.map { _, _, textNode in
++            textNode.updateLayout(CGSize(width: contentWidth - textInset, height: .greatestFiniteMagnitude))
++        }
++        let stepsHeight = stepSizes.reduce(0.0) { $0 + max($1.height, numberSide) } + stepSpacing * CGFloat(max(0, stepSizes.count - 1))
++
++        let buttonSize = self.phoneButtonNode.measure(CGSize(width: contentWidth, height: 44.0))
++        let buttonHeight = max(44.0, buttonSize.height)
++
++        let titleSpacing: CGFloat = 24.0
++        let codeSpacing: CGFloat = 28.0
++        let contentHeight = titleSize.height + titleSpacing + backgroundSide + codeSpacing + stepsHeight
++
++        let availableTop = insets.top + 16.0
++        let availableBottom = size.height - insets.bottom - buttonHeight - 24.0
++        var y = max(availableTop, floor(availableTop + (availableBottom - availableTop - contentHeight) / 2.0))
++
++        self.titleNode.frame = CGRect(origin: CGPoint(x: floor((size.width - titleSize.width) / 2.0), y: y), size: titleSize)
++        y += titleSize.height + titleSpacing
++
++        self.codeBackgroundNode.frame = CGRect(origin: CGPoint(x: floor((size.width - backgroundSide) / 2.0), y: y), size: CGSize(width: backgroundSide, height: backgroundSide))
++        self.codeNode.frame = CGRect(origin: CGPoint(x: codePadding, y: codePadding), size: CGSize(width: codeSide, height: codeSide))
++        y += backgroundSide + codeSpacing
++
++        for (index, (circleNode, numberNode, textNode)) in self.stepNodes.enumerated() {
++            let textSize = stepSizes[index]
++            let rowHeight = max(textSize.height, numberSide)
++            circleNode.frame = CGRect(origin: CGPoint(x: contentMinX, y: y), size: CGSize(width: numberSide, height: numberSide))
++            let numberSize = numberNode.updateLayout(CGSize(width: numberSide, height: numberSide))
++            numberNode.frame = CGRect(origin: CGPoint(x: floor((numberSide - numberSize.width) / 2.0), y: floor((numberSide - numberSize.height) / 2.0)), size: numberSize)
++            textNode.frame = CGRect(origin: CGPoint(x: contentMinX + textInset, y: y + floor((rowHeight - textSize.height) / 2.0)), size: textSize)
++            y += rowHeight + stepSpacing
++        }
++
++        self.phoneButtonNode.frame = CGRect(origin: CGPoint(x: floor((size.width - contentWidth) / 2.0), y: size.height - insets.bottom - buttonHeight - 16.0), size: CGSize(width: contentWidth, height: buttonHeight))
++    }
++}
