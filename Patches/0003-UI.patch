@@ -17,7 +17,7 @@ index d0c558ada94e54d66fcc678b28007a4d50ca0194..a765689421c28b66c92761e1c654776d
          "//submodules/TelegramCore:TelegramCore",
          "//submodules/BuildConfig:BuildConfig",
 diff --git a/Telegram/NotificationService/Sources/NotificationService.swift b/Telegram/NotificationService/Sources/NotificationService.swift
-index ed33f19b3056f3ba2fef93c9e5c7df74520a50d2..f1c77498e99da681cf840dc35489cfc3ec11416a 100644
+index ed33f19b3056f3ba2fef93c9e5c7df74520a50d2..736e6a7b51f2aed0f30ed9e5ec991cd450c7ea8a 100644
 --- a/Telegram/NotificationService/Sources/NotificationService.swift
 +++ b/Telegram/NotificationService/Sources/NotificationService.swift
 @@ -22,6 +22,7 @@ import AvatarPlaceholderColors
@@ -37,6 +37,69 @@ index ed33f19b3056f3ba2fef93c9e5c7df74520a50d2..f1c77498e99da681cf840dc35489cfc3
                      recipientAccountName = stateManager.postbox.transaction { transaction -> String? in
                          return notificationRecipientAccountName(accountPeer: transaction.getPeer(accountPeerId).flatMap(EnginePeer.init))
                      }
+@@ -2678,6 +2679,41 @@ private final class BoxedNotificationServiceHandler {
+ }
+ 
+ @available(iOSApplicationExtension 10.0, iOS 10.0, *)
++// Service pushes (read history, deleted messages, ...) end in empty content. Only an app with Apple's notification
++// filtering entitlement may drop a push that way; without it iOS shows the push's placeholder ("You have a new message"),
++// which opens nothing. Remove that placeholder once delivered, and again on the next push in case this process was gone.
++private enum EcoServicePushCleanup {
++    private static let key = "ecoServicePushIdentifiers"
++
++    private static var defaults: UserDefaults? {
++        guard let bundleId = Bundle.main.bundleIdentifier, let lastDot = bundleId.range(of: ".", options: .backwards) else {
++            return nil
++        }
++        return UserDefaults(suiteName: "group.\(bundleId[..<lastDot.lowerBound])")
++    }
++
++    static func remove(identifier: String) {
++        if let defaults = self.defaults {
++            var identifiers = defaults.stringArray(forKey: self.key) ?? []
++            identifiers.append(identifier)
++            defaults.set(Array(identifiers.suffix(50)), forKey: self.key)
++        }
++        for delay in [0.3, 1.0, 2.5] {
++            DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: {
++                UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: [identifier])
++            })
++        }
++    }
++
++    static func removeLeftovers() {
++        guard let defaults = self.defaults, let identifiers = defaults.stringArray(forKey: self.key), !identifiers.isEmpty else {
++            return
++        }
++        defaults.removeObject(forKey: self.key)
++        UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: identifiers)
++    }
++}
++
+ @objc(NotificationService)
+ final class NotificationService: UNNotificationServiceExtension {
+     private var impl: QueueLocalObject<BoxedNotificationServiceHandler>?
+@@ -2697,6 +2733,7 @@ final class NotificationService: UNNotificationServiceExtension {
+         
+         self.initialContent = request.content
+         self.contentHandler = contentHandler
++        EcoServicePushCleanup.removeLeftovers()
+ 
+         self.impl = nil
+ 
+@@ -2721,7 +2758,11 @@ final class NotificationService: UNNotificationServiceExtension {
+                         strongSelf.contentHandler = nil
+                         
+                         if let content = content.with({ $0 }) {
+-                            contentHandler(content.generate())
++                            let generated = content.generate()
++                            contentHandler(generated)
++                            if generated.title.isEmpty && generated.subtitle.isEmpty && generated.body.isEmpty {
++                                EcoServicePushCleanup.remove(identifier: request.identifier)
++                            }
+                         } else if let initialContent = strongSelf.initialContent {
+                             contentHandler(initialContent)
+                         }
 diff --git a/submodules/AccountContext/BUILD b/submodules/AccountContext/BUILD
 index 0f51a77b26bee0f8c8a3f3b742c456b16eefc947..4306bb8e714567286dd05da7896a7e39d843367b 100644
 --- a/submodules/AccountContext/BUILD
