@@ -1,0 +1,68 @@
+name: App Store Connect status
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  status:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install --quiet pyjwt cryptography requests
+      - name: Read builds and TestFlight groups
+        env:
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_KEY: ${{ secrets.APP_STORE_CONNECT_KEY }}
+        shell: python
+        run: |
+          import os, time, jwt, requests
+
+          token = jwt.encode(
+              {"iss": os.environ["APP_STORE_CONNECT_ISSUER_ID"], "iat": int(time.time()),
+               "exp": int(time.time()) + 600, "aud": "appstoreconnect-v1"},
+              os.environ["APP_STORE_CONNECT_KEY"], algorithm="ES256",
+              headers={"kid": os.environ["APP_STORE_CONNECT_KEY_ID"]})
+          session = requests.Session()
+          session.headers["Authorization"] = f"Bearer {token}"
+
+          def get(path, **params):
+              response = session.get("https://api.appstoreconnect.apple.com" + path, params=params)
+              if not response.ok:
+                  print("ERROR", path, response.status_code, response.text)
+                  response.raise_for_status()
+              return response.json()
+
+          for app in get("/v1/apps")["data"]:
+              attrs = app["attributes"]
+              print(f"== app {attrs['name']} {attrs['bundleId']} id={app['id']}")
+
+              groups = get(f"/v1/apps/{app['id']}/betaGroups", limit=50)["data"]
+              print("-- beta groups")
+              for group in groups:
+                  g = group["attributes"]
+                  builds = get(f"/v1/betaGroups/{group['id']}/builds", limit=10)["data"]
+                  print(f"   {g['name']!r} internal={g.get('isInternalGroup')} "
+                        f"allBuilds={g.get('hasAccessToAllBuilds')} "
+                        f"builds={[b['attributes']['version'] for b in builds]}")
+
+              print("-- latest builds")
+              result = get("/v1/builds", **{
+                  "filter[app]": app["id"], "sort": "-uploadedDate", "limit": 8,
+                  "include": "buildBetaDetail,preReleaseVersion"})
+              included = {(i["type"], i["id"]): i["attributes"] for i in result.get("included", [])}
+              for build in result["data"]:
+                  b = build["attributes"]
+                  rel = build["relationships"]
+                  detail = included.get(("buildBetaDetails", (rel["buildBetaDetail"].get("data") or {}).get("id")), {})
+                  version = included.get(("preReleaseVersions", (rel["preReleaseVersion"].get("data") or {}).get("id")), {})
+                  print(f"   {version.get('version')} ({b['version']}) uploaded={b['uploadedDate']} "
+                        f"processing={b['processingState']} expired={b['expired']} "
+                        f"encryption={b.get('usesNonExemptEncryption')} "
+                        f"internal={detail.get('internalBuildState')} external={detail.get('externalBuildState')} "
+                        f"minOS={b.get('minOsVersion')}")
