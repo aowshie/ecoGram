@@ -6181,7 +6181,7 @@ index fcfa7ce1d83ca8b8578a39dd794cfa604711be4d..da32ea1e90ad68deea0014d840d43139
                                              })
                                              strongSelf.playbackItem = .instantVideo(videoNode)
 diff --git a/submodules/TelegramUI/Sources/SharedWakeupManager.swift b/submodules/TelegramUI/Sources/SharedWakeupManager.swift
-index 0e41f69498474062111f39d02909480e890f2403..09138418fee5a42b724f49edba3aa2c2828105eb 100644
+index 0e41f69498474062111f39d02909480e890f2403..07408b21b585defdd4ca1a90f589e9421cf0f6bb 100644
 --- a/submodules/TelegramUI/Sources/SharedWakeupManager.swift
 +++ b/submodules/TelegramUI/Sources/SharedWakeupManager.swift
 @@ -1,4 +1,5 @@
@@ -6201,28 +6201,31 @@ index 0e41f69498474062111f39d02909480e890f2403..09138418fee5a42b724f49edba3aa2c2
      private var activeExplicitExtensionTimer: SwiftSignalKit.Timer?
      private var activeExplicitExtensionTask: UIBackgroundTaskIdentifier?
      private var allowBackgroundTimeExtensionDeadline: Double?
-@@ -120,6 +125,20 @@ public final class SharedWakeupManager {
+@@ -120,6 +125,23 @@ public final class SharedWakeupManager {
          self.acquireIdleExtension = acquireIdleExtension
          self.presentationData = presentationData
          
-+        self.ecoKeepAlive = EcoKeepAlive(beginBackgroundTask: beginBackgroundTask, endBackgroundTask: endBackgroundTask, updated: { [weak self] value in
-+            guard let self else {
-+                return
-+            }
-+            self.ecoKeepAliveActive = value
-+            self.checkTasks()
-+        })
-+        let ecoNotifier = EcoLocalNotifier(presentationData: presentationData)
-+        self.ecoNotifier = ecoNotifier
-+        self.ecoNotifierDisposable = (activeAccounts
-+        |> deliverOnMainQueue).startStrict(next: { [weak ecoNotifier] activeAccounts in
-+            ecoNotifier?.update(accounts: activeAccounts.accounts)
-+        })
++        // Store builds get real APNs pushes, so the keep-alive and local notifications of sideloaded builds stay off there.
++        if EcoLocalNotifier.isAvailable {
++            self.ecoKeepAlive = EcoKeepAlive(beginBackgroundTask: beginBackgroundTask, endBackgroundTask: endBackgroundTask, updated: { [weak self] value in
++                guard let self else {
++                    return
++                }
++                self.ecoKeepAliveActive = value
++                self.checkTasks()
++            })
++            let ecoNotifier = EcoLocalNotifier(presentationData: presentationData)
++            self.ecoNotifier = ecoNotifier
++            self.ecoNotifierDisposable = (activeAccounts
++            |> deliverOnMainQueue).startStrict(next: { [weak ecoNotifier] activeAccounts in
++                ecoNotifier?.update(accounts: activeAccounts.accounts)
++            })
++        }
 +        
          #if !targetEnvironment(macCatalyst)
          self.accountSettingsDisposable = (activeAccounts
          |> mapToSignal { activeAccounts -> Signal<Bool, NoError> in
-@@ -151,6 +170,7 @@ public final class SharedWakeupManager {
+@@ -151,6 +173,7 @@ public final class SharedWakeupManager {
                  return
              }
              strongSelf.inForeground = value
@@ -6230,7 +6233,7 @@ index 0e41f69498474062111f39d02909480e890f2403..09138418fee5a42b724f49edba3aa2c2
              if value {
                  strongSelf.activeExplicitExtensionTimer?.invalidate()
                  strongSelf.activeExplicitExtensionTimer = nil
-@@ -178,6 +198,7 @@ public final class SharedWakeupManager {
+@@ -178,6 +201,7 @@ public final class SharedWakeupManager {
                  return
              }
              strongSelf.hasActiveAudioSession = value
@@ -6238,7 +6241,7 @@ index 0e41f69498474062111f39d02909480e890f2403..09138418fee5a42b724f49edba3aa2c2
              strongSelf.checkTasks()
          })
          
-@@ -372,6 +393,7 @@ public final class SharedWakeupManager {
+@@ -372,6 +396,7 @@ public final class SharedWakeupManager {
          self.accountSettingsDisposable?.dispose()
          self.inForegroundDisposable?.dispose()
          self.hasActiveAudioSessionDisposable?.dispose()
@@ -6246,7 +6249,7 @@ index 0e41f69498474062111f39d02909480e890f2403..09138418fee5a42b724f49edba3aa2c2
          self.tasksDisposable?.dispose()
          self.pendingMediaUploadsDisposable?.dispose()
          self.pendingStoryUploadsDisposable?.dispose()
-@@ -1010,7 +1032,7 @@ public final class SharedWakeupManager {
+@@ -1010,7 +1035,7 @@ public final class SharedWakeupManager {
          
          var endTaskAfterTransactionsComplete: UIBackgroundTaskIdentifier?
          
@@ -6255,7 +6258,7 @@ index 0e41f69498474062111f39d02909480e890f2403..09138418fee5a42b724f49edba3aa2c2
              if let (completion, timer) = self.currentExternalCompletion {
                  self.currentExternalCompletion = nil
                  completion()
-@@ -1152,13 +1174,13 @@ public final class SharedWakeupManager {
+@@ -1152,13 +1177,13 @@ public final class SharedWakeupManager {
      private func updateAccounts(hasTasks: Bool, endTaskAfterTransactionsComplete: UIBackgroundTaskIdentifier?) {
          let hasBackgroundLocationTask = self.accountsAndTasks.contains(where: { $0.2.backgroundLocation })
          

@@ -18,6 +18,10 @@ public final class EcoLocalNotifier {
     private var accountIds = Set<AccountRecordId>()
     private var seenGroups: [String] = []
 
+    public static var isAvailable: Bool {
+        return EcoPreferences.backgroundNotificationsAvailable
+    }
+
     public init(presentationData: @escaping () -> PresentationData?) {
         self.presentationData = presentationData
     }
