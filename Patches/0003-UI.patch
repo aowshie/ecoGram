@@ -17,7 +17,7 @@ index d0c558ada94e54d66fcc678b28007a4d50ca0194..a765689421c28b66c92761e1c654776d
          "//submodules/TelegramCore:TelegramCore",
          "//submodules/BuildConfig:BuildConfig",
 diff --git a/Telegram/NotificationService/Sources/NotificationService.swift b/Telegram/NotificationService/Sources/NotificationService.swift
-index ed33f19b3056f3ba2fef93c9e5c7df74520a50d2..736e6a7b51f2aed0f30ed9e5ec991cd450c7ea8a 100644
+index ed33f19b3056f3ba2fef93c9e5c7df74520a50d2..d6692c40c319672d42a20e379996ae11e2deecf6 100644
 --- a/Telegram/NotificationService/Sources/NotificationService.swift
 +++ b/Telegram/NotificationService/Sources/NotificationService.swift
 @@ -22,6 +22,7 @@ import AvatarPlaceholderColors
@@ -37,7 +37,7 @@ index ed33f19b3056f3ba2fef93c9e5c7df74520a50d2..736e6a7b51f2aed0f30ed9e5ec991cd4
                      recipientAccountName = stateManager.postbox.transaction { transaction -> String? in
                          return notificationRecipientAccountName(accountPeer: transaction.getPeer(accountPeerId).flatMap(EnginePeer.init))
                      }
-@@ -2678,6 +2679,41 @@ private final class BoxedNotificationServiceHandler {
+@@ -2678,6 +2679,59 @@ private final class BoxedNotificationServiceHandler {
  }
  
  @available(iOSApplicationExtension 10.0, iOS 10.0, *)
@@ -67,6 +67,24 @@ index ed33f19b3056f3ba2fef93c9e5c7df74520a50d2..736e6a7b51f2aed0f30ed9e5ec991cd4
 +        }
 +    }
 +
++    // Empty content makes iOS fall back to the push's own alert, with its sound and banner. A message read on another
++    // device before the push got here (chatting in another client) would buzz like a new one. Hand iOS a passive
++    // notification instead: no sound, no banner, no lit screen, only a row in the list until it is removed.
++    static func quietContent(replacing content: UNNotificationContent) -> UNNotificationContent {
++        let quiet = UNMutableNotificationContent()
++        // The extension lives in App.app/PlugIns/, so the app's own name is two folders up.
++        let appBundle = Bundle(url: Bundle.main.bundleURL.deletingLastPathComponent().deletingLastPathComponent())
++        quiet.title = (appBundle?.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String) ?? "ecoGram"
++        quiet.threadIdentifier = content.threadIdentifier
++        quiet.badge = content.badge
++        quiet.sound = nil
++        if #available(iOS 15.0, *) {
++            quiet.interruptionLevel = .passive
++            quiet.relevanceScore = 0.0
++        }
++        return quiet
++    }
++
 +    static func removeLeftovers() {
 +        guard let defaults = self.defaults, let identifiers = defaults.stringArray(forKey: self.key), !identifiers.isEmpty else {
 +            return
@@ -79,7 +97,7 @@ index ed33f19b3056f3ba2fef93c9e5c7df74520a50d2..736e6a7b51f2aed0f30ed9e5ec991cd4
  @objc(NotificationService)
  final class NotificationService: UNNotificationServiceExtension {
      private var impl: QueueLocalObject<BoxedNotificationServiceHandler>?
-@@ -2697,6 +2733,7 @@ final class NotificationService: UNNotificationServiceExtension {
+@@ -2697,6 +2751,7 @@ final class NotificationService: UNNotificationServiceExtension {
          
          self.initialContent = request.content
          self.contentHandler = contentHandler
@@ -87,15 +105,17 @@ index ed33f19b3056f3ba2fef93c9e5c7df74520a50d2..736e6a7b51f2aed0f30ed9e5ec991cd4
  
          self.impl = nil
  
-@@ -2721,7 +2758,11 @@ final class NotificationService: UNNotificationServiceExtension {
+@@ -2721,7 +2776,13 @@ final class NotificationService: UNNotificationServiceExtension {
                          strongSelf.contentHandler = nil
                          
                          if let content = content.with({ $0 }) {
 -                            contentHandler(content.generate())
 +                            let generated = content.generate()
-+                            contentHandler(generated)
 +                            if generated.title.isEmpty && generated.subtitle.isEmpty && generated.body.isEmpty {
++                                contentHandler(EcoServicePushCleanup.quietContent(replacing: generated))
 +                                EcoServicePushCleanup.remove(identifier: request.identifier)
++                            } else {
++                                contentHandler(generated)
 +                            }
                          } else if let initialContent = strongSelf.initialContent {
                              contentHandler(initialContent)
@@ -2213,7 +2233,7 @@ index 860250c30b1007684b4bb56eee33417cdcb3a6ee..6804902807474c927781f0e88306df25
          "//submodules/Display",
          "//submodules/SSignalKit/SwiftSignalKit",
 diff --git a/submodules/TelegramUI/Components/Chat/ChatMessageBubbleItemNode/Sources/ChatMessageBubbleItemNode.swift b/submodules/TelegramUI/Components/Chat/ChatMessageBubbleItemNode/Sources/ChatMessageBubbleItemNode.swift
-index 6013f52575888b23cd4854b22a2275c8dd945021..e2d8afd873a2869482120940bb2843b0636e8d52 100644
+index 6013f52575888b23cd4854b22a2275c8dd945021..4a11b5245ab502be899aba123d65276194513e96 100644
 --- a/submodules/TelegramUI/Components/Chat/ChatMessageBubbleItemNode/Sources/ChatMessageBubbleItemNode.swift
 +++ b/submodules/TelegramUI/Components/Chat/ChatMessageBubbleItemNode/Sources/ChatMessageBubbleItemNode.swift
 @@ -1,4 +1,5 @@
@@ -2230,10 +2250,12 @@ index 6013f52575888b23cd4854b22a2275c8dd945021..e2d8afd873a2869482120940bb2843b0
  
  /// Without bubbles, the time after the author's name (and a post's views after it), as offsets from the end of the name.
  private struct BubblelessHeaderTime {
-@@ -608,6 +610,13 @@ private func mapVisibility(_ visibility: ListViewItemNodeVisibility, boundsSize:
+@@ -608,6 +610,15 @@ private func mapVisibility(_ visibility: ListViewItemNodeVisibility, boundsSize:
      }
  }
  
++private let ecoBubbleBadgeSide: CGFloat = 20.0
++
 +private func ecoAuthorBadges(_ message: Message) -> EcoTitleBadges {
 +    guard let author = message.author, author.id.namespace == Namespaces.Peer.CloudUser else {
 +        return .empty
@@ -2244,7 +2266,7 @@ index 6013f52575888b23cd4854b22a2275c8dd945021..e2d8afd873a2869482120940bb2843b0
  public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewItemNode {
      public class ContentContainer {
          public let contentMessageStableId: UInt32
-@@ -845,6 +854,8 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -845,6 +856,8 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
      private var ephemeralBadgeIconNode: UIImageView?
  
      private var credibilityIconView: ComponentHostView<Empty>?
@@ -2253,7 +2275,7 @@ index 6013f52575888b23cd4854b22a2275c8dd945021..e2d8afd873a2869482120940bb2843b0
      private var credibilityIconComponent: EmojiStatusComponent?
      private var credibilityIconContent: EmojiStatusComponent.Content?
      private var credibilityButtonNode: HighlightTrackingButtonNode?
-@@ -1683,6 +1694,22 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -1683,6 +1696,22 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
          }
      }
      
@@ -2269,14 +2291,14 @@ index 6013f52575888b23cd4854b22a2275c8dd945021..e2d8afd873a2869482120940bb2843b0
 +            stripView = EcoBadgeStripView()
 +            self.clippingNode.view.addSubview(stripView)
 +        }
-+        stripView.update(badges: badges, side: 18.0, spacing: 3.0, tintColor: tintColor)
++        stripView.update(badges: badges, side: ecoBubbleBadgeSide, spacing: 3.0, tintColor: tintColor)
 +        return stripView
 +    }
 +    
      override public func asyncLayout() -> (_ item: ChatMessageItem, _ params: ListViewItemLayoutParams, _ mergedTop: ChatMessageMerge, _ mergedBottom: ChatMessageMerge, _ dateHeaderAtBottom: ChatMessageHeaderSpec) -> (ListViewItemNodeLayout, (ListViewItemUpdateAnimation, ListViewItemApply, Bool) -> Void) {
          var currentContentClassesPropertiesAndLayouts: [(Message, AnyClass, Bool, Int?, (_ item: ChatMessageBubbleContentItem, _ layoutConstants: ChatMessageItemLayoutConstants, _ preparePosition: ChatMessageBubblePreparePosition, _ messageSelection: Bool?, _ constrainedSize: CGSize, _ avatarInset: CGFloat) -> (ChatMessageBubbleContentProperties, CGSize?, CGFloat, (CGSize, ChatMessageBubbleContentPosition) -> (CGFloat, (CGFloat) -> (CGSize, (ListViewItemUpdateAnimation, Bool, ListViewItemApply?) -> Void))))] = []
          for contentNode in self.contentNodes {
-@@ -1986,7 +2013,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -1986,7 +2015,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
              if let channel = firstMessage.peers[firstMessage.id.peerId] as? TelegramChannel, case let .broadcast(info) = channel.info {
                  if isEphemeralMessage {
                      overrideEffectiveAuthor = true
@@ -2285,7 +2307,7 @@ index 6013f52575888b23cd4854b22a2275c8dd945021..e2d8afd873a2869482120940bb2843b0
                      var allowAuthor = incoming
                      overrideEffectiveAuthor = true
                      
-@@ -2179,7 +2206,9 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -2179,7 +2208,9 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
          }
          
          if isPreview {
@@ -2296,7 +2318,7 @@ index 6013f52575888b23cd4854b22a2275c8dd945021..e2d8afd873a2869482120940bb2843b0
              needsSummarizeButton = false
          }
          let isAd = item.content.firstMessage.adAttribute != nil
-@@ -2251,6 +2280,12 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -2251,6 +2282,12 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
          
          tmpWidth -= deliveryFailedInset
  
@@ -2309,7 +2331,7 @@ index 6013f52575888b23cd4854b22a2275c8dd945021..e2d8afd873a2869482120940bb2843b0
          var maximumContentWidth = floor(tmpWidth - layoutConstants.bubble.edgeInset * 3.0 - layoutConstants.bubble.contentInsets.left - layoutConstants.bubble.contentInsets.right - avatarInset)
          if (needsShareButton && !isSidePanelOpen) {
              maximumContentWidth -= 10.0
-@@ -2679,7 +2714,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -2679,7 +2716,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
          } else {
              bubbleReactions = ReactionsMessageAttribute(canViewList: false, isTags: false, reactions: [], recentPeers: [], topPeers: [])
          }
@@ -2318,7 +2340,7 @@ index 6013f52575888b23cd4854b22a2275c8dd945021..e2d8afd873a2869482120940bb2843b0
              if incoming {
                  bottomNodeMergeStatus = .Left
              } else {
-@@ -2688,6 +2723,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -2688,6 +2725,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
          }
          
          var currentCredibilityIcon: (EmojiStatusComponent.Content, UIColor?)?
@@ -2326,7 +2348,7 @@ index 6013f52575888b23cd4854b22a2275c8dd945021..e2d8afd873a2869482120940bb2843b0
          // The author's third-party verification icon, drawn left of the name. A channel's own posts carry no badges
          // beside its name (the chat header shows them), so it is the effective author's only.
          var authorVerificationIconFileId: Int64?
-@@ -2918,13 +2954,24 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -2918,13 +2956,24 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
          var mosaicStatusSizeAndApply: (CGSize, (ListViewItemUpdateAnimation) -> ChatMessageDateAndStatusNode)?
          
          if let mosaicRange = mosaicRange {
@@ -2354,7 +2376,7 @@ index 6013f52575888b23cd4854b22a2275c8dd945021..e2d8afd873a2869482120940bb2843b0
              
              let framesAndPositions = innerFramesAndPositions.map { ($0.0.offsetBy(dx: layoutConstants.image.bubbleInsets.left, dy: layoutConstants.image.bubbleInsets.top), $0.1) }
              
-@@ -2973,7 +3020,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -2973,7 +3022,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                  }
                  
                  let dateFormat: MessageTimestampStatusFormat
@@ -2363,7 +2385,7 @@ index 6013f52575888b23cd4854b22a2275c8dd945021..e2d8afd873a2869482120940bb2843b0
                      dateFormat = .full
                  } else if let subject = item.associatedData.subject, case let .messageOptions(_, _, info) = subject, case .forward = info {
                      dateFormat = .minimal
-@@ -3003,7 +3050,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -3003,7 +3052,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                  let statusSuggestedWidthAndContinue = mosaicStatusLayout(ChatMessageDateAndStatusNode.Arguments(
                      context: item.context,
                      presentationData: item.presentationData,
@@ -2372,18 +2394,18 @@ index 6013f52575888b23cd4854b22a2275c8dd945021..e2d8afd873a2869482120940bb2843b0
                      impressionCount: !item.presentationData.isPreview ? viewCount : nil,
                      dateText: dateText,
                      type: statusType,
-@@ -3160,6 +3207,10 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -3160,6 +3209,10 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                          credibilityIconWidth += 20.0
                      }
                  }
 +                ecoBadges = viaSuffix == nil ? ecoAuthorBadges(item.message) : .empty
 +                if !ecoBadges.isEmpty {
-+                    credibilityIconWidth += ecoBadges.totalWidth(side: 18.0, spacing: 3.0) + 3.0
++                    credibilityIconWidth += ecoBadges.totalWidth(side: ecoBubbleBadgeSide, spacing: 3.0) + 3.0
 +                }
                  
                  let rankBadgeSizeAndApply = rankBadgeLayout(TextNodeLayoutArguments(attributedString: rankBadgeString, backgroundColor: nil, maximumNumberOfLines: 1, truncationType: .end, constrainedSize: CGSize(width: max(0, maximumNodeWidth - layoutConstants.text.bubbleInsets.left - layoutConstants.text.bubbleInsets.right), height: CGFloat.greatestFiniteMagnitude), alignment: .natural, cutout: nil, insets: UIEdgeInsets()))
                  if rankBadgeSizeAndApply.0.size.width > 0.0 {
-@@ -3220,7 +3271,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -3220,7 +3273,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                      // baseline. It is just the time: who signed a post and when a message was edited are at the top of
                      // its context menu. A post keeps its view count after it: an eye and a short number.
                      let dateFont = Font.regular(chatMessageBubblelessHeaderTimeFontSize(baseDisplaySize: item.presentationData.fontSize.baseDisplaySize))
@@ -2392,7 +2414,7 @@ index 6013f52575888b23cd4854b22a2275c8dd945021..e2d8afd873a2869482120940bb2843b0
                      let dateLayout = bubblelessHeaderDateLayout ?? TextNode.asyncLayout(nil)
                      let dateSizeAndApply = dateLayout(TextNodeLayoutArguments(attributedString: NSAttributedString(string: timeText, font: dateFont, textColor: messageTheme.secondaryTextColor), backgroundColor: nil, maximumNumberOfLines: 1, truncationType: .end, constrainedSize: CGSize(width: max(0.0, maximumNodeWidth * 0.5), height: CGFloat.greatestFiniteMagnitude), alignment: .natural, cutout: nil, insets: UIEdgeInsets()))
                      var rankSpace: CGFloat = 0.0
-@@ -3691,7 +3742,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -3691,7 +3744,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
          }
          
          var reactionButtonsFinalize: ((CGFloat) -> (CGSize, (_ animation: ListViewItemUpdateAnimation) -> ChatMessageReactionButtonsNode))?
@@ -2401,7 +2423,7 @@ index 6013f52575888b23cd4854b22a2275c8dd945021..e2d8afd873a2869482120940bb2843b0
              var centerAligned = false
              for media in item.message.media {
                  if let action = media as? TelegramMediaAction {
-@@ -3920,6 +3971,9 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -3920,6 +3973,9 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
              // edge; a call card (the one card with an action) is as wide as its line, and a giveaway keeps its own width.
              maxContentWidth = max(maxContentWidth, maximumContentWidth)
          }
@@ -2411,7 +2433,7 @@ index 6013f52575888b23cd4854b22a2275c8dd945021..e2d8afd873a2869482120940bb2843b0
          
          var contentSize = CGSize(width: maxContentWidth, height: 0.0)
          var contentNodeFramesPropertiesAndApply: [(CGRect, ChatMessageBubbleContentProperties, Bool, (ListViewItemUpdateAnimation, Bool, ListViewItemApply?) -> Void)] = []
-@@ -4313,6 +4367,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -4313,6 +4369,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                  authorNameColor: authorNameColor,
                  layoutConstants: layoutConstants,
                  currentCredibilityIcon: currentCredibilityIcon,
@@ -2419,7 +2441,7 @@ index 6013f52575888b23cd4854b22a2275c8dd945021..e2d8afd873a2869482120940bb2843b0
                  authorVerificationIcon: authorVerificationIcon,
                  rankBadgeNodeSizeApply: rankBadgeNodeSizeApply,
                  ephemeralBadgeNodeSizeApply: ephemeralBadgeNodeSizeApply,
-@@ -4343,7 +4398,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -4343,7 +4400,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                  mediaInfoOrigin: mediaInfoOrigin,
                  mediaInfoSizeAndApply: mediaInfoSizeApply,
                  needsSummarizeButton: needsSummarizeButton,
@@ -2428,7 +2450,7 @@ index 6013f52575888b23cd4854b22a2275c8dd945021..e2d8afd873a2869482120940bb2843b0
                  shareButtonOffset: shareButtonOffset,
                  avatarOffset: avatarOffset,
                  hidesHeaders: hidesHeaders,
-@@ -4398,6 +4453,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -4398,6 +4455,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
          authorNameColor: UIColor?,
          layoutConstants: ChatMessageItemLayoutConstants,
          currentCredibilityIcon: (EmojiStatusComponent.Content, UIColor?)?,
@@ -2436,28 +2458,28 @@ index 6013f52575888b23cd4854b22a2275c8dd945021..e2d8afd873a2869482120940bb2843b0
          authorVerificationIcon: EmojiStatusComponent.Content?,
          rankBadgeNodeSizeApply: (CGSize, () -> TextNode?, UIColor?),
          ephemeralBadgeNodeSizeApply: (CGSize, CGSize, () -> TextNode?),
-@@ -4624,6 +4680,10 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -4624,6 +4682,10 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
          var bubblelessLiftHeaderParts: [ChatMessageBubblelessLiftPart] = []
          var bubblelessLiftParts: [ChatMessageBubblelessLiftPart] = []
          var bubblelessLiftPartsByStableId: [UInt32: [ChatMessageBubblelessLiftPart]] = [:]
 +        strongSelf.ecoLeadingBadgesView?.isHidden = true
 +        strongSelf.ecoTrailingBadgesView?.isHidden = true
-+        let ecoLeadingWidth = EcoTitleBadges.width(count: ecoBadges.leading.count, side: 18.0, spacing: 3.0)
++        let ecoLeadingWidth = EcoTitleBadges.width(count: ecoBadges.leading.count, side: ecoBubbleBadgeSide, spacing: 3.0)
 +        let ecoLeadingShift: CGFloat = ecoLeadingWidth > 0.0 ? ecoLeadingWidth + 3.0 : 0.0
          if let nameNode = nameNodeSizeApply.1() {
              strongSelf.nameNode = nameNode
              nameNode.displaysAsynchronously = !item.presentationData.isPreview && !item.presentationData.theme.theme.forceSync
-@@ -4634,6 +4694,9 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -4634,6 +4696,9 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
              var nameNodeFrame = CGRect(origin: CGPoint(x: contentOrigin.x + (bubblelessCardTopInset != nil ? 0.0 : layoutConstants.text.bubbleInsets.left), y: layoutConstants.bubble.contentInsets.top + nameNodeOriginY), size: nameNodeSizeApply.0)
              
              var nameNavigateButtonOffset: CGFloat = currentCredibilityIcon == nil ? 4.0 : 28.0
 +            if !ecoBadges.isEmpty {
-+                nameNavigateButtonOffset += ecoBadges.totalWidth(side: 18.0, spacing: 3.0) + 3.0
++                nameNavigateButtonOffset += ecoBadges.totalWidth(side: ecoBubbleBadgeSide, spacing: 3.0) + 3.0
 +            }
              nameNavigateButtonOffset += 34.0
              
              if hasTitleAvatar {
-@@ -4928,9 +4991,9 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -4928,9 +4993,9 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                      containerSize: CGSize(width: 20.0, height: 20.0)
                  )
                  
@@ -2469,23 +2491,25 @@ index 6013f52575888b23cd4854b22a2275c8dd945021..e2d8afd873a2869482120940bb2843b0
                  }
                  animation.animator.updateFrame(layer: credibilityIconView.layer, frame: credibilityIconFrame, completion: nil)
                  
-@@ -4979,6 +5042,15 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -4979,6 +5044,17 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                  strongSelf.credibilityHighlightNode?.removeFromSupernode()
                  strongSelf.credibilityHighlightNode = nil
              }
-+            strongSelf.ecoLeadingBadgesView = strongSelf.ecoUpdateBadgeStrip(strongSelf.ecoLeadingBadgesView, badges: ecoBadges.leading, tintColor: nameColor)
++            // Drawn like the Premium star beside the name: the same 20pt box and the name's colour at the star's 40%.
++            let ecoBadgeTintColor = nameColor.withMultipliedAlpha(0.4)
++            strongSelf.ecoLeadingBadgesView = strongSelf.ecoUpdateBadgeStrip(strongSelf.ecoLeadingBadgesView, badges: ecoBadges.leading, tintColor: ecoBadgeTintColor)
 +            if let ecoLeadingBadgesView = strongSelf.ecoLeadingBadgesView {
-+                animation.animator.updateFrame(layer: ecoLeadingBadgesView.layer, frame: CGRect(origin: CGPoint(x: nameNode.frame.maxX + 3.0, y: nameNode.frame.minY + floor((nameNode.bounds.height - 18.0) / 2.0)), size: CGSize(width: ecoLeadingWidth, height: 18.0)), completion: nil)
++                animation.animator.updateFrame(layer: ecoLeadingBadgesView.layer, frame: CGRect(origin: CGPoint(x: nameNode.frame.maxX + 3.0, y: nameNode.frame.minY + floor((nameNode.bounds.height - ecoBubbleBadgeSide) / 2.0)), size: CGSize(width: ecoLeadingWidth, height: ecoBubbleBadgeSide)), completion: nil)
 +            }
-+            strongSelf.ecoTrailingBadgesView = strongSelf.ecoUpdateBadgeStrip(strongSelf.ecoTrailingBadgesView, badges: ecoBadges.trailing, tintColor: nameColor)
++            strongSelf.ecoTrailingBadgesView = strongSelf.ecoUpdateBadgeStrip(strongSelf.ecoTrailingBadgesView, badges: ecoBadges.trailing, tintColor: ecoBadgeTintColor)
 +            if let ecoTrailingBadgesView = strongSelf.ecoTrailingBadgesView {
 +                let ecoTrailingOriginX = (strongSelf.credibilityIconView?.frame.maxX ?? nameNode.frame.maxX + ecoLeadingShift) + 3.0
-+                animation.animator.updateFrame(layer: ecoTrailingBadgesView.layer, frame: CGRect(origin: CGPoint(x: ecoTrailingOriginX, y: nameNode.frame.minY + floor((nameNode.bounds.height - 18.0) / 2.0)), size: CGSize(width: EcoTitleBadges.width(count: ecoBadges.trailing.count, side: 18.0, spacing: 3.0), height: 18.0)), completion: nil)
++                animation.animator.updateFrame(layer: ecoTrailingBadgesView.layer, frame: CGRect(origin: CGPoint(x: ecoTrailingOriginX, y: nameNode.frame.minY + floor((nameNode.bounds.height - ecoBubbleBadgeSide) / 2.0)), size: CGSize(width: EcoTitleBadges.width(count: ecoBadges.trailing.count, side: ecoBubbleBadgeSide, spacing: 3.0), height: ecoBubbleBadgeSide)), completion: nil)
 +            }
              
              var boostCount: Int = 0
              if incoming {
-@@ -6683,7 +6755,9 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -6683,7 +6759,9 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
          switch recognizer.state {
          case .ended:
              if let (gesture, location) = recognizer.lastRecognizedGestureAndLocation, let item = self.item {
@@ -2496,7 +2520,7 @@ index 6013f52575888b23cd4854b22a2275c8dd945021..e2d8afd873a2869482120940bb2843b0
                      if case .doubleTap = gesture {
                          self.mainContainerNode.cancelGesture()
                      }
-@@ -9354,3 +9428,29 @@ private func bubblelessPanePath(size: CGSize, radii: ChatMessageBubblelessCorner
+@@ -9354,3 +9432,29 @@ private func bubblelessPanePath(size: CGSize, radii: ChatMessageBubblelessCorner
      path.closeSubpath()
      return path
  }
@@ -4213,6 +4237,106 @@ index befddbbdbf1957f946305c8bd6a49875b13ade25..cf1fcca0f8b80f067961962b214aedf8
              let badgeSpacing: CGFloat = 5.0
              
              var size = CGSize(width: sideInset, height: availableSize.height)
+diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoData/BUILD b/submodules/TelegramUI/Components/PeerInfo/PeerInfoData/BUILD
+index bb6419265458ac4114a70227df451fa105b8e4d8..f7b4b2e12e989b640997f868d272e1fa94098f65 100644
+--- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoData/BUILD
++++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoData/BUILD
+@@ -27,6 +27,7 @@ swift_library(
+         "//submodules/WebUI",
+         "//submodules/WalletContext",
+         "//submodules/TemporaryCachedPeerDataManager",
++        "//EcoGram/Preferences:EcoPreferences",
+     ],
+     visibility = [
+         "//visibility:public",
+diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoData/Sources/PeerInfoData.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoData/Sources/PeerInfoData.swift
+index 31b6b81cf3b38d872701af5615833103bfb24715..85975d879c6b9d640507786e1d200c5555c012a5 100644
+--- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoData/Sources/PeerInfoData.swift
++++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoData/Sources/PeerInfoData.swift
+@@ -1,6 +1,7 @@
+ import Foundation
+ import UIKit
+ import TelegramCore
++import EcoPreferences
+ import SwiftSignalKit
+ import AccountContext
+ import PeerPresenceStatusManager
+@@ -2718,7 +2719,75 @@ public func peerInfoUserHeaderHasMore(_ user: TelegramUser, isSecretChat: Bool,
+     return !(isSecretChat && !isContact) && !user.flags.contains(.isSupport)
+ }
+ 
++private func ecoProfileButton(_ key: PeerInfoHeaderButtonKey) -> EcoProfileButton? {
++    switch key {
++    case .message:
++        return .message
++    case .call:
++        return .call
++    case .videoCall:
++        return .videoCall
++    case .mute:
++        return .mute
++    case .search:
++        return .search
++    default:
++        return nil
++    }
++}
++
++private func ecoHeaderButtonKey(_ button: EcoProfileButton) -> PeerInfoHeaderButtonKey {
++    switch button {
++    case .message:
++        return .message
++    case .call:
++        return .call
++    case .videoCall:
++        return .videoCall
++    case .mute:
++        return .mute
++    case .search:
++        return .search
++    }
++}
++
++/// A user's header buttons as ecoGram's Profile Menu settings arrange them: the configurable ones in the chosen order
++/// (each keeps to the places those buttons had), the hidden ones left out. Only a header with More hides anything, since
++/// a hidden button's action moves into that menu (`peerInfoEcoHiddenHeaderButtons`). Groups and channels are unchanged.
+ public func peerInfoHeaderButtons(peer: EnginePeer?, cachedData: EngineCachedPeerData?, isOpenedFromChat: Bool, isExpanded: Bool, videoCallsEnabled: Bool, isSecretChat: Bool, isContact: Bool, threadInfo: EngineMessageHistoryThread.Info?) -> [PeerInfoHeaderButtonKey] {
++    let result = peerInfoTelegramHeaderButtons(peer: peer, cachedData: cachedData, isOpenedFromChat: isOpenedFromChat, isExpanded: isExpanded, videoCallsEnabled: videoCallsEnabled, isSecretChat: isSecretChat, isContact: isContact, threadInfo: threadInfo)
++    guard case .user = peer, result.contains(.more) else {
++        return result
++    }
++    let preferences = EcoPreferences.shared
++    let ordered = preferences.profileButtonOrder.map(ecoHeaderButtonKey).filter { result.contains($0) }
++    var next = ordered.makeIterator()
++    var arranged: [PeerInfoHeaderButtonKey] = []
++    for key in result {
++        if ecoProfileButton(key) != nil {
++            if let replacement = next.next() {
++                arranged.append(replacement)
++            }
++        } else {
++            arranged.append(key)
++        }
++    }
++    return arranged.filter { key in
++        return ecoProfileButton(key).flatMap { preferences.isShown($0) } ?? true
++    }
++}
++
++/// The buttons a user's header would show but ecoGram's settings hide, in the chosen order: the More menu offers them.
++public func peerInfoEcoHiddenHeaderButtons(peer: EnginePeer?, cachedData: EngineCachedPeerData?, isOpenedFromChat: Bool, videoCallsEnabled: Bool, isSecretChat: Bool, isContact: Bool) -> [PeerInfoHeaderButtonKey] {
++    let all = peerInfoTelegramHeaderButtons(peer: peer, cachedData: cachedData, isOpenedFromChat: isOpenedFromChat, isExpanded: true, videoCallsEnabled: videoCallsEnabled, isSecretChat: isSecretChat, isContact: isContact, threadInfo: nil)
++    guard case .user = peer, all.contains(.more) else {
++        return []
++    }
++    let preferences = EcoPreferences.shared
++    return preferences.profileButtonOrder.filter { !preferences.isShown($0) }.map(ecoHeaderButtonKey).filter { all.contains($0) }
++}
++
++private func peerInfoTelegramHeaderButtons(peer: EnginePeer?, cachedData: EngineCachedPeerData?, isOpenedFromChat: Bool, isExpanded: Bool, videoCallsEnabled: Bool, isSecretChat: Bool, isContact: Bool, threadInfo: EngineMessageHistoryThread.Info?) -> [PeerInfoHeaderButtonKey] {
+     var result: [PeerInfoHeaderButtonKey] = []
+     if case let .user(user) = peer {
+         if !isOpenedFromChat {
 diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoPanes/Sources/PeerInfoPaneContainerNode.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoPanes/Sources/PeerInfoPaneContainerNode.swift
 index 0abed92a160f0f1c978a57412726bd1c3e8b5138..3e0c58f39c5988d954c908d0a73a8cd1df92d45d 100644
 --- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoPanes/Sources/PeerInfoPaneContainerNode.swift
@@ -4227,10 +4351,10 @@ index 0abed92a160f0f1c978a57412726bd1c3e8b5138..3e0c58f39c5988d954c908d0a73a8cd1
          switch key {
          case .gifts:
 diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/BUILD b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/BUILD
-index 422acfb1b0498c0ed03abcd0742921e3f8abc43a..0e6837fd4fc46e05542011246121a40ffc20c55d 100644
+index 422acfb1b0498c0ed03abcd0742921e3f8abc43a..1cbce9ba04779df6449402266e907d29dab807f8 100644
 --- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/BUILD
 +++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/BUILD
-@@ -10,6 +10,13 @@ swift_library(
+@@ -10,6 +10,14 @@ swift_library(
          "-warnings-as-errors",
      ],
      deps = [
@@ -4239,6 +4363,7 @@ index 422acfb1b0498c0ed03abcd0742921e3f8abc43a..0e6837fd4fc46e05542011246121a40f
 +        "//EcoGram/Ayu/SettingsUI:AyuSettingsUI",
 +        "//EcoGram/Badges:EcoBadges",
 +        "//EcoGram/Preferences:EcoPreferences",
++        "//EcoGram/ContextMenu:EcoContextMenu",
 +        "//EcoGram/Strings:EcoStrings",
 +        "//submodules/CountrySelectionUI",
          "//submodules/UrlWhitelist",
@@ -4740,6 +4865,111 @@ index 939eafa529e60afed9fabb4c4fde72e249d8fb0b..8c008fb24a980a6d89b31a4716f483c6
              self.headerNode.displayStatusPremiumIntro = { [weak self] in
                  guard let self else {
                      return
+diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreenPerformButtonAction.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreenPerformButtonAction.swift
+index d0857f9b7ec20f085b15d927291563bb9970e135..8b9a6f1a5a8b921b0fdcd925a4fd328ee50a7f8d 100644
+--- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreenPerformButtonAction.swift
++++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreenPerformButtonAction.swift
+@@ -15,6 +15,7 @@ import AlertComponent
+ import WalletContext
+ import WalletSendScreen
+ import PeerInfoData
++import EcoContextMenu
+ 
+ extension PeerInfoScreenNode {
+     func performButtonAction(key: PeerInfoHeaderButtonKey, buttonNode: PeerInfoHeaderButtonNode?, gesture: ContextGesture?) {
+@@ -1279,6 +1280,8 @@ extension PeerInfoScreenNode {
+                     }
+                 }
+                 
++                strongSelf.ecoArrangeMoreMenu(items: &items, peer: peer, data: data)
++                
+                 return .single(items)
+             }
+             
+@@ -1314,6 +1317,83 @@ extension PeerInfoScreenNode {
+         }
+     }
+     
++    /// ecoGram's Profile Menu settings: hidden header buttons move in here, Copy Link joins, and the items are shown and
++    /// ordered as set (`ecoArrangeProfileMenu`, shared with profile v2).
++    private func ecoArrangeMoreMenu(items: inout [ContextMenuItem], peer: EnginePeer, data: PeerInfoScreenData) {
++        let strings = self.presentationData.strings
++        let hidden = peerInfoEcoHiddenHeaderButtons(peer: peer, cachedData: data.cachedData, isOpenedFromChat: self.headerIsInUserChat, videoCallsEnabled: self.videoCallsEnabled, isSecretChat: self.peerId.namespace == Namespaces.Peer.SecretChat, isContact: data.isContact)
++        var movedButtons: [ContextMenuItem] = []
++        for key in hidden {
++            let title: String
++            let iconName: String
++            switch key {
++            case .message:
++                title = strings.PeerInfo_ButtonMessage
++                iconName = "Chat/Context Menu/MessageBubble"
++            case .call:
++                title = strings.PeerInfo_ButtonCall
++                iconName = "Chat/Context Menu/Call"
++            case .videoCall:
++                title = strings.PeerInfo_ButtonVideoCall
++                iconName = "Chat/Context Menu/VideoCall"
++            case .mute:
++                var isMuted = false
++                if let settings = data.peerNotificationSettings, case let .muted(until) = settings.muteState, until > Int32(Date().timeIntervalSince1970) {
++                    isMuted = true
++                }
++                title = isMuted ? strings.PeerInfo_ButtonUnmute : strings.PeerInfo_ButtonMute
++                iconName = isMuted ? "Chat/Context Menu/Unmute" : "Chat/Context Menu/Muted"
++            case .search:
++                title = strings.PeerInfo_ButtonSearch
++                iconName = "Chat/Context Menu/Search"
++            default:
++                continue
++            }
++            movedButtons.append(.action(ContextMenuActionItem(text: title, icon: { theme in
++                generateTintedImage(image: UIImage(bundleImageName: iconName), color: theme.contextMenu.primaryColor)
++            }, action: { [weak self] _, f in
++                f(.dismissWithoutContent)
++                guard let self else {
++                    return
++                }
++                switch key {
++                case .message:
++                    self.openChat(peerId: nil)
++                case .call:
++                    self.requestCall(isVideo: false)
++                case .videoCall:
++                    self.requestCall(isVideo: true)
++                case .mute:
++                    let _ = self.context.engine.peers.togglePeerMuted(peerId: self.peerId, threadId: nil).startStandalone()
++                case .search:
++                    self.openChatWithMessageSearch()
++                default:
++                    break
++                }
++            })))
++        }
++
++        var copyLink: ContextMenuItem?
++        var userId: Int64?
++        if case .user = peer {
++            userId = peer.id.id._internalGetInt64Value()
++        }
++        if let link = ecoProfileLink(userId: userId, username: peer.addressName) {
++            copyLink = .action(ContextMenuActionItem(text: strings.Conversation_ContextMenuCopyLink, icon: { theme in
++                generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Link"), color: theme.contextMenu.primaryColor)
++            }, action: { [weak self] _, f in
++                f(.dismissWithoutContent)
++                UIPasteboard.general.string = link
++                guard let self else {
++                    return
++                }
++                let presentationData = self.context.sharedContext.currentPresentationData.with { $0 }
++                self.controller?.present(UndoOverlayController(presentationData: presentationData, content: .linkCopied(title: nil, text: presentationData.strings.Conversation_LinkCopied), elevatedLayout: false, animateInAsReplacement: false, action: { _ in return false }), in: .current)
++            }))
++        }
++        ecoArrangeProfileMenu(items: &items, strings: strings, copyLink: copyLink, movedButtons: movedButtons)
++    }
++
+     private func reportContextMenuItem() -> ContextMenuItem {
+         return .action(ContextMenuActionItem(text: self.presentationData.strings.ReportPeer_Report, icon: { theme in
+             generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Report"), color: theme.contextMenu.primaryColor)
 diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreenSettingsActions.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreenSettingsActions.swift
 index fc2a50f562900cea4d4ac9125fe6bb09f97110ef..bc2e1f74f488bb8cfbd699b53769bab7ea07cd7b 100644
 --- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreenSettingsActions.swift
@@ -4810,17 +5040,156 @@ index db6637da5cc38c958d886184f704d3809394be06..5ca1b9b3c8890ebb8a3105b1362480ce
          }))
      }
 diff --git a/submodules/TelegramUI/Components/PeerInfo/ProfileScreen/BUILD b/submodules/TelegramUI/Components/PeerInfo/ProfileScreen/BUILD
-index 1028a8700d9da9df17cb85224fae9f9bce119e7c..affa290e52b008c203fbd6e48c0984a7d4899044 100644
+index 1028a8700d9da9df17cb85224fae9f9bce119e7c..114a2f548726f5c8ade08aed88a2dcf95c1a2528 100644
 --- a/submodules/TelegramUI/Components/PeerInfo/ProfileScreen/BUILD
 +++ b/submodules/TelegramUI/Components/PeerInfo/ProfileScreen/BUILD
-@@ -55,6 +55,7 @@ swift_library(
+@@ -55,6 +55,8 @@ swift_library(
          ":ProfileScreenBundle",
      ],
      deps = [
 +        "//EcoGram/Preferences:EcoPreferences",
++        "//EcoGram/ContextMenu:EcoContextMenu",
          "//submodules/AccountContext",
          "//submodules/AccountUtils",
          "//submodules/CallListUI",
+diff --git a/submodules/TelegramUI/Components/PeerInfo/ProfileScreen/Sources/Actions/ProfileMenuPresenter.swift b/submodules/TelegramUI/Components/PeerInfo/ProfileScreen/Sources/Actions/ProfileMenuPresenter.swift
+index 7a0012ae15a0c236acd2d06ccf90eb9571bc5ac8..230850e25a43f5bc0df09d5f93d78e7e24e89c62 100644
+--- a/submodules/TelegramUI/Components/PeerInfo/ProfileScreen/Sources/Actions/ProfileMenuPresenter.swift
++++ b/submodules/TelegramUI/Components/PeerInfo/ProfileScreen/Sources/Actions/ProfileMenuPresenter.swift
+@@ -237,18 +237,19 @@ final class ProfileMenuPresenter {
+     }
+ 
+     /// Opens `entries` from `anchor`. `dismissed` runs when the menu goes away, however it closes.
+-    func present(_ entries: [ProfileMenuEntry], tip: ProfileMenuTip? = nil, anchor: ProfileMenuAnchor, gesture: ContextGesture?, dismissed: @escaping () -> Void) {
+-        guard !entries.isEmpty else {
++    /// `transform` adjusts the finished items (ecoGram's Profile Menu settings on the More menu).
++    func present(_ entries: [ProfileMenuEntry], tip: ProfileMenuTip? = nil, anchor: ProfileMenuAnchor, gesture: ContextGesture?, transform: (([ContextMenuItem]) -> [ContextMenuItem])? = nil, dismissed: @escaping () -> Void) {
++        guard !entries.isEmpty || transform != nil else {
+             dismissed()
+             return
+         }
+-        self.present(.single(entries), tip: tip, anchor: anchor, gesture: gesture, overlay: .controller, passthroughTouchEvent: nil, dismissed: dismissed)
++        self.present(.single(entries), tip: tip, anchor: anchor, gesture: gesture, overlay: .controller, passthroughTouchEvent: nil, transform: transform, dismissed: dismissed)
+     }
+ 
+     /// The general form: the entries are a signal, so a stay-open item's change redraws the menu, and the menu goes into
+     /// `overlay`. Returns the menu, for a caller that dismisses it later (a bar menu, on the pane's scroll).
+     @discardableResult
+-    func present(_ entries: Signal<[ProfileMenuEntry], NoError>, tip: ProfileMenuTip?, anchor: ProfileMenuAnchor, gesture: ContextGesture?, overlay: ProfileMenuOverlay, passthroughTouchEvent: ((UIView, CGPoint) -> ContextControllerHandledTouchEvent)?, dismissed: @escaping () -> Void) -> ContextControllerProtocol? {
++    func present(_ entries: Signal<[ProfileMenuEntry], NoError>, tip: ProfileMenuTip?, anchor: ProfileMenuAnchor, gesture: ContextGesture?, overlay: ProfileMenuOverlay, passthroughTouchEvent: ((UIView, CGPoint) -> ContextControllerHandledTouchEvent)?, transform: (([ContextMenuItem]) -> [ContextMenuItem])? = nil, dismissed: @escaping () -> Void) -> ContextControllerProtocol? {
+         guard let controller = self.environment.controller else {
+             dismissed()
+             return nil
+@@ -272,7 +273,8 @@ final class ProfileMenuPresenter {
+         let contextTip = tip.flatMap { self.contextTip($0) }
+         let items = entries
+         |> map { [weak self] entries -> ContextController.Items in
+-            return ContextController.Items(content: .list(self?.contextItems(entries) ?? []), tip: contextTip)
++            let items = self?.contextItems(entries) ?? []
++            return ContextController.Items(content: .list(transform?(items) ?? items), tip: contextTip)
+         }
+         let contextController = makeContextController(presentationData: self.environment.presentationData, source: source, items: items, gesture: gesture)
+         if let passthroughTouchEvent {
+diff --git a/submodules/TelegramUI/Components/PeerInfo/ProfileScreen/Sources/ProfileScreenComponent.swift b/submodules/TelegramUI/Components/PeerInfo/ProfileScreen/Sources/ProfileScreenComponent.swift
+index 2ed1688f60c40e4b71d0105f2c7ba18a8a3b63e3..b4f022e0fed25880e241b6b8962e19dc5c9f65bd 100644
+--- a/submodules/TelegramUI/Components/PeerInfo/ProfileScreen/Sources/ProfileScreenComponent.swift
++++ b/submodules/TelegramUI/Components/PeerInfo/ProfileScreen/Sources/ProfileScreenComponent.swift
+@@ -32,6 +32,8 @@ import PeerInfoAvatarListNode
+ import PeerAvatarGalleryUI
+ import PhoneNumberFormat
+ import LensTransition
++import UndoUI
++import EcoContextMenu
+ 
+ /// The club's night as the page's card colours read it: a box, so the stored colour sampler reads the latest value without
+ /// a capture list.
+@@ -3922,11 +3924,85 @@ final class ProfileScreenComponent: Component {
+         /// The other buttons dim while the menu is open, as today's header does.
+         private func presentButtonMenu(_ entries: [ProfileMenuEntry], kind: ProfileButtonKind, view: UIView, gesture: ContextGesture?, controller: ProfileScreen) {
+             self.buttonsView.setHighlighted(kind)
+-            controller.menuPresenter.present(entries, anchor: .button(view), gesture: gesture, dismissed: { [weak self] in
++            let transform: (([ContextMenuItem]) -> [ContextMenuItem])? = kind == .more ? self.ecoMoreMenuTransform(controller: controller) : nil
++            controller.menuPresenter.present(entries, anchor: .button(view), gesture: gesture, transform: transform, dismissed: { [weak self] in
+                 self?.buttonsView.setHighlighted(nil)
+             })
+         }
+ 
++        /// ecoGram's Profile Menu settings on the More menu, as profile v1's (`ecoArrangeProfileMenu`): header buttons the
++        /// settings hide lead the menu, Copy Link joins it, and the items are shown and ordered as set.
++        private func ecoMoreMenuTransform(controller: ProfileScreen) -> (([ContextMenuItem]) -> [ContextMenuItem])? {
++            guard let component = self.component, let data = component.data, let peer = data.peer else {
++                return nil
++            }
++            let context = component.context
++            let strings = component.presentationData.strings
++            let isMuted = self.snapshot?.notification.isMuted ?? false
++            let hidden = peerInfoEcoHiddenHeaderButtons(peer: peer, cachedData: data.cachedData, isOpenedFromChat: peerInfoHeaderIsInUserChat(isOpenedFromChat: component.isOpenedFromChat, sharedMediaFromForumTopic: controller.sharedMediaFromForumTopic), videoCallsEnabled: self.bounds.width > 320.0, isSecretChat: component.peerId.namespace == Namespaces.Peer.SecretChat, isContact: data.isContact)
++            var movedButtons: [ContextMenuItem] = []
++            for key in hidden {
++                let title: String
++                let iconName: String
++                let action: ProfileAction?
++                switch key {
++                case .message:
++                    title = strings.PeerInfo_ButtonMessage
++                    iconName = "Chat/Context Menu/MessageBubble"
++                    action = .openChat
++                case .call:
++                    title = strings.PeerInfo_ButtonCall
++                    iconName = "Chat/Context Menu/Call"
++                    action = .call(isVideo: false)
++                case .videoCall:
++                    title = strings.PeerInfo_ButtonVideoCall
++                    iconName = "Chat/Context Menu/VideoCall"
++                    action = .call(isVideo: true)
++                case .mute:
++                    title = isMuted ? strings.PeerInfo_ButtonUnmute : strings.PeerInfo_ButtonMute
++                    iconName = isMuted ? "Chat/Context Menu/Unmute" : "Chat/Context Menu/Muted"
++                    action = nil
++                case .search:
++                    title = strings.PeerInfo_ButtonSearch
++                    iconName = "Chat/Context Menu/Search"
++                    action = .searchInChat
++                default:
++                    continue
++                }
++                let peerId = component.peerId
++                movedButtons.append(.action(ContextMenuActionItem(text: title, icon: { theme in
++                    generateTintedImage(image: UIImage(bundleImageName: iconName), color: theme.contextMenu.primaryColor)
++                }, action: { [weak controller] _, f in
++                    f(.dismissWithoutContent)
++                    if let action {
++                        controller?.actionRouter.perform(action, source: .none)
++                    } else {
++                        let _ = context.engine.peers.togglePeerMuted(peerId: peerId, threadId: nil).startStandalone()
++                    }
++                })))
++            }
++            var copyLink: ContextMenuItem?
++            var userId: Int64?
++            if case .user = peer {
++                userId = peer.id.id._internalGetInt64Value()
++            }
++            if let link = ecoProfileLink(userId: userId, username: peer.addressName) {
++                copyLink = .action(ContextMenuActionItem(text: strings.Conversation_ContextMenuCopyLink, icon: { theme in
++                    generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Link"), color: theme.contextMenu.primaryColor)
++                }, action: { [weak controller] _, f in
++                    f(.dismissWithoutContent)
++                    UIPasteboard.general.string = link
++                    let presentationData = context.sharedContext.currentPresentationData.with { $0 }
++                    controller?.present(UndoOverlayController(presentationData: presentationData, content: .linkCopied(title: nil, text: presentationData.strings.Conversation_LinkCopied), elevatedLayout: false, animateInAsReplacement: false, action: { _ in return false }), in: .current)
++                }))
++            }
++            return { items in
++                var items = items
++                ecoArrangeProfileMenu(items: &items, strings: strings, copyLink: copyLink, movedButtons: movedButtons)
++                return items
++            }
++        }
++
+         /// A menu closing into a page's view (an action button, the music pill) is drawn in that view's glass, at its
+         /// place in the page: the cards and islands after the buttons covered the collapsing menu (the user's report,
+         /// 2026-11-19). Its branch of the page is drawn above them until the morph completes; nothing overlaps it
 diff --git a/submodules/TelegramUI/Components/PeerInfo/ProfileScreen/Sources/ProfileSnapshotAdapter.swift b/submodules/TelegramUI/Components/PeerInfo/ProfileScreen/Sources/ProfileSnapshotAdapter.swift
 index 9b2cd44384d19bd985d97f72062aca6a61a267ce..620b004292eb0bd4ce43fbcd09a2555acab26af6 100644
 --- a/submodules/TelegramUI/Components/PeerInfo/ProfileScreen/Sources/ProfileSnapshotAdapter.swift
@@ -5492,6 +5861,32 @@ index 28785a65a1332cba1920e5c5aaa9bb834d45fa4b..2312e80b7ed30fe3a25bf6ea45bae5bf
          func refreshResult() {
              if let processDisposable = self.processDisposable {
                  self.processDisposable = nil
+diff --git a/submodules/TelegramUI/Components/TranslateHeaderPanelComponent/Sources/ChatTranslationPanelNode.swift b/submodules/TelegramUI/Components/TranslateHeaderPanelComponent/Sources/ChatTranslationPanelNode.swift
+index e5ddc771bf28da34eb676ed35a981ad52df60930..7e6cf83b422ae7f3d973563b3c440145c82a427d 100644
+--- a/submodules/TelegramUI/Components/TranslateHeaderPanelComponent/Sources/ChatTranslationPanelNode.swift
++++ b/submodules/TelegramUI/Components/TranslateHeaderPanelComponent/Sources/ChatTranslationPanelNode.swift
+@@ -218,7 +218,8 @@ final class ChatTranslationPanelNode: ASDisplayNode {
+             translationAvailable = true
+         }
+         
+-        if translationAvailable {
++        // A chat already translated (the profile's Translate works without Premium) must still be able to stop.
++        if translationAvailable || info.isActive {
+             self.close()
+         } else if !isPremium {
+             let _ = ApplicationSpecificNotice.incrementTranslationSuggestion(accountManager: self.context.sharedContext.accountManager, count: -100, timestamp: Int32(Date().timeIntervalSince1970) + 60 * 60 * 24 * 7).startStandalone()
+@@ -237,9 +238,9 @@ final class ChatTranslationPanelNode: ASDisplayNode {
+             translationAvailable = true
+         }
+         
+-        if translationAvailable {
++        if translationAvailable || info.isActive {
+             self.toggle()
+-        } else if !info.isActive {
++        } else {
+             if !isPremium {
+                 let context = self.context
+                 var replaceImpl: ((ViewController) -> Void)?
 diff --git a/submodules/TelegramUI/Components/VideoMessageCameraScreen/BUILD b/submodules/TelegramUI/Components/VideoMessageCameraScreen/BUILD
 index 60699294c28cdd17c3ae168b3383d71001e3d0c7..e57d73b03f91a073c6fb685ea25c2aa17ed6bb90 100644
 --- a/submodules/TelegramUI/Components/VideoMessageCameraScreen/BUILD
@@ -5720,7 +6115,7 @@ index 0000000000000000000000000000000000000000..a7bdff4a79e321a689a446e62da46e88
 +    }
 +}
 diff --git a/submodules/TelegramUI/Sources/Chat/ChatControllerLoadDisplayNode.swift b/submodules/TelegramUI/Sources/Chat/ChatControllerLoadDisplayNode.swift
-index bacb57f896e28794fef4e58b8f6855cb38784717..77e6d54ed3ec66b6196b4fe0f5ea94cbc70b1685 100644
+index bacb57f896e28794fef4e58b8f6855cb38784717..2059e2116995026a0f757cbf980247ddd064ae0b 100644
 --- a/submodules/TelegramUI/Sources/Chat/ChatControllerLoadDisplayNode.swift
 +++ b/submodules/TelegramUI/Sources/Chat/ChatControllerLoadDisplayNode.swift
 @@ -131,6 +131,7 @@ import ComponentDisplayAdapters
@@ -5740,7 +6135,18 @@ index bacb57f896e28794fef4e58b8f6855cb38784717..77e6d54ed3ec66b6196b4fe0f5ea94cb
              self.sendAsPeersDisposable = (combineLatest(
                  queue: Queue.mainQueue(),
                  currentAccountPeer,
-@@ -4848,6 +4849,13 @@ extension ChatControllerImpl {
+@@ -4421,6 +4422,10 @@ extension ChatControllerImpl {
+             let context = strongSelf.context
+             let presentationData = strongSelf.presentationData
+             let _ = context.engine.messages.togglePeerMessagesTranslationHidden(peerId: peerId, hidden: true).startStandalone()
++            // Without its bar a translated chat would stay translated with nothing on screen to undo it.
++            let _ = updateChatTranslationStateInteractively(engine: context.engine, peerId: peerId, threadId: strongSelf.chatLocation.threadId, { current in
++                return current?.withIsEnabled(false)
++            }).startStandalone()
+ 
+             var text: String = ""
+             if let peer = strongSelf.presentationInterfaceState.renderedPeer?.peer {
+@@ -4848,6 +4853,13 @@ extension ChatControllerImpl {
              // own pieces from where everything is going, on the same transition.
              self.chatDisplayNode.view.layoutIfNeeded()
          }
@@ -5979,7 +6385,7 @@ index 51ea8df48173b5d055124954a6daafd2b450f026..5f53b1f407a8450f1ed9034ba05a2282
              self?.chatDisplayNode.historyNode.beginFeedVisitAction(.openLink(.inApp), messageId: messageId)
          }
 diff --git a/submodules/TelegramUI/Sources/ChatControllerContentData.swift b/submodules/TelegramUI/Sources/ChatControllerContentData.swift
-index bbfbf59cd0f34ccaaaee7db2bc31c28be2dde973..6977953fa732487b98895e43ee6e27307f660118 100644
+index bbfbf59cd0f34ccaaaee7db2bc31c28be2dde973..22353b4dd71c5ce18895f44be6ed59d02d9b32b4 100644
 --- a/submodules/TelegramUI/Sources/ChatControllerContentData.swift
 +++ b/submodules/TelegramUI/Sources/ChatControllerContentData.swift
 @@ -16,6 +16,7 @@ import TelegramUIPreferences
@@ -6017,6 +6423,22 @@ index bbfbf59cd0f34ccaaaee7db2bc31c28be2dde973..6977953fa732487b98895e43ee6e2730
                              strongSelf.nextChannelToReadDisposable = (combineLatest(queue: .mainQueue(),
                              context.engine.peers.getNextUnreadForumTopic(peerId: channel.id, topicId: Int32(clamping: replyThreadId)),
                                  ApplicationSpecificNotice.getNextChatSuggestionTip(accountManager: context.sharedContext.accountManager)
+@@ -2235,10 +2236,13 @@ extension ChatControllerImpl {
+                         if counterAndTimestamp.0 >= 3 {
+                             maybeSuggestPremium = true
+                         }
+-                        if (isPremium || maybeSuggestPremium || hasAutoTranslate) && !isHidden {
++                        // A chat that is being translated always shows the bar, whose Show Original and close turn it off: the
++                        // history translates whatever the bar's gate says, and the profile's Translate turns it on for any account.
++                        if !isHidden {
++                            let showsSuggestion = isPremium || maybeSuggestPremium || hasAutoTranslate
+                             return chatTranslationState(context: context, peerId: peerId, threadId: chatLocation.threadId)
+                             |> map { translationState -> ChatPresentationTranslationState? in
+-                                if let translationState, !translationState.fromLang.isEmpty && (translationState.fromLang != baseLanguageCode || translationState.isEnabled) {
++                                if let translationState, showsSuggestion || translationState.isEnabled, !translationState.fromLang.isEmpty && (translationState.fromLang != baseLanguageCode || translationState.isEnabled) {
+                                     return ChatPresentationTranslationState(isEnabled: translationState.isEnabled, fromLang: translationState.fromLang, toLang: translationState.toLang ?? baseLanguageCode)
+                                 } else {
+                                     return nil
 diff --git a/submodules/TelegramUI/Sources/ChatControllerNode.swift b/submodules/TelegramUI/Sources/ChatControllerNode.swift
 index ea9b3ab668867a02f2bade8296db21b88cdae45c..481d3bf6594029ff8f2f5bf3e7411d970a786157 100644
 --- a/submodules/TelegramUI/Sources/ChatControllerNode.swift

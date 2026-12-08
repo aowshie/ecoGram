@@ -23,15 +23,15 @@ private func ecoProfileV2Enabled(context: AccountContext) -> Signal<Bool, NoErro
 
 func ecoFeatureEnvironment(context: AccountContext) -> Signal<EcoFeatureEnvironment, NoError> {
     let accountManager = context.sharedContext.accountManager
-    return ecoProfileV2Enabled(context: context)
-    |> map { profileV2 -> EcoFeatureEnvironment in
+    return combineLatest(ecoProfileV2Enabled(context: context), ecoCallsTabShown(context: context), ecoNewsTabAvailable(context: context))
+    |> map { profileV2, callsTabShown, newsTabAvailable -> EcoFeatureEnvironment in
         return EcoFeatureEnvironment(profileV2: profileV2, setProfileV2: { value in
             let _ = updateExperimentalUISettingsInteractively(accountManager: accountManager, { settings in
                 var settings = settings
                 settings.profileV2 = value
                 return settings
             }).startStandalone()
-        })
+        }, callsTabShown: callsTabShown, newsTabAvailable: newsTabAvailable)
     }
 }
 

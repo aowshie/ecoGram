@@ -90,6 +90,31 @@ enum EcoFeatureCategory: String, CaseIterable {
 struct EcoFeatureEnvironment {
     let profileV2: Bool
     let setProfileV2: (Bool) -> Void
+    var callsTabShown: Bool = true
+    var newsTabAvailable: Bool = false
+}
+
+/// The Tabs summary's share of the tabs themselves: Contacts, Calls and (where the account has it) News can be hidden.
+func ecoOptionalTabCounts(environment: EcoFeatureEnvironment) -> (enabled: Int, total: Int) {
+    let preferences = EcoPreferences.shared
+    var enabled = 0
+    var total = 0
+    for tab in EcoRootTab.allCases where !tab.isAlwaysShown {
+        switch tab {
+        case .calls:
+            total += 1
+            enabled += environment.callsTabShown ? 1 : 0
+        case .news:
+            if environment.newsTabAvailable {
+                total += 1
+                enabled += preferences.isTabShown(tab) ? 1 : 0
+            }
+        default:
+            total += 1
+            enabled += preferences.isTabShown(tab) ? 1 : 0
+        }
+    }
+    return (enabled, total)
 }
 
 func ecoFeatureSections(_ category: EcoFeatureCategory, strings: EcoSettingsStrings, legacyStrings: EcoStrings, environment: EcoFeatureEnvironment) -> [EcoFeatureSection] {

@@ -78,6 +78,11 @@ public struct EcoStrings {
         case selectionFooter
         case selectionLimit
         case contextFooter
+        case profileMenu
+        case profileButtonsHeader
+        case profileButtonsFooter
+        case profileMenuHeader
+        case profileMenuFooter
         case appearanceHeader
         case appearanceTitle
         case spyTitle
@@ -205,6 +210,11 @@ public struct EcoStrings {
         .selectionFooter: ("Buttons shown at the bottom while messages are selected. Check up to 5 and drag to reorder.", "Кнопки внизу экрана при выделении сообщений. Отметьте до 5 кнопок и перетащите, чтобы изменить порядок.", "メッセージ選択中に下部に表示されるボタンです。最大5つまでチェックでき、ドラッグで並べ替えます。"),
         .selectionLimit: ("You can enable up to 5 buttons", "Можно включить не больше 5 кнопок", "有効にできるボタンは5つまでです"),
         .contextFooter: ("Items shown when you hold a message. Check the ones you need and drag to reorder. Unchecked items are hidden.", "Пункты, которые появляются при удержании сообщения. Отметьте нужные и перетащите, чтобы изменить порядок. Неотмеченные пункты скрыты.", "メッセージを長押ししたときに表示される項目です。必要なものにチェックを入れ、ドラッグで並べ替えます。チェックしない項目は非表示になります。"),
+        .profileMenu: ("Profile Menu", "Меню профиля", "プロフィールメニュー"),
+        .profileButtonsHeader: ("BUTTONS", "КНОПКИ", "ボタン"),
+        .profileButtonsFooter: ("Buttons under a user's name in their profile. Drag to reorder; an unchecked button moves into the ••• menu.", "Кнопки под именем в профиле пользователя. Перетаскивайте, чтобы изменить порядок; снятая кнопка переезжает в меню •••.", "ユーザーのプロフィールで名前の下に表示されるボタンです。ドラッグで並べ替えられ、チェックを外したボタンは ••• メニューに移動します。"),
+        .profileMenuHeader: ("••• MENU", "МЕНЮ •••", "••• メニュー"),
+        .profileMenuFooter: ("Items of the ••• menu in profiles of users, groups and channels. Unchecked items are hidden.", "Пункты меню ••• в профилях пользователей, групп и каналов. Неотмеченные пункты скрыты.", "ユーザー、グループ、チャンネルのプロフィールの ••• メニューの項目です。チェックしない項目は非表示になります。"),
         .appearanceHeader: ("APPEARANCE", "ОФОРМЛЕНИЕ", "外観"),
         .appearanceTitle: ("Appearance", "Оформление", "外観"),
         .spyTitle: ("Spy Essentials", "Шпион", "スパイ"),

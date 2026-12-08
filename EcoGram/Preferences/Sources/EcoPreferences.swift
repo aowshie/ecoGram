@@ -18,9 +18,7 @@ public final class EcoPreferences {
         case allowsProtectedCopy
         case allowsProtectedSaving
         case forwardsProtectedAsShot
-        case initialContextMenuApplied = "swiftgramDefaultsApplied.v2"
-        case shotDefaultApplied
-        case shotFromHereDefaultApplied
+        case contextMenuDefaultsApplied = "contextMenuDefaults.v3"
 
         var name: String {
             return "ecogram." + self.rawValue
@@ -47,8 +45,7 @@ public final class EcoPreferences {
             Key.allowsProtectedSaving.name: false,
             Key.forwardsProtectedAsShot.name: false
         ])
-        self.applyInitialContextMenu()
-        self.applyContextDefaults()
+        self.applyContextMenuDefaults()
     }
 
     // App Store and TestFlight builds carry no embedded provisioning profile. They get real push
@@ -194,45 +191,20 @@ public final class EcoPreferences {
         self.store(order.map { $0.rawValue }, .contextOrder)
     }
 
-    private func applyInitialContextMenu() {
-        guard !self.defaults.bool(forKey: Key.initialContextMenuApplied.name) else {
+    // Earlier builds hid Edit and Report and used their own order. Put every tester back on Telegram's order with every
+    // item shown, once; what they change after that is kept.
+    private func applyContextMenuDefaults() {
+        guard !self.defaults.bool(forKey: Key.contextMenuDefaultsApplied.name) else {
             return
         }
-        let values: [EcoContextAction: Bool] = [
-            .report: false,
-            .reply: true,
-            .pin: true,
-            .restrict: true,
-            .selectFromAuthor: true
-        ]
-        for (action, value) in values {
+        self.defaults.removeObject(forKey: Key.contextOrder.name)
+        self.defaults.removeObject(forKey: Key.contextEnabled.name)
+        for action in EcoContextAction.allCases {
             if let key = action.optionKey {
-                self.defaults.set(value, forKey: key)
+                self.defaults.removeObject(forKey: key)
             }
         }
-        self.defaults.set(true, forKey: Key.initialContextMenuApplied.name)
-    }
-
-    private func applyContextDefaults() {
-        self.introduce(.shot, after: .forward, flag: .shotDefaultApplied)
-        self.introduce(.shotFromHere, after: .shot, flag: .shotFromHereDefaultApplied)
-    }
-
-    private func introduce(_ action: EcoContextAction, after anchor: EcoContextAction, flag: Key) {
-        guard !self.defaults.bool(forKey: flag.name) else {
-            return
-        }
-        if var order = self.defaults.stringArray(forKey: Key.contextOrder.name) {
-            order.removeAll(where: { $0 == action.rawValue })
-            let index = order.firstIndex(of: anchor.rawValue).map { $0 + 1 } ?? 0
-            order.insert(action.rawValue, at: index)
-            self.defaults.set(order, forKey: Key.contextOrder.name)
-        }
-        if action.optionKey == nil, var enabled = self.defaults.stringArray(forKey: Key.contextEnabled.name), !enabled.contains(action.rawValue) {
-            enabled.append(action.rawValue)
-            self.defaults.set(enabled.sorted(), forKey: Key.contextEnabled.name)
-        }
-        self.defaults.set(true, forKey: flag.name)
+        self.defaults.set(true, forKey: Key.contextMenuDefaultsApplied.name)
     }
 
     private func ordered<T: RawRepresentable & CaseIterable & Equatable>(key: Key, all: T.AllCases) -> [T] where T.RawValue == String {

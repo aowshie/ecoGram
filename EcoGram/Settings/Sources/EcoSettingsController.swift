@@ -20,6 +20,7 @@ enum EcoSettingsAction: Hashable {
     case dataAndStorage
     case selectionPanel
     case contextMenu
+    case profileMenu
     case feature(EcoFeatureCategory)
     case badges
     case spy
@@ -92,6 +93,8 @@ private func ecoSettingsEntries(strings: EcoStrings, presentationStrings: Presen
     entries.append(.header(section: chat, order: next(), text: strings.get(.chatHeader)))
     entries.append(.category(section: chat, order: next(), action: .selectionPanel, icon: ecoOutlineIcon("Chat/Context Menu/Select", color: iconColor), title: strings.get(.selectionPanel), subtitle: ecoCountLabel(strings, enabled: selectionEnabled, total: selectionTotal), label: ecoStateLabel(presentationStrings, enabled: selectionEnabled, total: selectionTotal)))
     entries.append(.category(section: chat, order: next(), action: .contextMenu, icon: ecoOutlineIcon("Chat/Context Menu/More", color: iconColor), title: strings.get(.contextMenu), subtitle: ecoCountLabel(strings, enabled: contextEnabled, total: contextTotal), label: ecoStateLabel(presentationStrings, enabled: contextEnabled, total: contextTotal)))
+    let profileMenuCounts = ecoProfileMenuCounts()
+    entries.append(.category(section: chat, order: next(), action: .profileMenu, icon: ecoOutlineIcon("Chat/Context Menu/User", color: iconColor), title: strings.get(.profileMenu), subtitle: ecoCountLabel(strings, enabled: profileMenuCounts.enabled, total: profileMenuCounts.total), label: ecoStateLabel(presentationStrings, enabled: profileMenuCounts.enabled, total: profileMenuCounts.total)))
     entries.append(ecoFeatureCategoryEntry(.messages, section: chat, order: next(), featureStrings: featureStrings, presentationStrings: presentationStrings, iconColor: iconColor, sections: featureSections(.messages)))
     entries.append(.notice(section: chat, order: next(), text: strings.get(.chatFooter)))
 
@@ -101,7 +104,9 @@ private func ecoSettingsEntries(strings: EcoStrings, presentationStrings: Presen
     let badgesIcon = ecoCategoryIcon(key: "ecogram.badge.developer", color: iconColor, image: { EcoBadgeImages.image(.developer, side: 24.0) })
     entries.append(.header(section: interface, order: next(), text: featureStrings.get(.interfaceHeader)))
     for category in EcoFeatureCategory.interface {
-        entries.append(ecoFeatureCategoryEntry(category, section: interface, order: next(), featureStrings: featureStrings, presentationStrings: presentationStrings, iconColor: iconColor, sections: featureSections(category)))
+        // Tabs counts its tabs that can be hidden as well as its switches.
+        let extra = category == .tabs ? ecoOptionalTabCounts(environment: environment) : (enabled: 0, total: 0)
+        entries.append(ecoFeatureCategoryEntry(category, section: interface, order: next(), featureStrings: featureStrings, presentationStrings: presentationStrings, iconColor: iconColor, sections: featureSections(category), extra: extra))
     }
     entries.append(.category(section: interface, order: next(), action: .badges, icon: badgesIcon, title: strings.get(.badgesTitle), subtitle: ecoCountLabel(strings, enabled: badgesEnabled, total: badgesTotal), label: ecoStateLabel(presentationStrings, enabled: badgesEnabled, total: badgesTotal)))
 
@@ -139,8 +144,9 @@ private func ecoVersionText() -> String? {
     return "ecoGram \(telegram) (\(run)" + (attempt > 1 ? ".\(attempt)" : "") + ")"
 }
 
-private func ecoFeatureCategoryEntry(_ category: EcoFeatureCategory, section: Int32, order: Int, featureStrings: EcoSettingsStrings, presentationStrings: PresentationStrings, iconColor: UIColor, sections: [EcoFeatureSection]) -> EcoSettingsEntry {
-    let counts = ecoFeatureCounts(sections)
+private func ecoFeatureCategoryEntry(_ category: EcoFeatureCategory, section: Int32, order: Int, featureStrings: EcoSettingsStrings, presentationStrings: PresentationStrings, iconColor: UIColor, sections: [EcoFeatureSection], extra: (enabled: Int, total: Int) = (0, 0)) -> EcoSettingsEntry {
+    let toggleCounts = ecoFeatureCounts(sections)
+    let counts = (enabled: toggleCounts.enabled + extra.enabled, total: toggleCounts.total + extra.total)
     if counts.total == 0 {
         return .category(section: section, order: order, action: .feature(category), icon: ecoOutlineIcon(category.icon, color: iconColor), title: category.title(featureStrings), subtitle: ecoFeatureChoiceSummary(sections) ?? "", label: "")
     }
@@ -180,6 +186,8 @@ public func ecoSettingsController(context: AccountContext) -> ViewController {
             pushControllerImpl?(ecoSelectionPanelController(context: context))
         case .contextMenu:
             pushControllerImpl?(ecoContextMenuController(context: context))
+        case .profileMenu:
+            pushControllerImpl?(ecoProfileMenuController(context: context))
         case .feature(.tabs):
             pushControllerImpl?(ecoTabsController(context: context))
         case let .feature(category):

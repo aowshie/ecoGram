@@ -129,7 +129,7 @@ private func ecoRootTabTitle(_ tab: EcoRootTab, strings: PresentationStrings) ->
     }
 }
 
-private func ecoCallsTabShown(context: AccountContext) -> Signal<Bool, NoError> {
+func ecoCallsTabShown(context: AccountContext) -> Signal<Bool, NoError> {
     return context.sharedContext.accountManager.sharedData(keys: [ApplicationSpecificSharedDataKeys.callListSettings])
     |> map { sharedData -> Bool in
         return (sharedData.entries[ApplicationSpecificSharedDataKeys.callListSettings]?.get(CallListSettings.self) ?? CallListSettings.defaultSettings).showTab
@@ -137,7 +137,7 @@ private func ecoCallsTabShown(context: AccountContext) -> Signal<Bool, NoError> 
     |> distinctUntilChanged
 }
 
-private func ecoNewsTabAvailable(context: AccountContext) -> Signal<Bool, NoError> {
+func ecoNewsTabAvailable(context: AccountContext) -> Signal<Bool, NoError> {
     return context.engine.data.subscribe(
         TelegramEngine.EngineData.Item.Configuration.App(),
         TelegramEngine.EngineData.Item.Peer.Peer(id: context.account.peerId)

@@ -2,7 +2,7 @@ import Foundation
 import UIKit
 
 public enum AyuBadgeImages {
-    private static let baseSide: CGFloat = 20.0
+    private static let fill: CGFloat = 0.88
     private static let lock = NSLock()
     private static var cache: [String: UIImage] = [:]
 
@@ -25,14 +25,19 @@ public enum AyuBadgeImages {
         guard let glyph = UIImage(named: name), let mask = self.luminanceMask(glyph) else {
             return nil
         }
+        // The two glyphs come in different sizes (15pt and 12pt on a 20pt box), which left them smaller than Telegram's
+        // own badges and, at odd sizes, off the pixel grid. Fit either one to the box the way the Premium star fills
+        // its own, and put it on whole pixels.
         let canvasSize = CGSize(width: side, height: side)
-        let factor = side / self.baseSide
-        let glyphSize = CGSize(width: glyph.size.width * factor, height: glyph.size.height * factor)
+        let fitSide = side * self.fill
+        let fitScale = fitSide / max(glyph.size.width, glyph.size.height)
+        let screenScale = UIScreen.main.scale
+        let glyphSize = CGSize(width: (glyph.size.width * fitScale * screenScale).rounded() / screenScale, height: (glyph.size.height * fitScale * screenScale).rounded() / screenScale)
         let format = UIGraphicsImageRendererFormat()
         format.opaque = false
         let image = UIGraphicsImageRenderer(size: canvasSize, format: format).image { rendererContext in
             let context = rendererContext.cgContext
-            let rect = CGRect(x: (canvasSize.width - glyphSize.width) / 2.0, y: (canvasSize.height - glyphSize.height) / 2.0, width: glyphSize.width, height: glyphSize.height)
+            let rect = CGRect(x: floor((canvasSize.width - glyphSize.width) / 2.0 * screenScale) / screenScale, y: floor((canvasSize.height - glyphSize.height) / 2.0 * screenScale) / screenScale, width: glyphSize.width, height: glyphSize.height)
             context.translateBy(x: 0.0, y: canvasSize.height)
             context.scaleBy(x: 1.0, y: -1.0)
             let flippedRect = CGRect(x: rect.minX, y: canvasSize.height - rect.maxY, width: rect.width, height: rect.height)

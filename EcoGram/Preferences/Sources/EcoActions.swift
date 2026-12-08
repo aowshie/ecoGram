@@ -12,21 +12,23 @@ public enum EcoSelectionAction: String, CaseIterable {
     static let enabledByDefault: Set<EcoSelectionAction> = [.delete, .shot, .forward]
 }
 
+// Declared in Telegram's own menu order (reply, copy, edit, pin, copy link, forward, report, delete, select), with
+// ecoGram's items next to their closest Telegram neighbour. A new action is enabled by default.
 public enum EcoContextAction: String, CaseIterable {
     case reply
     case copy
+    case edit
     case pin
     case copyLink
     case forward
     case shot
     case shotFromHere
+    case report
     case restrict
     case delete
-    case selectFromAuthor
     case select
+    case selectFromAuthor
     case editHistory
-    case edit
-    case report
 
-    static let enabledByDefault: Set<EcoContextAction> = [.reply, .copy, .pin, .copyLink, .forward, .shot, .shotFromHere, .restrict, .delete, .selectFromAuthor, .select, .editHistory]
+    static let enabledByDefault: Set<EcoContextAction> = Set(EcoContextAction.allCases)
 }
