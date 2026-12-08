@@ -4866,18 +4866,19 @@ index 939eafa529e60afed9fabb4c4fde72e249d8fb0b..8c008fb24a980a6d89b31a4716f483c6
                  guard let self else {
                      return
 diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreenPerformButtonAction.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreenPerformButtonAction.swift
-index d0857f9b7ec20f085b15d927291563bb9970e135..8b9a6f1a5a8b921b0fdcd925a4fd328ee50a7f8d 100644
+index d0857f9b7ec20f085b15d927291563bb9970e135..0a539240a263f5480ac02a212e10bb3be22f2792 100644
 --- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreenPerformButtonAction.swift
 +++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreenPerformButtonAction.swift
-@@ -15,6 +15,7 @@ import AlertComponent
+@@ -15,6 +15,8 @@ import AlertComponent
  import WalletContext
  import WalletSendScreen
  import PeerInfoData
 +import EcoContextMenu
++import EcoPreferences
  
  extension PeerInfoScreenNode {
      func performButtonAction(key: PeerInfoHeaderButtonKey, buttonNode: PeerInfoHeaderButtonNode?, gesture: ContextGesture?) {
-@@ -1279,6 +1280,8 @@ extension PeerInfoScreenNode {
+@@ -1279,6 +1281,8 @@ extension PeerInfoScreenNode {
                      }
                  }
                  
@@ -4886,7 +4887,7 @@ index d0857f9b7ec20f085b15d927291563bb9970e135..8b9a6f1a5a8b921b0fdcd925a4fd328e
                  return .single(items)
              }
              
-@@ -1314,6 +1317,83 @@ extension PeerInfoScreenNode {
+@@ -1314,6 +1318,83 @@ extension PeerInfoScreenNode {
          }
      }
      
@@ -4964,7 +4965,7 @@ index d0857f9b7ec20f085b15d927291563bb9970e135..8b9a6f1a5a8b921b0fdcd925a4fd328e
 +                self.controller?.present(UndoOverlayController(presentationData: presentationData, content: .linkCopied(title: nil, text: presentationData.strings.Conversation_LinkCopied), elevatedLayout: false, animateInAsReplacement: false, action: { _ in return false }), in: .current)
 +            }))
 +        }
-+        ecoArrangeProfileMenu(items: &items, strings: strings, copyLink: copyLink, movedButtons: movedButtons)
++        ecoArrangeProfileMenu(items: &items, scope: userId != nil ? .user : .chat, strings: strings, copyLink: copyLink, movedButtons: movedButtons)
 +    }
 +
      private func reportContextMenuItem() -> ContextMenuItem {
@@ -5091,19 +5092,20 @@ index 7a0012ae15a0c236acd2d06ccf90eb9571bc5ac8..230850e25a43f5bc0df09d5f93d78e7e
          let contextController = makeContextController(presentationData: self.environment.presentationData, source: source, items: items, gesture: gesture)
          if let passthroughTouchEvent {
 diff --git a/submodules/TelegramUI/Components/PeerInfo/ProfileScreen/Sources/ProfileScreenComponent.swift b/submodules/TelegramUI/Components/PeerInfo/ProfileScreen/Sources/ProfileScreenComponent.swift
-index 2ed1688f60c40e4b71d0105f2c7ba18a8a3b63e3..b4f022e0fed25880e241b6b8962e19dc5c9f65bd 100644
+index 2ed1688f60c40e4b71d0105f2c7ba18a8a3b63e3..123d400c5a7f6a8add96fa6a938aed580c4a29cd 100644
 --- a/submodules/TelegramUI/Components/PeerInfo/ProfileScreen/Sources/ProfileScreenComponent.swift
 +++ b/submodules/TelegramUI/Components/PeerInfo/ProfileScreen/Sources/ProfileScreenComponent.swift
-@@ -32,6 +32,8 @@ import PeerInfoAvatarListNode
+@@ -32,6 +32,9 @@ import PeerInfoAvatarListNode
  import PeerAvatarGalleryUI
  import PhoneNumberFormat
  import LensTransition
 +import UndoUI
 +import EcoContextMenu
++import EcoPreferences
  
  /// The club's night as the page's card colours read it: a box, so the stored colour sampler reads the latest value without
  /// a capture list.
-@@ -3922,11 +3924,85 @@ final class ProfileScreenComponent: Component {
+@@ -3922,11 +3925,85 @@ final class ProfileScreenComponent: Component {
          /// The other buttons dim while the menu is open, as today's header does.
          private func presentButtonMenu(_ entries: [ProfileMenuEntry], kind: ProfileButtonKind, view: UIView, gesture: ContextGesture?, controller: ProfileScreen) {
              self.buttonsView.setHighlighted(kind)
@@ -5182,7 +5184,7 @@ index 2ed1688f60c40e4b71d0105f2c7ba18a8a3b63e3..b4f022e0fed25880e241b6b8962e19dc
 +            }
 +            return { items in
 +                var items = items
-+                ecoArrangeProfileMenu(items: &items, strings: strings, copyLink: copyLink, movedButtons: movedButtons)
++                ecoArrangeProfileMenu(items: &items, scope: userId != nil ? .user : .chat, strings: strings, copyLink: copyLink, movedButtons: movedButtons)
 +                return items
 +            }
 +        }

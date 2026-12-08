@@ -10,7 +10,43 @@ public enum EcoProfileButton: String, CaseIterable {
     case search
 }
 
-/// Items of a profile's More menu, in Telegram's own order, with ecoGram's Copy Link after Share Contact.
+/// Whose More menu a setting is for: a user's profile, or a group's or channel's. The two menus offer different items,
+/// so each has its own list, order and hidden set.
+public enum EcoProfileMenuScope: String, CaseIterable {
+    case user
+    case chat
+
+    /// The items this menu can show, in Telegram's own order, with ecoGram's Copy Link in the first group.
+    public var actions: [EcoProfileMenuAction] {
+        switch self {
+        case .user:
+            return [.changeWallpaper, .startSecretChat, .shareContact, .copyLink, .sendGift, .translate, .autoDelete, .sharing, .report, .clearMessages, .block]
+        case .chat:
+            return [.copyLink, .sendGift, .boost, .archivedStories, .statistics, .translate, .autoDelete, .report, .clearMessages, .leave]
+        }
+    }
+
+    fileprivate var orderKey: String {
+        switch self {
+        case .user:
+            return "profileMenuOrder"
+        case .chat:
+            return "channelMenuOrder"
+        }
+    }
+
+    fileprivate var hiddenKey: String {
+        switch self {
+        case .user:
+            return "profileMenuHidden"
+        case .chat:
+            return "channelMenuHidden"
+        }
+    }
+}
+
+/// Items of a profile's More menu that ecoGram lets the user hide and reorder (`EcoProfileMenuScope.actions` says which
+/// menu has which).
 public enum EcoProfileMenuAction: String, CaseIterable {
     case changeWallpaper
     case startSecretChat
@@ -46,20 +82,20 @@ extension EcoPreferences {
         self.setOption(self.updatedHidden("profileButtonHidden", button.rawValue, shown: value), "profileButtonHidden")
     }
 
-    public var profileMenuOrder: [EcoProfileMenuAction] {
-        return self.storedOrder("profileMenuOrder", all: EcoProfileMenuAction.allCases)
+    public func menuOrder(_ scope: EcoProfileMenuScope) -> [EcoProfileMenuAction] {
+        return self.storedOrder(scope.orderKey, all: scope.actions).filter { scope.actions.contains($0) }
     }
 
-    public func setProfileMenuOrder(_ order: [EcoProfileMenuAction]) {
-        self.setOption(order.map { $0.rawValue }, "profileMenuOrder")
+    public func setMenuOrder(_ order: [EcoProfileMenuAction], _ scope: EcoProfileMenuScope) {
+        self.setOption(order.map { $0.rawValue }, scope.orderKey)
     }
 
-    public func isShown(_ action: EcoProfileMenuAction) -> Bool {
-        return !(self.defaults.stringArray(forKey: "profileMenuHidden") ?? []).contains(action.rawValue)
+    public func isShown(_ action: EcoProfileMenuAction, _ scope: EcoProfileMenuScope) -> Bool {
+        return !(self.defaults.stringArray(forKey: scope.hiddenKey) ?? []).contains(action.rawValue)
     }
 
-    public func setShown(_ action: EcoProfileMenuAction, _ value: Bool) {
-        self.setOption(self.updatedHidden("profileMenuHidden", action.rawValue, shown: value), "profileMenuHidden")
+    public func setShown(_ action: EcoProfileMenuAction, _ scope: EcoProfileMenuScope, _ value: Bool) {
+        self.setOption(self.updatedHidden(scope.hiddenKey, action.rawValue, shown: value), scope.hiddenKey)
     }
 
     private func storedOrder<T: RawRepresentable & Equatable>(_ key: String, all: [T]) -> [T] where T.RawValue == String {

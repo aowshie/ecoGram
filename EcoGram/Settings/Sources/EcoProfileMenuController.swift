@@ -154,7 +154,7 @@ private func ecoProfileMenuIcon(_ action: EcoProfileMenuAction) -> UIImage? {
     return UIImage(bundleImageName: "Chat/Context Menu/" + name)
 }
 
-private func ecoProfileMenuTitle(_ action: EcoProfileMenuAction, strings: PresentationStrings) -> String {
+private func ecoProfileMenuTitle(_ action: EcoProfileMenuAction, scope: EcoProfileMenuScope, strings: PresentationStrings) -> String {
     switch action {
     case .changeWallpaper:
         return strings.UserInfo_ChangeWallpaper
@@ -189,42 +189,46 @@ private func ecoProfileMenuTitle(_ action: EcoProfileMenuAction, strings: Presen
     }
 }
 
-/// How many of the Profile Menu's buttons and items are shown, for the settings' summary.
-func ecoProfileMenuCounts() -> (enabled: Int, total: Int) {
+/// How many of a menu's items (and, for the Profile Menu, the header's buttons) are shown, for the settings' summary.
+func ecoProfileMenuCounts(_ scope: EcoProfileMenuScope) -> (enabled: Int, total: Int) {
     let preferences = EcoPreferences.shared
-    let buttons = EcoProfileButton.allCases.filter { preferences.isShown($0) }.count
-    let actions = EcoProfileMenuAction.allCases.filter { preferences.isShown($0) }.count
-    return (buttons + actions, EcoProfileButton.allCases.count + EcoProfileMenuAction.allCases.count)
+    let buttons = scope == .user ? EcoProfileButton.allCases : []
+    let enabled = buttons.filter { preferences.isShown($0) }.count + scope.actions.filter { preferences.isShown($0, scope) }.count
+    return (enabled, buttons.count + scope.actions.count)
 }
 
-private func ecoProfileMenuEntries(strings: PresentationStrings, ecoStrings: EcoStrings) -> [EcoProfileMenuEntry] {
+/// The Profile Menu (a user's header buttons and ••• menu) or the Channel Menu (a channel's or group's ••• menu).
+private func ecoProfileMenuEntries(scope: EcoProfileMenuScope, strings: PresentationStrings, ecoStrings: EcoStrings) -> [EcoProfileMenuEntry] {
     let preferences = EcoPreferences.shared
-    var entries: [EcoProfileMenuEntry] = [.header(section: 0, text: ecoStrings.get(.profileButtonsHeader))]
-    for (index, button) in preferences.profileButtonOrder.enumerated() {
-        entries.append(.button(index: index, button: button, title: ecoProfileButtonTitle(button, strings: strings), isShown: preferences.isShown(button)))
+    var entries: [EcoProfileMenuEntry] = []
+    if scope == .user {
+        entries.append(.header(section: 0, text: ecoStrings.get(.profileButtonsHeader)))
+        for (index, button) in preferences.profileButtonOrder.enumerated() {
+            entries.append(.button(index: index, button: button, title: ecoProfileButtonTitle(button, strings: strings), isShown: preferences.isShown(button)))
+        }
+        entries.append(.footer(section: 0, text: ecoStrings.get(.profileButtonsFooter)))
     }
-    entries.append(.footer(section: 0, text: ecoStrings.get(.profileButtonsFooter)))
     entries.append(.header(section: 1, text: ecoStrings.get(.profileMenuHeader)))
-    for (index, action) in preferences.profileMenuOrder.enumerated() {
-        entries.append(.action(index: index, action: action, title: ecoProfileMenuTitle(action, strings: strings), isShown: preferences.isShown(action)))
+    for (index, action) in preferences.menuOrder(scope).enumerated() {
+        entries.append(.action(index: index, action: action, title: ecoProfileMenuTitle(action, scope: scope, strings: strings), isShown: preferences.isShown(action, scope)))
     }
-    entries.append(.footer(section: 1, text: ecoStrings.get(.profileMenuFooter)))
+    entries.append(.footer(section: 1, text: ecoStrings.get(scope == .user ? .profileMenuFooter : .channelMenuFooter)))
     return entries
 }
 
-func ecoProfileMenuController(context: AccountContext) -> ViewController {
+func ecoProfileMenuController(context: AccountContext, scope: EcoProfileMenuScope) -> ViewController {
     let preferences = EcoPreferences.shared
     let arguments = EcoProfileMenuArguments(toggleButton: { button in
         preferences.setShown(button, !preferences.isShown(button))
     }, toggleAction: { action in
-        preferences.setShown(action, !preferences.isShown(action))
+        preferences.setShown(action, scope, !preferences.isShown(action, scope))
     })
 
     let signal = combineLatest(queue: .mainQueue(), Signal<Void, NoError>.single(Void()) |> then(ecoSettingsChanges()), context.sharedContext.presentationData)
     |> map { _, presentationData -> (ItemListControllerState, (ItemListNodeState, Any)) in
         let ecoStrings = EcoStrings(languageCode: presentationData.strings.baseLanguageCode)
-        let entries = ecoProfileMenuEntries(strings: presentationData.strings, ecoStrings: ecoStrings)
-        let controllerState = ItemListControllerState(presentationData: ItemListPresentationData(presentationData), title: .text(ecoStrings.get(.profileMenu)), leftNavigationButton: nil, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back))
+        let entries = ecoProfileMenuEntries(scope: scope, strings: presentationData.strings, ecoStrings: ecoStrings)
+        let controllerState = ItemListControllerState(presentationData: ItemListPresentationData(presentationData), title: .text(ecoStrings.get(scope == .user ? .profileMenu : .channelMenu)), leftNavigationButton: nil, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back))
         let listState = ItemListNodeState(presentationData: ItemListPresentationData(presentationData), entries: entries, style: .blocks, ensureVisibleItemTag: nil, initialScrollToItem: nil)
         return (controllerState, (listState, arguments))
     }
@@ -265,7 +269,7 @@ func ecoProfileMenuController(context: AccountContext) -> ViewController {
         case .button:
             return .single(reorder(buttons, apply: { preferences.setProfileButtonOrder($0) }))
         case .action:
-            return .single(reorder(actions, apply: { preferences.setProfileMenuOrder($0) }))
+            return .single(reorder(actions, apply: { preferences.setMenuOrder($0, scope) }))
         default:
             return .single(false)
         }

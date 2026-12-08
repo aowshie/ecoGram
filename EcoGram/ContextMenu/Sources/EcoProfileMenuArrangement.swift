@@ -39,16 +39,17 @@ private func ecoProfileMenuAction(title: String, strings: PresentationStrings) -
     }
 }
 
-/// Applies ecoGram's Profile Menu settings to a profile's More menu, the same for profile v1 and v2.
+/// Applies ecoGram's Profile Menu (a user's) or Channel Menu (a group's or channel's) settings to a More menu, the same
+/// for profile v1 and v2.
 /// - `copyLink` is ecoGram's own item; it goes with the menu's first group and takes its place in the chosen order.
 /// - `movedButtons` are the header's buttons the settings hide; they lead the menu, as Telegram's own folded buttons do.
 /// Items the settings know are hidden when unchecked and reordered among the places they already had, so separators,
 /// submenus and anything unknown keep Telegram's layout.
-public func ecoArrangeProfileMenu(items: inout [ContextMenuItem], strings: PresentationStrings, copyLink: ContextMenuItem?, movedButtons: [ContextMenuItem]) {
+public func ecoArrangeProfileMenu(items: inout [ContextMenuItem], scope: EcoProfileMenuScope, strings: PresentationStrings, copyLink: ContextMenuItem?, movedButtons: [ContextMenuItem]) {
     let preferences = EcoPreferences.shared
     var tagged: [(EcoProfileMenuAction?, ContextMenuItem)] = items.map { item in
         if case let .action(action) = item {
-            return (ecoProfileMenuAction(title: action.text, strings: strings), item)
+            return (ecoProfileMenuAction(title: action.text, strings: strings).flatMap { scope.actions.contains($0) ? $0 : nil }, item)
         }
         return (nil, item)
     }
@@ -62,7 +63,7 @@ public func ecoArrangeProfileMenu(items: inout [ContextMenuItem], strings: Prese
         tagged.insert((.copyLink, copyLink), at: firstSeparator)
     }
 
-    let order = preferences.profileMenuOrder
+    let order = preferences.menuOrder(scope)
     let rank: (EcoProfileMenuAction) -> Int = { action in
         return order.firstIndex(of: action) ?? Int.max
     }
@@ -76,7 +77,7 @@ public func ecoArrangeProfileMenu(items: inout [ContextMenuItem], strings: Prese
 
     var result: [ContextMenuItem] = []
     for (action, item) in tagged {
-        if let action, !preferences.isShown(action) {
+        if let action, !preferences.isShown(action, scope) {
             continue
         }
         if case .separator = item {

@@ -2,17 +2,19 @@ import Foundation
 import UIKit
 
 public enum AyuBadgeImages {
-    private static let fill: CGFloat = 0.88
     private static let lock = NSLock()
     private static var cache: [String: UIImage] = [:]
 
     public static func image(_ kind: AyuBadgeKind, side: CGFloat = 20.0) -> UIImage? {
         let name: String
+        let fill: CGFloat
         switch kind {
         case .official:
             name = "AyuBadgeOfficial"
+            fill = 0.84
         case .supporter:
             name = "AyuBadgeSupporter"
+            fill = 0.68
         }
         self.lock.lock()
         defer {
@@ -25,11 +27,11 @@ public enum AyuBadgeImages {
         guard let glyph = UIImage(named: name), let mask = self.luminanceMask(glyph) else {
             return nil
         }
-        // The two glyphs come in different sizes (15pt and 12pt on a 20pt box), which left them smaller than Telegram's
-        // own badges and, at odd sizes, off the pixel grid. Fit either one to the box the way the Premium star fills
-        // its own, and put it on whole pixels.
+        // The glyphs are cropped tight, so each is fitted to its own share of the box: the rosette about as large as
+        // ecoGram's, the solid arrow smaller (AyuGram draws it at 12pt beside the rosette's 15pt), since a filled
+        // triangle that wide reads larger than the star and the rosettes. Both land on whole pixels.
         let canvasSize = CGSize(width: side, height: side)
-        let fitSide = side * self.fill
+        let fitSide = side * fill
         let fitScale = fitSide / max(glyph.size.width, glyph.size.height)
         let screenScale = UIScreen.main.scale
         let glyphSize = CGSize(width: (glyph.size.width * fitScale * screenScale).rounded() / screenScale, height: (glyph.size.height * fitScale * screenScale).rounded() / screenScale)

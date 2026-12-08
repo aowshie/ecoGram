@@ -83,6 +83,8 @@ public struct EcoStrings {
         case profileButtonsFooter
         case profileMenuHeader
         case profileMenuFooter
+        case channelMenu
+        case channelMenuFooter
         case appearanceHeader
         case appearanceTitle
         case spyTitle
@@ -214,7 +216,9 @@ public struct EcoStrings {
         .profileButtonsHeader: ("BUTTONS", "КНОПКИ", "ボタン"),
         .profileButtonsFooter: ("Buttons under a user's name in their profile. Drag to reorder; an unchecked button moves into the ••• menu.", "Кнопки под именем в профиле пользователя. Перетаскивайте, чтобы изменить порядок; снятая кнопка переезжает в меню •••.", "ユーザーのプロフィールで名前の下に表示されるボタンです。ドラッグで並べ替えられ、チェックを外したボタンは ••• メニューに移動します。"),
         .profileMenuHeader: ("••• MENU", "МЕНЮ •••", "••• メニュー"),
-        .profileMenuFooter: ("Items of the ••• menu in profiles of users, groups and channels. Unchecked items are hidden.", "Пункты меню ••• в профилях пользователей, групп и каналов. Неотмеченные пункты скрыты.", "ユーザー、グループ、チャンネルのプロフィールの ••• メニューの項目です。チェックしない項目は非表示になります。"),
+        .profileMenuFooter: ("Items of the ••• menu in users' profiles. Unchecked items are hidden.", "Пункты меню ••• в профилях пользователей. Неотмеченные пункты скрыты.", "ユーザーのプロフィールの ••• メニューの項目です。チェックしない項目は非表示になります。"),
+        .channelMenu: ("Channel Menu", "Меню канала", "チャンネルメニュー"),
+        .channelMenuFooter: ("Items of the ••• menu in profiles of channels and groups. Unchecked items are hidden.", "Пункты меню ••• в профилях каналов и групп. Неотмеченные пункты скрыты.", "チャンネルとグループのプロフィールの ••• メニューの項目です。チェックしない項目は非表示になります。"),
         .appearanceHeader: ("APPEARANCE", "ОФОРМЛЕНИЕ", "外観"),
         .appearanceTitle: ("Appearance", "Оформление", "外観"),
         .spyTitle: ("Spy Essentials", "Шпион", "スパイ"),

@@ -21,6 +21,7 @@ enum EcoSettingsAction: Hashable {
     case selectionPanel
     case contextMenu
     case profileMenu
+    case channelMenu
     case feature(EcoFeatureCategory)
     case badges
     case spy
@@ -93,8 +94,10 @@ private func ecoSettingsEntries(strings: EcoStrings, presentationStrings: Presen
     entries.append(.header(section: chat, order: next(), text: strings.get(.chatHeader)))
     entries.append(.category(section: chat, order: next(), action: .selectionPanel, icon: ecoOutlineIcon("Chat/Context Menu/Select", color: iconColor), title: strings.get(.selectionPanel), subtitle: ecoCountLabel(strings, enabled: selectionEnabled, total: selectionTotal), label: ecoStateLabel(presentationStrings, enabled: selectionEnabled, total: selectionTotal)))
     entries.append(.category(section: chat, order: next(), action: .contextMenu, icon: ecoOutlineIcon("Chat/Context Menu/More", color: iconColor), title: strings.get(.contextMenu), subtitle: ecoCountLabel(strings, enabled: contextEnabled, total: contextTotal), label: ecoStateLabel(presentationStrings, enabled: contextEnabled, total: contextTotal)))
-    let profileMenuCounts = ecoProfileMenuCounts()
+    let profileMenuCounts = ecoProfileMenuCounts(.user)
+    let channelMenuCounts = ecoProfileMenuCounts(.chat)
     entries.append(.category(section: chat, order: next(), action: .profileMenu, icon: ecoOutlineIcon("Chat/Context Menu/User", color: iconColor), title: strings.get(.profileMenu), subtitle: ecoCountLabel(strings, enabled: profileMenuCounts.enabled, total: profileMenuCounts.total), label: ecoStateLabel(presentationStrings, enabled: profileMenuCounts.enabled, total: profileMenuCounts.total)))
+    entries.append(.category(section: chat, order: next(), action: .channelMenu, icon: ecoOutlineIcon("Chat/Context Menu/Channel", color: iconColor), title: strings.get(.channelMenu), subtitle: ecoCountLabel(strings, enabled: channelMenuCounts.enabled, total: channelMenuCounts.total), label: ecoStateLabel(presentationStrings, enabled: channelMenuCounts.enabled, total: channelMenuCounts.total)))
     entries.append(ecoFeatureCategoryEntry(.messages, section: chat, order: next(), featureStrings: featureStrings, presentationStrings: presentationStrings, iconColor: iconColor, sections: featureSections(.messages)))
     entries.append(.notice(section: chat, order: next(), text: strings.get(.chatFooter)))
 
@@ -187,7 +190,9 @@ public func ecoSettingsController(context: AccountContext) -> ViewController {
         case .contextMenu:
             pushControllerImpl?(ecoContextMenuController(context: context))
         case .profileMenu:
-            pushControllerImpl?(ecoProfileMenuController(context: context))
+            pushControllerImpl?(ecoProfileMenuController(context: context, scope: .user))
+        case .channelMenu:
+            pushControllerImpl?(ecoProfileMenuController(context: context, scope: .chat))
         case .feature(.tabs):
             pushControllerImpl?(ecoTabsController(context: context))
         case let .feature(category):
