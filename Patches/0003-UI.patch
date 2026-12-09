@@ -307,15 +307,16 @@ index 1a648b26cd85d4490fc5cd751adc56d45af42fdd..95f9e7522f798da815207c947975a94f
          self.output.configureVideoStabilization()
          
 diff --git a/submodules/ChatListUI/BUILD b/submodules/ChatListUI/BUILD
-index 1bf9c6b06094bbc9f653e33de6394f10fb9accb6..a9f0dbbf6c19fe527fb9528714502a0166de079a 100644
+index 1bf9c6b06094bbc9f653e33de6394f10fb9accb6..76d732c8cbcc253214e5b0bff21c659736290d01 100644
 --- a/submodules/ChatListUI/BUILD
 +++ b/submodules/ChatListUI/BUILD
-@@ -12,6 +12,8 @@ swift_library(
+@@ -12,6 +12,9 @@ swift_library(
          "-warnings-as-errors",
      ],
      deps = [
 +        "//EcoGram/Preferences:EcoPreferences",
 +        "//EcoGram/Badges:EcoBadges",
++        "//EcoGram/Streaks:EcoStreaks",
          "//submodules/SSignalKit/SwiftSignalKit:SwiftSignalKit",
          "//submodules/AsyncDisplayKit:AsyncDisplayKit",
          "//submodules/Display:Display",
@@ -679,16 +680,17 @@ index 0000000000000000000000000000000000000000..4000de5ae420ecafd89c06db67ff3014
 +    }
 +}
 diff --git a/submodules/ChatListUI/Sources/Node/ChatListItem.swift b/submodules/ChatListUI/Sources/Node/ChatListItem.swift
-index fda06c0cf362cda89da209587540aed9b5c87523..9976f24440757814e13b8d1fd495fcfd6faa42c0 100644
+index fda06c0cf362cda89da209587540aed9b5c87523..f5f27ebd04f66b266d39637001cd70a4f165dabc 100644
 --- a/submodules/ChatListUI/Sources/Node/ChatListItem.swift
 +++ b/submodules/ChatListUI/Sources/Node/ChatListItem.swift
-@@ -1,4 +1,5 @@
+@@ -1,4 +1,6 @@
  import Foundation
 +import EcoBadges
++import EcoStreaks
  import UIKit
  import AsyncDisplayKit
  import Display
-@@ -29,6 +30,7 @@ import MultilineTextComponent
+@@ -29,6 +31,7 @@ import MultilineTextComponent
  import MultilineTextWithEntitiesComponent
  import ShimmerEffect
  import GlassBackgroundComponent
@@ -696,7 +698,7 @@ index fda06c0cf362cda89da209587540aed9b5c87523..9976f24440757814e13b8d1fd495fcfd
  
  public enum ChatListItemContent {
      public final class ThreadInfo: Equatable {
-@@ -955,7 +957,7 @@ private func revealOptions(strings: PresentationStrings, theme: PresentationThem
+@@ -955,7 +958,7 @@ private func revealOptions(strings: PresentationStrings, theme: PresentationThem
              }
          }
      }
@@ -705,7 +707,7 @@ index fda06c0cf362cda89da209587540aed9b5c87523..9976f24440757814e13b8d1fd495fcfd
          options.append(ItemListRevealOption(key: RevealOptionKey.delete.rawValue, title: strings.Common_Delete, icon: deleteIcon, color: theme.list.itemDisclosureActions.destructive.fillColor, iconColor: theme.list.itemDisclosureActions.destructive.foregroundColor, textColor: theme.chatList.dateTextColor, isDestructive: true))
      }
      if !isEditing {
-@@ -1058,7 +1060,7 @@ private func forumThreadRevealOptions(strings: PresentationStrings, theme: Prese
+@@ -1058,7 +1061,7 @@ private func forumThreadRevealOptions(strings: PresentationStrings, theme: Prese
              }
          }
      }
@@ -714,16 +716,17 @@ index fda06c0cf362cda89da209587540aed9b5c87523..9976f24440757814e13b8d1fd495fcfd
          options.append(ItemListRevealOption(key: RevealOptionKey.delete.rawValue, title: strings.Common_Delete, icon: deleteIcon, color: theme.list.itemDisclosureActions.destructive.fillColor, iconColor: theme.list.itemDisclosureActions.destructive.foregroundColor, textColor: theme.chatList.dateTextColor, isDestructive: true))
      }
      if canOpenClose {
-@@ -1648,6 +1650,8 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
+@@ -1648,6 +1651,9 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
      var credibilityIconView: ComponentHostView<Empty>?
      var credibilityIconComponent: EmojiStatusComponent?
      var statusIconView: ComponentHostView<Empty>?
 +    var ecoLeadingBadgesView: EcoBadgeStripView?
 +    var ecoTrailingBadgesView: EcoBadgeStripView?
++    var ecoStreakView: EcoStreakView?
      var statusIconComponent: EmojiStatusComponent?
      let hiddenPeerIconNode: ASImageNode
      let mutedIconNode: ASImageNode
-@@ -2572,6 +2576,31 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
+@@ -2572,6 +2578,31 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
          }
      }
      
@@ -755,19 +758,24 @@ index fda06c0cf362cda89da209587540aed9b5c87523..9976f24440757814e13b8d1fd495fcfd
      func asyncLayout() -> (_ item: ChatListItem, _ params: ListViewItemLayoutParams, _ first: Bool, _ last: Bool, _ firstWithHeader: Bool, _ nextIsPinned: Bool, _ nextHasActiveRevealControls: Bool) -> (ListViewItemNodeLayout, (Bool, Bool) -> Void) {
          let dateLayout = TextNode.asyncLayout(self.dateNode)
          let textLayout = TextNodeWithEntities.asyncLayout(self.textNode)
-@@ -2809,6 +2838,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
+@@ -2809,6 +2840,8 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
              var currentHiddenIconImage: UIImage?
              var currentMutedIconImage: UIImage?
              var currentCredibilityIconContent: EmojiStatusComponent.Content?
 +            var currentEcoBadges: EcoTitleBadges = .empty
++            var currentEcoStreak: Int?
              var currentVerifiedIconContent: EmojiStatusComponent.Content?
              var currentStatusIconContent: EmojiStatusComponent.Content?
              var currentStatusIconParticleColor: UIColor?
-@@ -3996,12 +4026,14 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
+@@ -3996,12 +4029,19 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                      if let verificationIconFileId = peer.verificationIconFileId {
                          currentVerifiedIconContent = .animation(content: .customEmoji(fileId: verificationIconFileId), size: CGSize(width: 32.0, height: 32.0), placeholderColor: item.presentationData.theme.list.mediaPlaceholderColor, themeColor: item.presentationData.theme.list.itemAccentColor, loopMode: .count(0))
                      }
 +                    currentEcoBadges = peer.id.namespace == Namespaces.Peer.CloudUser || peer.id.namespace == Namespaces.Peer.CloudChannel ? EcoTitleBadges.resolve(id: peer.id.id._internalGetInt64Value(), isChannel: peer.id.namespace == Namespaces.Peer.CloudChannel) : .empty
++                    // A private chat's streak, from its newest message; only people, not bots, support or Saved Messages.
++                    if case let .user(user) = peer, itemPeer.peerId == peer.id, user.botInfo == nil, !user.flags.contains(.isSupport), item.interaction.searchTextHighightState == nil, case .chatList = item.chatListLocation {
++                        currentEcoStreak = EcoStreaks.shared.streak(engine: item.context.engine, accountPeerId: item.context.account.peerId, peerId: peer.id, lastTimestamp: messages.map { $0.timestamp }.max())
++                    }
                  }
              }
              if case let .peer(peerData) = item.content, peerData.isSideListAllThreadsItem {
@@ -775,10 +783,11 @@ index fda06c0cf362cda89da209587540aed9b5c87523..9976f24440757814e13b8d1fd495fcfd
                  currentCredibilityIconContent = nil
                  currentVerifiedIconContent = nil
 +                currentEcoBadges = .empty
++                currentEcoStreak = nil
                  currentStatusIconContent = nil
              }
              if let currentSecretIconImage = currentSecretIconImage {
-@@ -4061,6 +4093,11 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
+@@ -4061,6 +4101,15 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                  }
              }
              
@@ -786,11 +795,15 @@ index fda06c0cf362cda89da209587540aed9b5c87523..9976f24440757814e13b8d1fd495fcfd
 +                titleIconsWidth += titleIconsWidth.isZero ? 4.0 : 2.0
 +                titleIconsWidth += currentEcoBadges.totalWidth(side: 18.0, spacing: 4.0)
 +            }
++            if let currentEcoStreak {
++                titleIconsWidth += titleIconsWidth.isZero ? 4.0 : 3.0
++                titleIconsWidth += EcoStreakStyle.width(currentEcoStreak, iconSide: 16.0, fontSize: 14.0)
++            }
 +            
              let layoutOffset: CGFloat = 0.0
              
              let rawContentWidth = params.width - leftInset - params.rightInset - 18.0 - editingOffset - (item.interaction.isSideListMode ? ChatListItem.sideListContentInset - 12.0 : 0.0)
-@@ -5705,7 +5742,13 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
+@@ -5705,7 +5754,13 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                      } else {
                          lastLineRect = CGRect(origin: CGPoint(), size: titleLayout.size)
                      }
@@ -805,7 +818,7 @@ index fda06c0cf362cda89da209587540aed9b5c87523..9976f24440757814e13b8d1fd495fcfd
                      if let currentStatusIconContent {
                          let statusIconView: ComponentHostView<Empty>
                          let statusIconIsNew = strongSelf.statusIconView == nil
-@@ -5788,6 +5831,11 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
+@@ -5788,6 +5843,11 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                          credibilityIconView.removeFromSuperview()
                      }
                      
@@ -817,7 +830,39 @@ index fda06c0cf362cda89da209587540aed9b5c87523..9976f24440757814e13b8d1fd495fcfd
                      if let currentVerifiedIconContent {
                          let verifiedIconView: ComponentHostView<Empty>
                          let verifiedIconIsNew = strongSelf.verifiedIconView == nil
-@@ -6003,7 +6051,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
+@@ -5832,6 +5892,31 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
+                         verifiedIconView.removeFromSuperview()
+                     }
+                     
++                    // The streak follows every mark after the name: Telegram's, ecoGram's and AyuGram's.
++                    if let currentEcoStreak {
++                        var streakOrigin = nextTitleIconOrigin
++                        if let verifiedIconView = strongSelf.verifiedIconView, let currentVerifiedIconContent, !verifiedIconView.isHidden {
++                            if case .animation = currentVerifiedIconContent {
++                            } else {
++                                streakOrigin = max(streakOrigin, verifiedIconView.frame.maxX + 4.0)
++                            }
++                        }
++                        let streakView: EcoStreakView
++                        if let current = strongSelf.ecoStreakView {
++                            streakView = current
++                        } else {
++                            streakView = EcoStreakView()
++                            strongSelf.ecoStreakView = streakView
++                            strongSelf.mainContentContainerNode.view.addSubview(streakView)
++                        }
++                        let streakSize = streakView.update(streak: currentEcoStreak, iconSide: 16.0, fontSize: 14.0, isDark: item.presentationData.theme.overallDarkAppearance)
++                        transition.updateFrame(view: streakView, frame: CGRect(origin: CGPoint(x: streakOrigin, y: floorToScreenPixels(titleFrame.maxY - lastLineRect.height * 0.5 - streakSize.height / 2.0) - UIScreenPixel), size: streakSize))
++                        nextTitleIconOrigin = streakOrigin + streakSize.width + 4.0
++                    } else if let streakView = strongSelf.ecoStreakView {
++                        strongSelf.ecoStreakView = nil
++                        streakView.removeFromSuperview()
++                    }
++
+                     if let currentHiddenIconImage = currentHiddenIconImage {
+                         strongSelf.hiddenPeerIconNode.image = currentHiddenIconImage
+                         strongSelf.hiddenPeerIconNode.isHidden = false
+@@ -6003,7 +6088,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                      
                      strongSelf.updateLayout(size: CGSize(width: layout.contentSize.width, height: itemHeight), leftInset: params.leftInset, rightInset: params.rightInset)
                      
@@ -4094,6 +4139,141 @@ index 7aef49d1a49dac9d624fd33d46d823282cf6e584..3f4082471663ecaf1690f64c364644a3
  
  public func chatMediaEditorImageMaxSide(forceHd: Bool) -> CGFloat {
      return forceHd ? 2560.0 : 1280.0
+diff --git a/submodules/TelegramUI/Components/ChatTitleView/BUILD b/submodules/TelegramUI/Components/ChatTitleView/BUILD
+index 939b7f07e45487f3d5e0a4ecfb7874988f97de25..d9b1060d06fe6c03cb6cba0f5bff84bd5b691f09 100644
+--- a/submodules/TelegramUI/Components/ChatTitleView/BUILD
++++ b/submodules/TelegramUI/Components/ChatTitleView/BUILD
+@@ -36,6 +36,8 @@ swift_library(
+         "//submodules/Components/ComponentDisplayAdapters:ComponentDisplayAdapters",
+         "//submodules/TelegramUI/Components/GlassBackgroundComponent",
+         "//submodules/TelegramUI/Components/AnimatedTextComponent",
++        "//EcoGram/Preferences:EcoPreferences",
++        "//EcoGram/Streaks:EcoStreaks",
+     ],
+     visibility = [
+         "//visibility:public",
+diff --git a/submodules/TelegramUI/Components/ChatTitleView/Sources/ChatTitleView.swift b/submodules/TelegramUI/Components/ChatTitleView/Sources/ChatTitleView.swift
+index 00c3c2f92c8cefb99f1f6d7360baa6c405b170f5..91195354dcba42fa8e2c4d33723fe67ffbcc24e6 100644
+--- a/submodules/TelegramUI/Components/ChatTitleView/Sources/ChatTitleView.swift
++++ b/submodules/TelegramUI/Components/ChatTitleView/Sources/ChatTitleView.swift
+@@ -22,6 +22,8 @@ import MultiAnimationRenderer
+ import ComponentDisplayAdapters
+ import GlassBackgroundComponent
+ import AnimatedTextComponent
++import EcoPreferences
++import EcoStreaks
+ 
+ private let titleFont = Font.with(size: 17.0, design: .regular, weight: .semibold, traits: [.monospacedNumbers])
+ private let subtitleFont = Font.regular(13.0)
+@@ -230,6 +232,12 @@ public final class ChatTitleView: UIView, NavigationBarTitleView {
+     private var titleStatusIcon: ChatTitleCredibilityIcon = .none
+     
+     private var presenceManager: PeerPresenceStatusManager?
++
++    /// ecoGram: a private chat's streak after the name, when the chat-title option is on.
++    private var ecoStreakPeerId: EnginePeer.Id?
++    private var ecoStreak: Int?
++    private var ecoStreakView: EcoStreakView?
++    private var ecoStreakObservers: [NSObjectProtocol] = []
+     
+     private var pointerInteraction: PointerInteraction?
+     
+@@ -472,6 +480,15 @@ public final class ChatTitleView: UIView, NavigationBarTitleView {
+                     updated = true
+                 }
+                 
++                var ecoStreakPeerId: EnginePeer.Id?
++                if case let .peer(peerView, customTitle, _, _, isScheduledMessages, _, _, _, _) = titleContent, customTitle == nil, !isScheduledMessages, let user = peerView.peer as? TelegramUser, user.id != self.context.account.peerId, user.botInfo == nil, !user.flags.contains(.isSupport) {
++                    ecoStreakPeerId = user.id
++                }
++                self.ecoStreakPeerId = ecoStreakPeerId
++                if self.ecoRefreshStreak() {
++                    updated = true
++                }
++
+                 if titleRightIcon != self.titleRightIcon {
+                     self.titleRightIcon = titleRightIcon
+                     switch titleRightIcon {
+@@ -776,6 +793,37 @@ public final class ChatTitleView: UIView, NavigationBarTitleView {
+     
+     deinit {
+         self.agentSettingsDisposable.dispose()
++        for observer in self.ecoStreakObservers {
++            NotificationCenter.default.removeObserver(observer)
++        }
++    }
++
++    /// Reads the streak for the title's chat from what the chat list counted; true when it changed.
++    @discardableResult
++    private func ecoRefreshStreak() -> Bool {
++        var streak: Int?
++        if let peerId = self.ecoStreakPeerId, EcoPreferences.shared.streaksInChat {
++            streak = EcoStreaks.shared.streak(engine: self.context.engine, accountPeerId: self.context.account.peerId, peerId: peerId, lastTimestamp: nil)
++        }
++        if self.ecoStreakObservers.isEmpty && self.ecoStreakPeerId != nil {
++            self.ecoStreakObservers = [EcoStreaks.didUpdate, EcoPreferences.didChange].map { name in
++                return NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main, using: { [weak self] _ in
++                    guard let self, self.ecoRefreshStreak() else {
++                        return
++                    }
++                    if !self.manualLayout, let size = self.validLayout {
++                        let _ = self.updateLayout(availableSize: size, transition: .immediate)
++                    } else {
++                        self.requestUpdate?(.immediate)
++                    }
++                })
++            }
++        }
++        if streak != self.ecoStreak {
++            self.ecoStreak = streak
++            return true
++        }
++        return false
+     }
+     
+     private func observeAgentSettings() {
+@@ -1058,6 +1106,26 @@ public final class ChatTitleView: UIView, NavigationBarTitleView {
+         } else if self.titleRightIconNode.supernode != nil {
+             self.titleRightIconNode.removeFromSupernode()
+         }
++
++        // The streak sits right after the name and its marks, before the mute icon.
++        var ecoStreakSize: CGSize = .zero
++        if let ecoStreak = self.ecoStreak {
++            let streakView: EcoStreakView
++            if let current = self.ecoStreakView {
++                streakView = current
++            } else {
++                streakView = EcoStreakView()
++                self.ecoStreakView = streakView
++            }
++            if streakView.superview == nil {
++                self.titleTextNode.view.addSubview(streakView)
++            }
++            ecoStreakSize = streakView.update(streak: ecoStreak, iconSide: 18.0, fontSize: 15.0, isDark: self.theme.overallDarkAppearance)
++            rightIconWidth += ecoStreakSize.width + 4.0
++        } else if let streakView = self.ecoStreakView {
++            self.ecoStreakView = nil
++            streakView.removeFromSuperview()
++        }
+         
+         var titleTransition = transition
+         if self.titleContainerView.bounds.width.isZero {
+@@ -1135,8 +1203,13 @@ public final class ChatTitleView: UIView, NavigationBarTitleView {
+         self.titleStatusIconView.frame = CGRect(origin: CGPoint(x: nextIconX - titleStatusSize.width, y: floor((titleFrame.height - titleStatusSize.height) / 2.0)), size: titleStatusSize)
+         nextIconX -= titleStatusSize.width
+     
++        var ecoStreakOffset: CGFloat = 0.0
++        if let streakView = self.ecoStreakView, ecoStreakSize.width > 0.0 {
++            streakView.frame = CGRect(origin: CGPoint(x: titleFrame.width + 4.0, y: floor((titleFrame.height - ecoStreakSize.height) / 2.0)), size: ecoStreakSize)
++            ecoStreakOffset = ecoStreakSize.width + 4.0
++        }
+         if let image = self.titleRightIconNode.image {
+-            self.titleRightIconNode.frame = CGRect(origin: CGPoint(x: titleFrame.width + 3.0 + UIScreenPixel, y: 6.0), size: image.size)
++            self.titleRightIconNode.frame = CGRect(origin: CGPoint(x: titleFrame.width + 3.0 + ecoStreakOffset + UIScreenPixel, y: 6.0), size: image.size)
+         }
+         
+         self.pointerInteraction = PointerInteraction(view: self, style: .rectangle(CGSize(width: titleFrame.width + 16.0, height: 40.0)))
 diff --git a/submodules/TelegramUI/Components/EntityKeyboard/BUILD b/submodules/TelegramUI/Components/EntityKeyboard/BUILD
 index 135d252a1fafc6f87129559ad9a42ec9c00fe965..ef05ddadecdbdd97f8cec66f630733e9a273b8a8 100644
 --- a/submodules/TelegramUI/Components/EntityKeyboard/BUILD
@@ -4351,10 +4531,10 @@ index 0abed92a160f0f1c978a57412726bd1c3e8b5138..3e0c58f39c5988d954c908d0a73a8cd1
          switch key {
          case .gifts:
 diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/BUILD b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/BUILD
-index 422acfb1b0498c0ed03abcd0742921e3f8abc43a..1cbce9ba04779df6449402266e907d29dab807f8 100644
+index 422acfb1b0498c0ed03abcd0742921e3f8abc43a..a66b93c4677a3679d48d88da1a9856b2828ea93a 100644
 --- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/BUILD
 +++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/BUILD
-@@ -10,6 +10,14 @@ swift_library(
+@@ -10,6 +10,15 @@ swift_library(
          "-warnings-as-errors",
      ],
      deps = [
@@ -4362,6 +4542,7 @@ index 422acfb1b0498c0ed03abcd0742921e3f8abc43a..1cbce9ba04779df6449402266e907d29
 +        "//EcoGram/AppIcon:EcoAppIcon",
 +        "//EcoGram/Ayu/SettingsUI:AyuSettingsUI",
 +        "//EcoGram/Badges:EcoBadges",
++        "//EcoGram/Integrations:EcoIntegrations",
 +        "//EcoGram/Preferences:EcoPreferences",
 +        "//EcoGram/ContextMenu:EcoContextMenu",
 +        "//EcoGram/Strings:EcoStrings",
@@ -4371,13 +4552,14 @@ index 422acfb1b0498c0ed03abcd0742921e3f8abc43a..1cbce9ba04779df6449402266e907d29
          "//submodules/TelegramUI/Components/NavigationBarComponent",
 diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/EcoPeerInfoItems.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/EcoPeerInfoItems.swift
 new file mode 100644
-index 0000000000000000000000000000000000000000..fab1850932b2abeb76f08a5048b2ef0492cb7517
+index 0000000000000000000000000000000000000000..65dc1befaefec05437ca80935bbd40426ac78b0a
 --- /dev/null
 +++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/EcoPeerInfoItems.swift
-@@ -0,0 +1,163 @@
+@@ -0,0 +1,226 @@
 +import Foundation
 +import UIKit
 +import SwiftSignalKit
++import Display
 +import AccountContext
 +import TelegramPresentationData
 +import TelegramCore
@@ -4387,6 +4569,7 @@ index 0000000000000000000000000000000000000000..fab1850932b2abeb76f08a5048b2ef04
 +import PeerInfoData
 +import EcoPreferences
 +import EcoStrings
++import EcoIntegrations
 +
 +private func ecoPeerIdText(_ peer: EnginePeer) -> String {
 +    let value = peer.id.id._internalGetInt64Value()
@@ -4515,13 +4698,74 @@ index 0000000000000000000000000000000000000000..fab1850932b2abeb76f08a5048b2ef04
 +    })
 +}
 +
++/// Relays updates of MadGram integrations (a profile or a logo loaded) to the profile screens showing them.
++private final class EcoMadRefresh {
++    private static let observed = NSHashTable<PeerInfoInteraction>.weakObjects()
++
++    static func observe(_ interaction: PeerInfoInteraction) {
++        if self.observed.contains(interaction) {
++            return
++        }
++        self.observed.add(interaction)
++        var token: NSObjectProtocol?
++        token = NotificationCenter.default.addObserver(forName: EcoMadIntegrations.didUpdate, object: nil, queue: .main, using: { [weak interaction] _ in
++            if let interaction {
++                interaction.requestLayout(true)
++            } else if let current = token {
++                NotificationCenter.default.removeObserver(current)
++                token = nil
++            }
++        })
++    }
++}
++
++/// The accounts a person linked in MadGram, one row each: the platform above, the account below and the platform's
++/// logo on the right. A tap opens the account, a long press copies its link.
++private func ecoMadItems(peer: EnginePeer, context: AccountContext, presentationData: PresentationData, interaction: PeerInfoInteraction, strings: EcoProfileStrings) -> [PeerInfoScreenItem] {
++    guard case let .user(user) = peer, EcoPreferences.shared.madIntegrations else {
++        return []
++    }
++    EcoMadRefresh.observe(interaction)
++    guard let accounts = EcoMadIntegrations.shared.accounts(engine: context.engine, accountPeerId: context.account.peerId, peerId: user.id) else {
++        return []
++    }
++    var items: [PeerInfoScreenItem] = []
++    for (index, account) in accounts.prefix(20).enumerated() {
++        let url = account.url
++        let open: () -> Void = {
++            guard let url else {
++                return
++            }
++            context.sharedContext.openExternalUrl(context: context, urlContext: .generic, url: url.absoluteString, forceExternal: false, presentationData: presentationData, navigationController: interaction.getController()?.navigationController as? NavigationController, dismissInput: {})
++        }
++        let copy: () -> Void = {
++            UIPasteboard.general.string = url?.absoluteString ?? account.title
++            interaction.getController()?.present(UndoOverlayController(presentationData: presentationData, content: .copy(text: url != nil ? strings.get(.integrationCopied) : presentationData.strings.Conversation_TextCopied), elevatedLayout: false, animateInAsReplacement: false, action: { _ in return false }), in: .current)
++        }
++        let icon = EcoMadIntegrations.shared.icon(account, side: 24.0).map { PeerInfoScreenLabeledValueIcon.image($0) }
++        items.append(PeerInfoScreenLabeledValueItem(id: 10 + index, label: account.platformName, text: account.title, textColor: url != nil ? .accent : .primary, icon: icon, action: { _, _ in
++            if url != nil {
++                open()
++            } else {
++                copy()
++            }
++        }, longTapAction: { _ in
++            copy()
++        }, requestLayout: { animated in
++            interaction.requestLayout(animated)
++        }))
++    }
++    return items
++}
++
 +func ecoPeerInfoItems(data: PeerInfoScreenData, context: AccountContext, presentationData: PresentationData, interaction: PeerInfoInteraction) -> [PeerInfoScreenItem] {
 +    guard let peer = data.peer else {
 +        return []
 +    }
 +    let preferences = EcoPreferences.shared
 +    let strings = EcoProfileStrings(languageCode: presentationData.strings.baseLanguageCode)
-+    var items: [PeerInfoScreenItem] = []
++    // Integrations come first: under the usernames, above the ID and dates.
++    var items: [PeerInfoScreenItem] = ecoMadItems(peer: peer, context: context, presentationData: presentationData, interaction: interaction, strings: strings)
 +    if preferences.showProfileId {
 +        items.append(ecoCopyItem(id: 0, label: strings.get(.profileId), text: ecoPeerIdText(peer), copiedText: strings.get(.profileIdCopied), presentationData: presentationData, interaction: interaction))
 +    }
@@ -4538,6 +4782,54 @@ index 0000000000000000000000000000000000000000..fab1850932b2abeb76f08a5048b2ef04
 +    }
 +    return items
 +}
+diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/ListItems/PeerInfoScreenLabeledValueItem.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/ListItems/PeerInfoScreenLabeledValueItem.swift
+index bc9b6d6937fbc9a5b11c92c164f38eef9befe5c5..b06a9dadb9b54bb7cef627b8d44b983d85f8cb42 100644
+--- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/ListItems/PeerInfoScreenLabeledValueItem.swift
++++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/ListItems/PeerInfoScreenLabeledValueItem.swift
+@@ -33,6 +33,8 @@ enum PeerInfoScreenLabeledValueLeftIcon {
+ enum PeerInfoScreenLabeledValueIcon {
+     case qrCode
+     case premiumGift
++    /// ecoGram: a picture in its own colours, such as an integration's platform logo; it is not a button.
++    case image(UIImage)
+ }
+ 
+ private struct TextLinkItemSource: Equatable {
+@@ -591,23 +593,28 @@ private final class PeerInfoScreenLabeledValueItemNode: PeerInfoScreenItemNode {
+         self.rightLabelNode.attributedText = NSAttributedString(string: item.rightLabel ?? "", font: Font.regular(14.0), textColor: presentationData.theme.list.itemSecondaryTextColor)
+         
+         if let icon = item.icon {
+-            let iconImage: UIImage?
+             switch icon {
+             case .qrCode:
+-                iconImage = UIImage(bundleImageName: "Settings/QrIcon")
++                self.iconNode.image = generateTintedImage(image: UIImage(bundleImageName: "Settings/QrIcon"), color: presentationData.theme.list.itemAccentColor)
+             case .premiumGift:
+-                iconImage = UIImage(bundleImageName: "Premium/Gift")
++                self.iconNode.image = generateTintedImage(image: UIImage(bundleImageName: "Premium/Gift"), color: presentationData.theme.list.itemAccentColor)
++            case let .image(image):
++                self.iconNode.image = image
+             }
+-            self.iconNode.image = generateTintedImage(image: iconImage, color: presentationData.theme.list.itemAccentColor)
+             self.iconNode.isHidden = false
+-            self.iconButtonNode.isHidden = false
+             switch icon {
+             case .qrCode:
++                self.iconButtonNode.isHidden = false
+                 self.iconButtonNode.accessibilityLabel = presentationData.strings.InviteLink_QRCode_Share
++                self.iconButtonNode.accessibilityTraits = .button
+             case .premiumGift:
++                self.iconButtonNode.isHidden = false
+                 self.iconButtonNode.accessibilityLabel = presentationData.strings.Profile_SendGift
++                self.iconButtonNode.accessibilityTraits = .button
++            case .image:
++                self.iconButtonNode.isHidden = true
++                self.iconButtonNode.accessibilityLabel = nil
+             }
+-            self.iconButtonNode.accessibilityTraits = .button
+         } else {
+             self.iconNode.isHidden = true
+             self.iconButtonNode.isHidden = true
 diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoAvatarTransformContainerNode.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoAvatarTransformContainerNode.swift
 index 46a47a3c7bdd9153009e142f9f446cad62db043e..10f24e42f7f670c38ec3dbbeac17598773cfebbb 100644
 --- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoAvatarTransformContainerNode.swift

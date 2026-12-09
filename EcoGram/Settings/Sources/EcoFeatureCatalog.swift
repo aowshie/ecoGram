@@ -20,6 +20,7 @@ enum EcoFeatureCategory: String, CaseIterable {
     case calls
     case translation
     case other
+    case integrations
 
     static let interface: [EcoFeatureCategory] = [.profile, .tabs, .folders, .chatList, .stories, .experiments]
     static let media: [EcoFeatureCategory] = [.photos, .stickers, .roundVideos, .calls, .translation]
@@ -52,6 +53,8 @@ enum EcoFeatureCategory: String, CaseIterable {
             return "Chat/Context Menu/Translate"
         case .other:
             return "Chat/Context Menu/More"
+        case .integrations:
+            return "Chat/Context Menu/Link"
         }
     }
 
@@ -83,6 +86,8 @@ enum EcoFeatureCategory: String, CaseIterable {
             return strings.get(.translation)
         case .other:
             return strings.get(.other)
+        case .integrations:
+            return strings.get(.integrations)
         }
     }
 }
@@ -287,6 +292,15 @@ func ecoFeatureSections(_ category: EcoFeatureCategory, strings: EcoSettingsStri
                     return s(.downloadBoostMaximum)
                 }
             })), footer: s(.downloadBoostFooter))
+        ]
+    case .integrations:
+        var streaks = [EcoFeatureToggle(s(.streaks), \.streaks)]
+        if EcoPreferences.shared.streaks {
+            streaks.append(EcoFeatureToggle(s(.streaksInChat), \.streaksInChat))
+        }
+        return [
+            EcoFeatureSection(header: s(.madHeader), .toggles([EcoFeatureToggle(s(.madIntegrations), \.madIntegrations)]), footer: s(.madIntegrationsFooter)),
+            EcoFeatureSection(header: s(.streaksHeader), .toggles(streaks), footer: s(.streaksFooter))
         ]
     }
 }

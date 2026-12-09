@@ -54,7 +54,8 @@ public struct EcoTitleBadges: Equatable {
 
     public static let changes: Signal<Void, NoError> = Signal { subscriber in
         let center = NotificationCenter.default
-        let observers = [EcoPreferences.didChange, AyuSettings.didChange, AyuBadges.didUpdate, EcoBadges.didUpdate].map { name in
+        // Streaks (`EcoStreaks.didUpdate`) sit after the same names, so their rows refresh with the badges'.
+        let observers = [EcoPreferences.didChange, AyuSettings.didChange, AyuBadges.didUpdate, EcoBadges.didUpdate, Notification.Name("ecogram.streaksDidUpdate")].map { name in
             return center.addObserver(forName: name, object: nil, queue: nil, using: { _ in
                 subscriber.putNext(Void())
             })

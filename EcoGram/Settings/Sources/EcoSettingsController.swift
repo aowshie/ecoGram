@@ -35,6 +35,7 @@ private enum EcoSettingsSection: Int32 {
     case chat
     case interface
     case media
+    case integrations
     case spy
 }
 
@@ -118,6 +119,10 @@ private func ecoSettingsEntries(strings: EcoStrings, presentationStrings: Presen
     for category in EcoFeatureCategory.media + [.other] {
         entries.append(ecoFeatureCategoryEntry(category, section: media, order: next(), featureStrings: featureStrings, presentationStrings: presentationStrings, iconColor: iconColor, sections: featureSections(category)))
     }
+
+    let integrations = EcoSettingsSection.integrations.rawValue
+    entries.append(.header(section: integrations, order: next(), text: featureStrings.get(.integrationsHeader)))
+    entries.append(ecoFeatureCategoryEntry(.integrations, section: integrations, order: next(), featureStrings: featureStrings, presentationStrings: presentationStrings, iconColor: iconColor, sections: featureSections(.integrations)))
 
     let spy = EcoSettingsSection.spy.rawValue
     let spyCounts = ecoSpyCounts(strings: strings, presentationStrings: presentationStrings, theme: theme)

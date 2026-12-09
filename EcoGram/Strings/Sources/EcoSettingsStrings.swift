@@ -109,6 +109,15 @@ public struct EcoSettingsStrings {
         case pipSwipeFooter
         case galleryFooter
         case notificationsSectionHeader
+        case integrationsHeader
+        case integrations
+        case madHeader
+        case madIntegrations
+        case madIntegrationsFooter
+        case streaksHeader
+        case streaks
+        case streaksInChat
+        case streaksFooter
     }
 
     private static let table: [Key: (en: String, ru: String, ja: String)] = [
@@ -218,7 +227,16 @@ public struct EcoSettingsStrings {
         .pipSwipeNone: ("Off", "Выключено", "オフ"),
         .pipSwipeFooter: ("Swipe a playing video in this direction to keep watching it in a floating window.", "Смахните видео в эту сторону, чтобы продолжить смотреть его в плавающем окне.", "再生中の動画をこの方向にスワイプすると、フローティングウインドウで視聴を続けられます。"),
         .galleryFooter: ("The live camera tile at the start of the attachment gallery.", "Живое окно камеры в начале галереи вложений.", "添付ギャラリーの先頭にあるカメラのライブ表示です。"),
-        .notificationsSectionHeader: ("NOTIFICATIONS", "УВЕДОМЛЕНИЯ", "通知")
+        .notificationsSectionHeader: ("NOTIFICATIONS", "УВЕДОМЛЕНИЯ", "通知"),
+        .integrationsHeader: ("INTEGRATIONS", "ИНТЕГРАЦИИ", "連携"),
+        .integrations: ("Integrations", "Интеграции", "連携"),
+        .madHeader: ("MADGRAM", "MADGRAM", "MADGRAM"),
+        .madIntegrations: ("Integrations via MadGram API", "Интеграции через MadGram API", "MadGram API による連携"),
+        .madIntegrationsFooter: ("Shows the accounts people linked to their Telegram profile in MadGram, such as Steam, GitHub, Spotify or Discord, under their usernames. The data comes from MadGram's server b.mad.tg, which ecoGram signs in to through MadGram's bot @maddtgbot. To link your own accounts, download MadGram at mad.tg.", "Показывает аккаунты, которые люди привязали к своему профилю Telegram в MadGram, например Steam, GitHub, Spotify или Discord, под их юзернеймами. Данные приходят с сервера MadGram b.mad.tg, на который ecoGram входит через бота MadGram @maddtgbot. Чтобы привязать свои аккаунты, скачайте MadGram на mad.tg.", "MadGram で Telegram のプロフィールに連携されたアカウント（Steam、GitHub、Spotify、Discord など）をユーザー名の下に表示します。データは MadGram のサーバー b.mad.tg から取得し、ecoGram は MadGram のボット @maddtgbot を通じてサインインします。自分のアカウントを連携するには、mad.tg から MadGram をダウンロードしてください。"),
+        .streaksHeader: ("STREAKS", "СЕРИИ", "連続記録"),
+        .streaks: ("Show Streaks", "Показывать серии", "連続記録を表示"),
+        .streaksInChat: ("Streak in Chat Header", "Серия в шапке чата", "チャットのヘッダーに表示"),
+        .streaksFooter: ("A fire with the number of days in a row you and the other person both wrote in a private chat, shown after their name from 3 days. It is counted from the whole history of the chat, so streaks you already have show up right away. The fire changes colour at 10, 30 and 100 days.", "Огонёк с числом дней подряд, когда вы и собеседник оба писали друг другу в личном чате; виден после имени начиная с 3 дней. Считается по всей истории чата, поэтому уже существующие серии видны сразу. Огонёк меняет цвет на 10, 30 и 100 днях.", "個人チャットであなたと相手の両方がメッセージを送った連続日数を炎で表示します。3日目から名前の後に表示されます。チャットの全履歴から数えるので、既存の連続記録もすぐに表示されます。炎の色は10日、30日、100日で変わります。")
     ]
 
     private let strings: EcoStrings

@@ -57,7 +57,7 @@ func ecoSettingsSearchResults(query: String, strings: EcoStrings, presentationSt
         entries.append(.category(section: 0, order: next(), action: target.action, icon: target.icon, title: target.title, subtitle: "", label: ""))
     }
 
-    let categories: [EcoFeatureCategory] = [.messages] + EcoFeatureCategory.interface + EcoFeatureCategory.media + [.other]
+    let categories: [EcoFeatureCategory] = [.messages] + EcoFeatureCategory.interface + EcoFeatureCategory.media + [.other, .integrations]
     for (index, category) in categories.enumerated() {
         let section = Int32(index + 1)
         let title = category.title(featureStrings)

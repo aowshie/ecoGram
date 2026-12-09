@@ -12,7 +12,8 @@ extension EcoPreferences {
         EcoPreferences.translationDefaults,
         EcoPreferences.voiceDefaults,
         EcoPreferences.networkDefaults,
-        EcoPreferences.contextDefaults
+        EcoPreferences.contextDefaults,
+        EcoPreferences.integrationDefaults
     ].reduce(into: [:]) { result, values in
         result.merge(values, uniquingKeysWith: { current, _ in current })
     }

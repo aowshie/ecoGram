@@ -8,6 +8,7 @@ public struct EcoProfileStrings {
         case dataCenterUnknown
         case createdOn
         case registeredOn
+        case integrationCopied
     }
 
     private static let table: [Key: (en: String, ru: String, ja: String)] = [
@@ -16,7 +17,8 @@ public struct EcoProfileStrings {
         .dataCenter: ("Data Center", "Дата-центр", "データセンター"),
         .dataCenterUnknown: ("Unknown", "Неизвестен", "不明"),
         .createdOn: ("Created", "Создан", "作成日"),
-        .registeredOn: ("Registered", "Регистрация", "登録日")
+        .registeredOn: ("Registered", "Регистрация", "登録日"),
+        .integrationCopied: ("Link copied to clipboard.", "Ссылка скопирована в буфер обмена.", "リンクをクリップボードにコピーしました。")
     ]
 
     private let strings: EcoStrings
