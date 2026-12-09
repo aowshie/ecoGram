@@ -48,6 +48,8 @@ func ecoSettingsSearchResults(query: String, strings: EcoStrings, presentationSt
         EcoSettingsSearchTarget(action: .dataAndStorage, icon: ecoOutlineIcon("Item List/Icons/Data", color: iconColor), title: presentationStrings.ChatSettings_Title),
         EcoSettingsSearchTarget(action: .selectionPanel, icon: ecoOutlineIcon("Chat/Context Menu/Select", color: iconColor), title: strings.get(.selectionPanel)),
         EcoSettingsSearchTarget(action: .contextMenu, icon: ecoOutlineIcon("Chat/Context Menu/More", color: iconColor), title: strings.get(.contextMenu)),
+        EcoSettingsSearchTarget(action: .profileMenu, icon: ecoOutlineIcon("Chat/Context Menu/User", color: iconColor), title: strings.get(.profileMenu)),
+        EcoSettingsSearchTarget(action: .channelMenu, icon: ecoOutlineIcon("Chat/Context Menu/Channels", color: iconColor), title: strings.get(.channelMenu)),
         EcoSettingsSearchTarget(action: .badges, icon: ecoCategoryIcon(key: "ecogram.badge.developer", color: iconColor, image: { EcoBadgeImages.image(.developer, side: 24.0) }), title: strings.get(.badgesTitle)),
         EcoSettingsSearchTarget(action: .spy, icon: ecoOutlineIcon("Chat/Context Menu/Eye", color: iconColor), title: strings.get(.spyTitle))
     ].filter { ecoSearchMatches($0.title, query) }

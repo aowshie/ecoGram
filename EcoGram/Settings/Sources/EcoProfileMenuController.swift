@@ -154,7 +154,7 @@ private func ecoProfileMenuIcon(_ action: EcoProfileMenuAction) -> UIImage? {
     return UIImage(bundleImageName: "Chat/Context Menu/" + name)
 }
 
-private func ecoProfileMenuTitle(_ action: EcoProfileMenuAction, scope: EcoProfileMenuScope, strings: PresentationStrings) -> String {
+private func ecoProfileMenuTitle(_ action: EcoProfileMenuAction, strings: PresentationStrings) -> String {
     switch action {
     case .changeWallpaper:
         return strings.UserInfo_ChangeWallpaper
@@ -210,7 +210,7 @@ private func ecoProfileMenuEntries(scope: EcoProfileMenuScope, strings: Presenta
     }
     entries.append(.header(section: 1, text: ecoStrings.get(.profileMenuHeader)))
     for (index, action) in preferences.menuOrder(scope).enumerated() {
-        entries.append(.action(index: index, action: action, title: ecoProfileMenuTitle(action, scope: scope, strings: strings), isShown: preferences.isShown(action, scope)))
+        entries.append(.action(index: index, action: action, title: ecoProfileMenuTitle(action, strings: strings), isShown: preferences.isShown(action, scope)))
     }
     entries.append(.footer(section: 1, text: ecoStrings.get(scope == .user ? .profileMenuFooter : .channelMenuFooter)))
     return entries
