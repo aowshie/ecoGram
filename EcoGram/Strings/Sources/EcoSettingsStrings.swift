@@ -236,7 +236,7 @@ public struct EcoSettingsStrings {
         .streaksHeader: ("STREAKS", "СЕРИИ", "連続記録"),
         .streaks: ("Show Streaks", "Показывать серии", "連続記録を表示"),
         .streaksInChat: ("Streak in Chat Header", "Серия в шапке чата", "チャットのヘッダーに表示"),
-        .streaksFooter: ("A fire with the number of days in a row you and the other person both wrote in a private chat, shown after their name from 3 days. It is counted from the whole history of the chat, so streaks you already have show up right away. The fire changes colour at 10, 30 and 100 days.", "Огонёк с числом дней подряд, когда вы и собеседник оба писали друг другу в личном чате; виден после имени начиная с 3 дней. Считается по всей истории чата, поэтому уже существующие серии видны сразу. Огонёк меняет цвет на 10, 30 и 100 днях.", "個人チャットであなたと相手の両方がメッセージを送った連続日数を炎で表示します。3日目から名前の後に表示されます。チャットの全履歴から数えるので、既存の連続記録もすぐに表示されます。炎の色は10日、30日、100日で変わります。")
+        .streaksFooter: ("A fire with the number of days in a row you and the other person both wrote in a private chat, after their name. It is counted from the whole history of the chat, so streaks you already have show up right away. The fire turns grey when the streak ends tonight unless you both write today, and changes colour at 10, 30 and 100 days.", "Огонёк с числом дней подряд, когда вы и собеседник оба писали друг другу в личном чате, после его имени. Считается по всей истории чата, поэтому уже существующие серии видны сразу. Огонёк серый, если серия сгорит в полночь, пока вы оба не напишете сегодня, и меняет цвет на 10, 30 и 100 днях.", "個人チャットであなたと相手の両方がメッセージを送った連続日数を、相手の名前の後に炎で表示します。チャットの全履歴から数えるので、既存の連続記録もすぐに表示されます。今日お互いにメッセージを送らないと今夜途切れる場合は炎が灰色になり、10日、30日、100日で色が変わります。")
     ]
 
     private let strings: EcoStrings

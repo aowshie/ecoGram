@@ -680,7 +680,7 @@ index 0000000000000000000000000000000000000000..4000de5ae420ecafd89c06db67ff3014
 +    }
 +}
 diff --git a/submodules/ChatListUI/Sources/Node/ChatListItem.swift b/submodules/ChatListUI/Sources/Node/ChatListItem.swift
-index fda06c0cf362cda89da209587540aed9b5c87523..f5f27ebd04f66b266d39637001cd70a4f165dabc 100644
+index fda06c0cf362cda89da209587540aed9b5c87523..87c50679b6b0e4df42e9f34780fce5d015a8429b 100644
 --- a/submodules/ChatListUI/Sources/Node/ChatListItem.swift
 +++ b/submodules/ChatListUI/Sources/Node/ChatListItem.swift
 @@ -1,4 +1,6 @@
@@ -763,7 +763,7 @@ index fda06c0cf362cda89da209587540aed9b5c87523..f5f27ebd04f66b266d39637001cd70a4
              var currentMutedIconImage: UIImage?
              var currentCredibilityIconContent: EmojiStatusComponent.Content?
 +            var currentEcoBadges: EcoTitleBadges = .empty
-+            var currentEcoStreak: Int?
++            var currentEcoStreak: EcoStreak?
              var currentVerifiedIconContent: EmojiStatusComponent.Content?
              var currentStatusIconContent: EmojiStatusComponent.Content?
              var currentStatusIconParticleColor: UIColor?
@@ -1869,6 +1869,70 @@ index a6caf3a945d8a375448681cb58669e0b477750c8..8babfd51089e30dc45d3e967d4ea7a7e
          return .complete()
      }
      guard let inputPeer = apiInputPeer(peer) else {
+diff --git a/submodules/TelegramCore/Sources/TelegramEngine/Messages/EcoChatHistoryDays.swift b/submodules/TelegramCore/Sources/TelegramEngine/Messages/EcoChatHistoryDays.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..59fd924fea5e5b0ba43aac70f2b081adeee5f37c
+--- /dev/null
++++ b/submodules/TelegramCore/Sources/TelegramEngine/Messages/EcoChatHistoryDays.swift
+@@ -0,0 +1,58 @@
++import Foundation
++import Postbox
++import SwiftSignalKit
++internal import TelegramApi
++import MtProtoKit
++
++/// ecoGram: one message of a page read straight from `messages.getHistory`, for counting streak days.
++public struct EcoHistoryMessage: Equatable {
++    public let id: Int32
++    public let timestamp: Int32
++    public let isOutgoing: Bool
++    /// Service messages (a joined chat, a call, a screenshot) are not someone writing.
++    public let isService: Bool
++}
++
++public extension TelegramEngine.Messages {
++    /// A page of a cloud chat's history from the server, newest first, without storing it: messages older than
++    /// `offsetDate` (0 for the newest) or with ids below `offsetId` (0 for no bound). nil when the request failed, so a
++    /// failure is never taken for an empty history.
++    func ecoHistoryPage(peerId: EnginePeer.Id, offsetId: Int32, offsetDate: Int32, limit: Int32) -> Signal<[EcoHistoryMessage]?, NoError> {
++        let account = self.account
++        return account.postbox.transaction { transaction -> Api.InputPeer? in
++            return transaction.getPeer(peerId).flatMap(apiInputPeer)
++        }
++        |> mapToSignal { inputPeer -> Signal<[EcoHistoryMessage]?, NoError> in
++            guard let inputPeer else {
++                return .single(nil)
++            }
++            return account.network.request(Api.functions.messages.getHistory(peer: inputPeer, offsetId: offsetId, offsetDate: offsetDate, addOffset: 0, limit: limit, maxId: 0, minId: 0, hash: 0))
++            |> map { result -> [EcoHistoryMessage]? in
++                let messages: [Api.Message]
++                switch result {
++                case let .messages(data):
++                    messages = data.messages
++                case let .messagesSlice(data):
++                    messages = data.messages
++                case let .channelMessages(data):
++                    messages = data.messages
++                case .messagesNotModified:
++                    messages = []
++                }
++                return messages.compactMap { message -> EcoHistoryMessage? in
++                    switch message {
++                    case let .message(data):
++                        return EcoHistoryMessage(id: data.id, timestamp: data.date, isOutgoing: (data.flags & (1 << 1)) != 0, isService: false)
++                    case let .messageService(data):
++                        return EcoHistoryMessage(id: data.id, timestamp: data.date, isOutgoing: (data.flags & (1 << 1)) != 0, isService: true)
++                    case .messageEmpty:
++                        return nil
++                    }
++                }
++            }
++            |> `catch` { _ -> Signal<[EcoHistoryMessage]?, NoError> in
++                return .single(nil)
++            }
++        }
++    }
++}
 diff --git a/submodules/TelegramCore/Sources/TelegramEngine/Messages/EcoStoryViews.swift b/submodules/TelegramCore/Sources/TelegramEngine/Messages/EcoStoryViews.swift
 new file mode 100644
 index 0000000000000000000000000000000000000000..4cc5e966be86a0ce6fa9298813b9d59c6344e23f
@@ -3761,14 +3825,15 @@ index 0000000000000000000000000000000000000000..0c87d9fc97712c049ee24d948d50e34c
 +    }
 +}
 diff --git a/submodules/TelegramUI/Components/ChatList/ChatListV2Screen/BUILD b/submodules/TelegramUI/Components/ChatList/ChatListV2Screen/BUILD
-index 3bc98e0778052d5e9d69a2df6173f9c9daac763d..c65ddfa3b3a574d6bc7b901f04f7b0122a97075f 100644
+index 3bc98e0778052d5e9d69a2df6173f9c9daac763d..355869ced29eb85ce6011e6b392d4dd78f44184e 100644
 --- a/submodules/TelegramUI/Components/ChatList/ChatListV2Screen/BUILD
 +++ b/submodules/TelegramUI/Components/ChatList/ChatListV2Screen/BUILD
-@@ -11,6 +11,7 @@ swift_library(
+@@ -11,6 +11,8 @@ swift_library(
          "-warnings-as-errors",
      ],
      deps = [
 +        "//EcoGram/Preferences:EcoPreferences",
++        "//EcoGram/Badges:EcoBadges",
          "//submodules/AccountContext:AccountContext",
          "//submodules/Display:Display",
          "//submodules/ComponentFlow:ComponentFlow",
@@ -3882,6 +3947,70 @@ index 939dbdb96b50cd507daa34a2aff569a0b64bd684..b0af3850ff349482cfbffb6d4a0773a6
              } else {
                  let screen = self.screen
                  self.rightButton = NavigationBarComponent.Button(id: "more",
+diff --git a/submodules/TelegramUI/Components/ChatList/ChatListV2Screen/Sources/ChatListV2PageData.swift b/submodules/TelegramUI/Components/ChatList/ChatListV2Screen/Sources/ChatListV2PageData.swift
+index f35a4c3ed120813b039460888685bd275b6929cd..314a5e5b17c0a1fd956b7b690b581c341477dfe6 100644
+--- a/submodules/TelegramUI/Components/ChatList/ChatListV2Screen/Sources/ChatListV2PageData.swift
++++ b/submodules/TelegramUI/Components/ChatList/ChatListV2Screen/Sources/ChatListV2PageData.swift
+@@ -13,6 +13,7 @@ import CoreListComponentHost
+ import ListViewItemCoreListHost
+ import ChatListV2Model
+ import TelegramNotices
++import EcoBadges
+ 
+ /// One page's rows, in display order (top first).
+ struct ChatListV2PageUpdate {
+@@ -348,14 +349,32 @@ final class ChatListV2PageData {
+         } else {
+             contacts = .single([])
+         }
+-        let extras = combineLatest(sideListParentPeer, displayArchiveIntro, contacts)
++        // ecoGram: the marks after names (ecoGram's and AyuGram's badges, streaks) come from outside the entries and
++        // change on their own, so a change of them lays every row out again, as on the old screen (`ecoBadgesDisposable`
++        // in ChatListNode). A burst, such as the first streak counts, is one relayout per half second.
++        let ecoRevision: Signal<Int, NoError> = Signal { subscriber in
++            var revision = 0
++            let pending = Atomic<Bool>(value: false)
++            subscriber.putNext(revision)
++            return (EcoTitleBadges.changes |> deliverOnMainQueue).start(next: { _ in
++                if pending.swap(true) {
++                    return
++                }
++                Queue.mainQueue().after(0.5, {
++                    let _ = pending.swap(false)
++                    revision += 1
++                    subscriber.putNext(revision)
++                })
++            })
++        }
++        let extras = combineLatest(sideListParentPeer, displayArchiveIntro, contacts, ecoRevision)
+ 
+         let animationHistory = ChatListV2AnimationHistory()
+         let rowRefresh = ChatListV2RowRefresh<ChatListV2RowRefreshInputs>()
+         let removingItemId = interactionHost.removingItemId
+         self.disposable = (combineLatest(queue: self.queue, views, hideArchivedFolderByDefault, interactionHost.statePromise.get(), self.sideInsets.get(), chatListFilters, accountIsPremium, extras)
+         |> map { [weak interactionHost] viewAndRequest, hideArchivedFolderByDefault, state, sideInsets, chatListFilters, isPremium, extras -> (ChatListV2PageUpdate, Request)? in
+-            let (sideListParentPeer, displayArchiveIntro, contacts) = extras
++            let (sideListParentPeer, displayArchiveIntro, contacts, ecoRevision) = extras
+             guard let interaction = interactionHost?.interaction else {
+                 return nil
+             }
+@@ -376,7 +395,7 @@ final class ChatListV2PageData {
+             // The entries run bottom to top (ListView's index order); the list's array is top to bottom.
+             let displayEntries = Array(entries.reversed())
+             // The folders (their tags) and Premium changing lays every row out again (CLN's `forceAllUpdated`).
+-            let refreshRevision = rowRefresh.revision(for: ChatListV2RowRefreshInputs(chatListFilters: chatListFilters, isPremium: isPremium))
++            let refreshRevision = rowRefresh.revision(for: ChatListV2RowRefreshInputs(chatListFilters: chatListFilters, isPremium: isPremium, ecoRevision: ecoRevision))
+             let listItems = chatListNodeItems(context: context, nodeInteraction: interaction, location: location, isPremium: isPremium, filterData: filterData, chatListFilters: chatListFilters, mode: mode, entries: displayEntries, presentationData: state.presentationData)
+             var items: [CoreListItem] = []
+             items.reserveCapacity(displayEntries.count)
+@@ -780,6 +799,7 @@ private struct ChatListV2RowContent: Equatable {
+ private struct ChatListV2RowRefreshInputs: Equatable {
+     let chatListFilters: [ChatListFilter]?
+     let isPremium: Bool
++    let ecoRevision: Int
+ }
+ 
+ /// The rows' left and right insets.
 diff --git a/submodules/TelegramUI/Components/ChatList/ChatListV2Screen/Sources/ChatListV2Screen.swift b/submodules/TelegramUI/Components/ChatList/ChatListV2Screen/Sources/ChatListV2Screen.swift
 index 2166c0811bda26dcd63a5a55b8b06ac62fe103aa..c41d973c55458d737776e5947345a14e7f49b79e 100644
 --- a/submodules/TelegramUI/Components/ChatList/ChatListV2Screen/Sources/ChatListV2Screen.swift
@@ -4153,7 +4282,7 @@ index 939b7f07e45487f3d5e0a4ecfb7874988f97de25..d9b1060d06fe6c03cb6cba0f5bff84bd
      visibility = [
          "//visibility:public",
 diff --git a/submodules/TelegramUI/Components/ChatTitleView/Sources/ChatTitleView.swift b/submodules/TelegramUI/Components/ChatTitleView/Sources/ChatTitleView.swift
-index 00c3c2f92c8cefb99f1f6d7360baa6c405b170f5..91195354dcba42fa8e2c4d33723fe67ffbcc24e6 100644
+index 00c3c2f92c8cefb99f1f6d7360baa6c405b170f5..8de86bd52d6dc370c440467ee565b7b0245877aa 100644
 --- a/submodules/TelegramUI/Components/ChatTitleView/Sources/ChatTitleView.swift
 +++ b/submodules/TelegramUI/Components/ChatTitleView/Sources/ChatTitleView.swift
 @@ -22,6 +22,8 @@ import MultiAnimationRenderer
@@ -4172,7 +4301,7 @@ index 00c3c2f92c8cefb99f1f6d7360baa6c405b170f5..91195354dcba42fa8e2c4d33723fe67f
 +
 +    /// ecoGram: a private chat's streak after the name, when the chat-title option is on.
 +    private var ecoStreakPeerId: EnginePeer.Id?
-+    private var ecoStreak: Int?
++    private var ecoStreak: EcoStreak?
 +    private var ecoStreakView: EcoStreakView?
 +    private var ecoStreakObservers: [NSObjectProtocol] = []
      
@@ -4206,7 +4335,7 @@ index 00c3c2f92c8cefb99f1f6d7360baa6c405b170f5..91195354dcba42fa8e2c4d33723fe67f
 +    /// Reads the streak for the title's chat from what the chat list counted; true when it changed.
 +    @discardableResult
 +    private func ecoRefreshStreak() -> Bool {
-+        var streak: Int?
++        var streak: EcoStreak?
 +        if let peerId = self.ecoStreakPeerId, EcoPreferences.shared.streaksInChat {
 +            streak = EcoStreaks.shared.streak(engine: self.context.engine, accountPeerId: self.context.account.peerId, peerId: peerId, lastTimestamp: nil)
 +        }

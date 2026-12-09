@@ -2,7 +2,8 @@ import Foundation
 import UIKit
 
 /// The fire and the day count shown after a name. Its colour moves on with the streak: orange, then pink from 10 days,
-/// purple from 30 and blue from 100: one fire, recoloured per tier (`EcoStreakIcon1…4`).
+/// purple from 30 and blue from 100: one fire, recoloured per tier (`EcoStreakIcon1…4`). A streak that ends tonight
+/// unless both write today is grey (`EcoStreakIcon0`).
 public enum EcoStreakStyle {
     public static func tier(_ streak: Int) -> Int {
         switch streak {
@@ -17,15 +18,18 @@ public enum EcoStreakStyle {
         }
     }
 
-    public static func icon(_ streak: Int) -> UIImage? {
-        return UIImage(named: "EcoStreakIcon\(self.tier(streak))")
+    public static func icon(_ streak: EcoStreak) -> UIImage? {
+        return UIImage(named: streak.isAtRisk ? "EcoStreakIcon0" : "EcoStreakIcon\(self.tier(streak.count))")
     }
 
     /// The count's colour, the fire's own middle tone, darker on light backgrounds so it stays readable.
-    public static func color(_ streak: Int, isDark: Bool) -> UIColor {
+    public static func color(_ streak: EcoStreak, isDark: Bool) -> UIColor {
+        if streak.isAtRisk {
+            return isDark ? UIColor(rgb: 0x8E8E93) : UIColor(rgb: 0x8A8A8E)
+        }
         let light: UIColor
         let dark: UIColor
-        switch self.tier(streak) {
+        switch self.tier(streak.count) {
         case 1:
             light = UIColor(rgb: 0xE8590C)
             dark = UIColor(rgb: 0xFF8A3D)
@@ -51,8 +55,8 @@ public enum EcoStreakStyle {
     }
 
     /// The width a streak takes after a name: fire, a hairline gap, the count.
-    public static func width(_ streak: Int, iconSide: CGFloat, fontSize: CGFloat) -> CGFloat {
-        let text = NSAttributedString(string: "\(streak)", attributes: [.font: self.font(size: fontSize)])
+    public static func width(_ streak: EcoStreak, iconSide: CGFloat, fontSize: CGFloat) -> CGFloat {
+        let text = NSAttributedString(string: "\(streak.count)", attributes: [.font: self.font(size: fontSize)])
         return iconSide + 1.0 + ceil(text.size().width)
     }
 }
@@ -66,7 +70,7 @@ private extension UIColor {
 public final class EcoStreakView: UIView {
     private let iconView = UIImageView()
     private let label = UILabel()
-    public private(set) var streak: Int = 0
+    public private(set) var streak: EcoStreak?
 
     override public init(frame: CGRect) {
         super.init(frame: frame)
@@ -82,10 +86,10 @@ public final class EcoStreakView: UIView {
 
     /// Lays the streak out at the top left of its bounds and returns its size.
     @discardableResult
-    public func update(streak: Int, iconSide: CGFloat, fontSize: CGFloat, isDark: Bool) -> CGSize {
+    public func update(streak: EcoStreak, iconSide: CGFloat, fontSize: CGFloat, isDark: Bool) -> CGSize {
         self.streak = streak
         self.iconView.image = EcoStreakStyle.icon(streak)
-        self.label.attributedText = NSAttributedString(string: "\(streak)", attributes: [.font: EcoStreakStyle.font(size: fontSize), .foregroundColor: EcoStreakStyle.color(streak, isDark: isDark)])
+        self.label.attributedText = NSAttributedString(string: "\(streak.count)", attributes: [.font: EcoStreakStyle.font(size: fontSize), .foregroundColor: EcoStreakStyle.color(streak, isDark: isDark)])
         let textSize = self.label.attributedText?.size() ?? .zero
         let height = max(iconSide, ceil(textSize.height))
         self.iconView.frame = CGRect(x: 0.0, y: floor((height - iconSide) / 2.0), width: iconSide, height: iconSide)
