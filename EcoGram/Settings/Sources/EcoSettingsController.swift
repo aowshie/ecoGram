@@ -97,7 +97,7 @@ private func ecoSettingsEntries(strings: EcoStrings, presentationStrings: Presen
     let profileMenuCounts = ecoProfileMenuCounts(.user)
     let channelMenuCounts = ecoProfileMenuCounts(.chat)
     entries.append(.category(section: chat, order: next(), action: .profileMenu, icon: ecoOutlineIcon("Chat/Context Menu/User", color: iconColor), title: strings.get(.profileMenu), subtitle: ecoCountLabel(strings, enabled: profileMenuCounts.enabled, total: profileMenuCounts.total), label: ecoStateLabel(presentationStrings, enabled: profileMenuCounts.enabled, total: profileMenuCounts.total)))
-    entries.append(.category(section: chat, order: next(), action: .channelMenu, icon: ecoOutlineIcon("Chat/Context Menu/Channel", color: iconColor), title: strings.get(.channelMenu), subtitle: ecoCountLabel(strings, enabled: channelMenuCounts.enabled, total: channelMenuCounts.total), label: ecoStateLabel(presentationStrings, enabled: channelMenuCounts.enabled, total: channelMenuCounts.total)))
+    entries.append(.category(section: chat, order: next(), action: .channelMenu, icon: ecoOutlineIcon("Chat/Context Menu/Channels", color: iconColor), title: strings.get(.channelMenu), subtitle: ecoCountLabel(strings, enabled: channelMenuCounts.enabled, total: channelMenuCounts.total), label: ecoStateLabel(presentationStrings, enabled: channelMenuCounts.enabled, total: channelMenuCounts.total)))
     entries.append(ecoFeatureCategoryEntry(.messages, section: chat, order: next(), featureStrings: featureStrings, presentationStrings: presentationStrings, iconColor: iconColor, sections: featureSections(.messages)))
     entries.append(.notice(section: chat, order: next(), text: strings.get(.chatFooter)))
 
