@@ -76,10 +76,12 @@ public final class EcoStreaks {
     private var isRunning = false
     private var currentCounter: AnyObject?
     private let defaults = UserDefaults.standard
-    private let storageKey = "ecogram.streaks.v1"
+    private let storageKey = "ecogram.streaks.v2"
     private let queue = Queue(name: "ecogram.streaks")
 
     private init() {
+        // v1 counted only the other side's days when a search answer left out the account's own user; drop it.
+        self.defaults.removeObject(forKey: "ecogram.streaks.v1")
         if let stored = self.defaults.dictionary(forKey: self.storageKey) as? [String: [Int]] {
             for (key, values) in stored {
                 let parts = key.split(separator: ":")
@@ -231,13 +233,15 @@ public final class EcoStreaks {
         /// One side's known message days: every day from `coveredFromDay` on is known, `days` holds those with messages.
         private final class Side {
             let fromId: EnginePeer.Id
+            let outgoing: Bool
             var days = Set<Int>()
             var coveredFromDay: Int = Int.max
             var nextMaxDate: Int32?
             var exhausted = false
 
-            init(fromId: EnginePeer.Id) {
+            init(fromId: EnginePeer.Id, outgoing: Bool) {
                 self.fromId = fromId
+                self.outgoing = outgoing
             }
         }
 
@@ -254,7 +258,7 @@ public final class EcoStreaks {
             self.peerId = peerId
             self.previous = previous
             self.queue = queue
-            self.sides = [Side(fromId: accountPeerId), Side(fromId: peerId)]
+            self.sides = [Side(fromId: accountPeerId, outgoing: true), Side(fromId: peerId, outgoing: false)]
         }
 
         func run(completion: @escaping (Result?) -> Void) {
@@ -321,7 +325,9 @@ public final class EcoStreaks {
                 guard let self else {
                     return
                 }
-                let timestamps = result.messages.filter { $0.author?.id == side.fromId }.map { $0.timestamp }
+                // The side is told by the message's direction, not its author: a search answer need not carry the
+                // account's own user, and its messages then have no author.
+                let timestamps = result.messages.filter { $0.flags.contains(.Incoming) != side.outgoing }.map { $0.timestamp }
                 for timestamp in timestamps {
                     side.days.insert(EcoStreaks.day(timestamp))
                 }
