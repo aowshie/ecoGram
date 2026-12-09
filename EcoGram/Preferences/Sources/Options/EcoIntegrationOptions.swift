@@ -4,7 +4,8 @@ extension EcoPreferences {
     static let integrationDefaults: [String: Any] = [
         "madIntegrations": false,
         "streaks": true,
-        "streaksInChat": true
+        "streaksInChat": true,
+        "streaksInProfile": true
     ]
 
     /// Accounts people linked to their Telegram profile in MadGram, read from MadGram's server. Off until the user turns
@@ -24,5 +25,11 @@ extension EcoPreferences {
     public var streaksInChat: Bool {
         get { return self.bool("streaksInChat") }
         set { self.setOption(newValue, "streaksInChat") }
+    }
+
+    /// The streak after the name in a profile, which opens what it counts when tapped.
+    public var streaksInProfile: Bool {
+        get { return self.bool("streaksInProfile") }
+        set { self.setOption(newValue, "streaksInProfile") }
     }
 }

@@ -7,8 +7,15 @@ extension EcoPreferences {
         "showDC": false,
         "showCreationDate": true,
         "showRegDate": true,
-        "accountColorsSaturation": 100
+        "accountColorsSaturation": 100,
+        "badgesInChatTitle": true
     ]
+
+    /// ecoGram's and AyuGram's badges after the name in an open chat's title too, as in the chat list and profiles.
+    public var badgesInChatTitle: Bool {
+        get { return self.bool("badgesInChatTitle") }
+        set { self.setOption(newValue, "badgesInChatTitle") }
+    }
 
     public var hidePhoneInSettings: Bool {
         get { return self.bool("hidePhoneInSettings") }

@@ -69,7 +69,13 @@ public func ecoBadgesController(context: AccountContext) -> ViewController {
         return nil
     }, reorder: { ids in
         preferences.setBadgeOrder(ids.compactMap(EcoBadgeSource.init(rawValue:)))
-    })
+    }, switches: [
+        EcoActionSwitch(id: "chatTitle", title: strings.get(.badgesInChatTitle), get: {
+            return preferences.badgesInChatTitle
+        }, set: { value in
+            preferences.badgesInChatTitle = value
+        })
+    ])
 }
 
 private let ecoEarlyAlertSettleDelay: Double = 0.6

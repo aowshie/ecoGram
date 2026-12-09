@@ -297,10 +297,11 @@ func ecoFeatureSections(_ category: EcoFeatureCategory, strings: EcoSettingsStri
         var streaks = [EcoFeatureToggle(s(.streaks), \.streaks)]
         if EcoPreferences.shared.streaks {
             streaks.append(EcoFeatureToggle(s(.streaksInChat), \.streaksInChat))
+            streaks.append(EcoFeatureToggle(s(.streaksInProfile), \.streaksInProfile))
         }
         return [
             EcoFeatureSection(header: s(.madHeader), .toggles([EcoFeatureToggle(s(.madIntegrations), \.madIntegrations)]), footer: s(.madIntegrationsFooter)),
-            EcoFeatureSection(header: s(.streaksHeader), .toggles(streaks), footer: s(.streaksFooter))
+            EcoFeatureSection(header: s(.streaksHeader), .toggles(streaks))
         ]
     }
 }

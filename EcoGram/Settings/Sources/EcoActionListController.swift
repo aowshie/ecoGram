@@ -15,22 +15,38 @@ struct EcoActionRow: Equatable {
     let isChecked: Bool
 }
 
+/// A switch in its own section under the reorderable list.
+struct EcoActionSwitch {
+    let id: String
+    let title: String
+    let get: () -> Bool
+    let set: (Bool) -> Void
+}
+
 final class EcoActionListArguments {
     let icon: (String) -> UIImage?
     let toggle: (String) -> Void
+    let setSwitch: (String, Bool) -> Void
 
-    init(icon: @escaping (String) -> UIImage?, toggle: @escaping (String) -> Void) {
+    init(icon: @escaping (String) -> UIImage?, toggle: @escaping (String) -> Void, setSwitch: @escaping (String, Bool) -> Void) {
         self.icon = icon
         self.toggle = toggle
+        self.setSwitch = setSwitch
     }
 }
 
 private enum EcoActionListEntry: ItemListNodeEntry {
     case row(index: Int, row: EcoActionRow)
     case footer(text: String)
+    case switchRow(index: Int, id: String, title: String, value: Bool)
 
     var section: ItemListSectionId {
-        return 0
+        switch self {
+        case .row, .footer:
+            return 0
+        case .switchRow:
+            return 1
+        }
     }
 
     var stableId: String {
@@ -39,6 +55,8 @@ private enum EcoActionListEntry: ItemListNodeEntry {
             return row.id
         case .footer:
             return "footer"
+        case let .switchRow(_, id, _, _):
+            return "switch.\(id)"
         }
     }
 
@@ -47,7 +65,9 @@ private enum EcoActionListEntry: ItemListNodeEntry {
         case let .row(index, _):
             return index
         case .footer:
-            return Int.max
+            return Int.max / 2
+        case let .switchRow(index, _, _, _):
+            return Int.max / 2 + 1 + index
         }
     }
 
@@ -64,11 +84,15 @@ private enum EcoActionListEntry: ItemListNodeEntry {
             })
         case let .footer(text):
             return ItemListTextItem(presentationData: presentationData, text: .plain(text), sectionId: self.section)
+        case let .switchRow(_, id, title, value):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: title, value: value, maximumNumberOfLines: 0, sectionId: self.section, style: .blocks, updated: { value in
+                arguments.setSwitch(id, value)
+            })
         }
     }
 }
 
-func ecoActionListController(context: AccountContext, title: String, footer: String, rows: @escaping (PresentationStrings) -> [EcoActionRow], icon: @escaping (String) -> UIImage?, toggle: @escaping (String) -> String?, reorder: @escaping ([String]) -> Void) -> ViewController {
+func ecoActionListController(context: AccountContext, title: String, footer: String, rows: @escaping (PresentationStrings) -> [EcoActionRow], icon: @escaping (String) -> UIImage?, toggle: @escaping (String) -> String?, reorder: @escaping ([String]) -> Void, switches: [EcoActionSwitch] = []) -> ViewController {
     let refresh = ValuePromise<Int>(0, ignoreRepeated: false)
     var revision = 0
     let update: () -> Void = {
@@ -83,6 +107,9 @@ func ecoActionListController(context: AccountContext, title: String, footer: Str
             presentControllerImpl?(UndoOverlayController(presentationData: presentationData, content: .info(title: nil, text: warning, timeout: nil, customUndoText: nil), elevatedLayout: false, action: { _ in return true }))
         }
         update()
+    }, setSwitch: { id, value in
+        switches.first(where: { $0.id == id })?.set(value)
+        update()
     })
 
     let signal = combineLatest(queue: .mainQueue(), context.sharedContext.presentationData, refresh.get())
@@ -91,6 +118,9 @@ func ecoActionListController(context: AccountContext, title: String, footer: Str
             return .row(index: index, row: row)
         }
         entries.append(.footer(text: footer))
+        for (index, item) in switches.enumerated() {
+            entries.append(.switchRow(index: index, id: item.id, title: item.title, value: item.get()))
+        }
         let controllerState = ItemListControllerState(presentationData: ItemListPresentationData(presentationData), title: .text(title), leftNavigationButton: nil, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back))
         let listState = ItemListNodeState(presentationData: ItemListPresentationData(presentationData), entries: entries, style: .blocks, ensureVisibleItemTag: nil, initialScrollToItem: nil)
         return (controllerState, (listState, arguments))

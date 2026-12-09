@@ -117,7 +117,7 @@ public struct EcoSettingsStrings {
         case streaksHeader
         case streaks
         case streaksInChat
-        case streaksFooter
+        case streaksInProfile
     }
 
     private static let table: [Key: (en: String, ru: String, ja: String)] = [
@@ -232,11 +232,11 @@ public struct EcoSettingsStrings {
         .integrations: ("Integrations", "Интеграции", "連携"),
         .madHeader: ("MADGRAM", "MADGRAM", "MADGRAM"),
         .madIntegrations: ("Integrations via MadGram API", "Интеграции через MadGram API", "MadGram API による連携"),
-        .madIntegrationsFooter: ("Shows the accounts people linked to their Telegram profile in MadGram, such as Steam, GitHub, Spotify or Discord, under their usernames. The data comes from MadGram's server b.mad.tg, which ecoGram signs in to through MadGram's bot @maddtgbot. To link your own accounts, download MadGram at mad.tg.", "Показывает аккаунты, которые люди привязали к своему профилю Telegram в MadGram, например Steam, GitHub, Spotify или Discord, под их юзернеймами. Данные приходят с сервера MadGram b.mad.tg, на который ecoGram входит через бота MadGram @maddtgbot. Чтобы привязать свои аккаунты, скачайте MadGram на mad.tg.", "MadGram で Telegram のプロフィールに連携されたアカウント（Steam、GitHub、Spotify、Discord など）をユーザー名の下に表示します。データは MadGram のサーバー b.mad.tg から取得し、ecoGram は MadGram のボット @maddtgbot を通じてサインインします。自分のアカウントを連携するには、mad.tg から MadGram をダウンロードしてください。"),
+        .madIntegrationsFooter: ("Social networks people linked through the MadGram API. To add yours, download MadGram.", "Соцсети, привязанные через MadGram API. Чтобы добавить свои, скачайте MadGram.", "MadGram API で連携されたSNSを表示します。追加するには MadGram をダウンロードしてください。"),
         .streaksHeader: ("STREAKS", "СЕРИИ", "連続記録"),
         .streaks: ("Show Streaks", "Показывать серии", "連続記録を表示"),
         .streaksInChat: ("Streak in Chat Header", "Серия в шапке чата", "チャットのヘッダーに表示"),
-        .streaksFooter: ("A fire with the number of days in a row you and the other person both wrote in a private chat, after their name. It is counted from the whole history of the chat, so streaks you already have show up right away. The fire turns grey when the streak ends tonight unless you both write today, and changes colour at 10, 30 and 100 days.", "Огонёк с числом дней подряд, когда вы и собеседник оба писали друг другу в личном чате, после его имени. Считается по всей истории чата, поэтому уже существующие серии видны сразу. Огонёк серый, если серия сгорит в полночь, пока вы оба не напишете сегодня, и меняет цвет на 10, 30 и 100 днях.", "個人チャットであなたと相手の両方がメッセージを送った連続日数を、相手の名前の後に炎で表示します。チャットの全履歴から数えるので、既存の連続記録もすぐに表示されます。今日お互いにメッセージを送らないと今夜途切れる場合は炎が灰色になり、10日、30日、100日で色が変わります。")
+        .streaksInProfile: ("Streak in Profiles", "Серия в профиле", "プロフィールに表示"),
     ]
 
     private let strings: EcoStrings
