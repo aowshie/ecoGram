@@ -44,8 +44,13 @@ ecoGram
 - <img src="Branding/Readme/swiftgram.png" width="14" height="14"> Chat folders: folders at the bottom, hide or rename "All Chats", compact names, open the last folder
 - <img src="Branding/Readme/swiftgram.png" width="14" height="14"> Chat list: swipe actions
 - <img src="Branding/Readme/swiftgram.png" width="14" height="14"> Stories: hide stories
-- Badges: ecoGram badges for the developer, the official channel and the first 30 users, AyuGram badges, whose to show and in what order
+- Badges: ecoGram badges for the developer, the official channel and the first 30 users, AyuGram badges, whose to show and in what order, in chats, profiles and the chat header
 - Experiments: Telegram's Profile v2 and its Dynamic Island effect next to ecoGram's
+
+### <img src="Branding/Readme/ecogram.svg" width="20" height="20"> Integrations
+
+- Streaks: a fire after the name with the days in a row you and a friend both wrote, in the chat list, the chat header and profiles. Animated, grey when the streak ends at midnight, and a sheet with the count when tapped in a profile
+- MadGram: accounts people linked in [MadGram](https://mad.tg) (Steam, GitHub, Spotify and more) in their profiles, off until turned on
 
 ### <img src="Branding/Readme/ecogram.svg" width="20" height="20"> Chat
 
@@ -84,6 +89,7 @@ ecoGram
 
 ### <img src="Branding/Readme/ecogram.svg" width="20" height="20"> Data and Storage
 
+- Streaks in Storage Usage, never selected at first, so clearing the cache keeps them
 - ecoGram Usage: what deleted messages, their media, disappearing media and edit history take up, per chat, cleared like Telegram's cache
 - Delete saved data older than a chosen period, or on every launch
 - <img src="Branding/Readme/swiftgram.png" width="14" height="14"> Upload and download boost
@@ -92,7 +98,7 @@ ecoGram
 
 No analytics. Message history stays on the device.
 
-The only ecoGram server is `api.ecogram.cc`. It serves the public badge list, and the app sends it your Telegram ID to hand out the early user badge until the server answers. AyuGram badges come from the AyuGram server, or exteraGram's as a fallback. Turning a badge source off stops its requests. The Google translator is used only when it is chosen as the translation service.
+The only ecoGram server is `api.ecogram.cc`. It serves the public badge list, and the app sends it your Telegram ID to hand out the early user badge until the server answers. Streaks are counted on the device from your chat history. MadGram integrations, when turned on, sign in to MadGram's server through its Telegram bot. AyuGram badges come from the AyuGram server, or exteraGram's as a fallback. Turning a badge source off stops its requests. The Google translator is used only when it is chosen as the translation service.
 
 ## Install
 
