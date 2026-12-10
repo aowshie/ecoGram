@@ -8,6 +8,10 @@ on:
         type: choice
         options: [release_arm64, debug_arm64]
         default: release_arm64
+      store_number:
+        description: Number of a TestFlight build already uploaded, to release its sideload twin (empty for a run-numbered build)
+        type: string
+        default: ""
   workflow_call:
     inputs:
       configuration:
@@ -91,6 +95,7 @@ jobs:
           TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
           CONFIGURATION: ${{ inputs.configuration || 'release_arm64' }}
           ECOGRAM_MATCH_APPSTORE: ${{ inputs.match_appstore && '1' || '' }}
+          ECOGRAM_STORE_NUMBER: ${{ inputs.store_number || '' }}
           APP_STORE_CONNECT_KEY_ID: ${{ inputs.match_appstore && secrets.APP_STORE_CONNECT_KEY_ID || '' }}
           APP_STORE_CONNECT_ISSUER_ID: ${{ inputs.match_appstore && secrets.APP_STORE_CONNECT_ISSUER_ID || '' }}
           APP_STORE_CONNECT_KEY: ${{ inputs.match_appstore && secrets.APP_STORE_CONNECT_KEY || '' }}
@@ -125,7 +130,7 @@ jobs:
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
-          MATCH_APPSTORE: ${{ inputs.match_appstore && '1' || '' }}
+          MATCH_APPSTORE: ${{ (inputs.match_appstore || inputs.store_number) && '1' || '' }}
         run: |
           set -euo pipefail
           read -r build telegram ipa configuration < <(python3 -c 'import json; m=json.load(open("artifacts/build-manifest.json")); print(m["build_name"], m["app"]["CFBundleShortVersionString"], m["ipa"], m["configuration"])')

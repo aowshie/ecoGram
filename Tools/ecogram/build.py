@@ -68,9 +68,9 @@ def run_build(tree: Path, output: Path, configuration: str, signing: Path | None
         number = appstore_api.next_build_number(versions["app"])
         build_name = str(number)
         print(f"App Store build {versions['app']} ({number})")
-    elif os.environ.get("ECOGRAM_MATCH_APPSTORE") == "1":
-        # Built beside a TestFlight build: the same number, which the app decodes from the sideload form.
-        store = appstore_api.next_build_number(versions["app"])
+    elif os.environ.get("ECOGRAM_MATCH_APPSTORE") == "1" or os.environ.get("ECOGRAM_STORE_NUMBER"):
+        # Built beside a TestFlight build, or for one already uploaded: its number, in the sideload form the app decodes.
+        store = int(os.environ["ECOGRAM_STORE_NUMBER"]) if os.environ.get("ECOGRAM_STORE_NUMBER") else appstore_api.next_build_number(versions["app"])
         number = 100_000 + store * 10 + 1
         build_name = str(store)
         print(f"Sideload build {versions['app']} ({store}), beside the App Store build")
