@@ -125,3 +125,14 @@ jobs:
             artifacts/*.ipa
             artifacts/build-manifest.json
           retention-days: 14
+
+  # The unsigned IPA for sideloading, built at the same time on its own runner and numbered as the TestFlight build;
+  # published to Releases. It never holds up or fails the TestFlight upload.
+  sideload:
+    if: inputs.upload
+    uses: ./.github/workflows/build.yml
+    with:
+      match_appstore: true
+    secrets: inherit
+    permissions:
+      contents: write

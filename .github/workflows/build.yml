@@ -8,6 +8,15 @@ on:
         type: choice
         options: [release_arm64, debug_arm64]
         default: release_arm64
+  workflow_call:
+    inputs:
+      configuration:
+        type: string
+        default: release_arm64
+      match_appstore:
+        description: Number the build as the TestFlight build of the same run
+        type: boolean
+        default: false
   push:
     tags: ["v*"]
 
@@ -36,6 +45,7 @@ jobs:
       - name: Install tools
         run: |
           brew install librsvg
+          python -m pip install --quiet "pyjwt[crypto]==2.10.1"
           echo "ECOGRAM_BAZEL_CACHE=$RUNNER_TEMP/bazel-cache" >> "$GITHUB_ENV"
 
       - name: Prepare tree
@@ -80,6 +90,10 @@ jobs:
           TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
           TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
           CONFIGURATION: ${{ inputs.configuration || 'release_arm64' }}
+          ECOGRAM_MATCH_APPSTORE: ${{ inputs.match_appstore && '1' || '' }}
+          APP_STORE_CONNECT_KEY_ID: ${{ inputs.match_appstore && secrets.APP_STORE_CONNECT_KEY_ID || '' }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ inputs.match_appstore && secrets.APP_STORE_CONNECT_ISSUER_ID || '' }}
+          APP_STORE_CONNECT_KEY: ${{ inputs.match_appstore && secrets.APP_STORE_CONNECT_KEY || '' }}
         run: python -u -m Tools.ecogram build --tree "$TREE" --output artifacts --configuration "$CONFIGURATION"
 
       - uses: actions/cache/save@v4
@@ -111,6 +125,7 @@ jobs:
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
+          MATCH_APPSTORE: ${{ inputs.match_appstore && '1' || '' }}
         run: |
           set -euo pipefail
           read -r build telegram ipa configuration < <(python3 -c 'import json; m=json.load(open("artifacts/build-manifest.json")); print(m["build_name"], m["app"]["CFBundleShortVersionString"], m["ipa"], m["configuration"])')
@@ -118,4 +133,14 @@ jobs:
           [[ "$GITHUB_REF_TYPE" == "tag" ]] || tag="build-$build"
           title="ecoGram $telegram ($build)"
           [[ "$configuration" == "release_arm64" ]] || title="$title, $configuration"
+          if [[ -n "$MATCH_APPSTORE" ]]; then
+            # The TestFlight build's twin; a run whose upload failed leaves its number free, so the next one reuses the release.
+            tag="ecogram-$telegram-$build"
+            if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+              gh release upload "$tag" "artifacts/$ipa" --repo "$GITHUB_REPOSITORY" --clobber
+              exit 0
+            fi
+            gh release create "$tag" "artifacts/$ipa" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$title" --notes "Unsigned IPA, sign it with your installer before use. The same build as TestFlight $telegram ($build)."
+            exit 0
+          fi
           gh release create "$tag" "artifacts/$ipa" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$title" --notes "Unsigned IPA, sign it with your installer before use." --prerelease
