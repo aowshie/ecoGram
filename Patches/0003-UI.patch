@@ -2352,7 +2352,7 @@ index 860250c30b1007684b4bb56eee33417cdcb3a6ee..6804902807474c927781f0e88306df25
          "//submodules/Display",
          "//submodules/SSignalKit/SwiftSignalKit",
 diff --git a/submodules/TelegramUI/Components/Chat/ChatMessageBubbleItemNode/Sources/ChatMessageBubbleItemNode.swift b/submodules/TelegramUI/Components/Chat/ChatMessageBubbleItemNode/Sources/ChatMessageBubbleItemNode.swift
-index 6013f52575888b23cd4854b22a2275c8dd945021..71e3e5cdad963c183df7917dc53029c168a9a3a1 100644
+index 6013f52575888b23cd4854b22a2275c8dd945021..1fecb5b0cf1beac351b14a62eae3deef02554373 100644
 --- a/submodules/TelegramUI/Components/Chat/ChatMessageBubbleItemNode/Sources/ChatMessageBubbleItemNode.swift
 +++ b/submodules/TelegramUI/Components/Chat/ChatMessageBubbleItemNode/Sources/ChatMessageBubbleItemNode.swift
 @@ -1,4 +1,5 @@
@@ -2369,7 +2369,7 @@ index 6013f52575888b23cd4854b22a2275c8dd945021..71e3e5cdad963c183df7917dc53029c1
  
  /// Without bubbles, the time after the author's name (and a post's views after it), as offsets from the end of the name.
  private struct BubblelessHeaderTime {
-@@ -608,6 +610,17 @@ private func mapVisibility(_ visibility: ListViewItemNodeVisibility, boundsSize:
+@@ -608,6 +610,20 @@ private func mapVisibility(_ visibility: ListViewItemNodeVisibility, boundsSize:
      }
  }
  
@@ -2377,8 +2377,11 @@ index 6013f52575888b23cd4854b22a2275c8dd945021..71e3e5cdad963c183df7917dc53029c1
 +/// bigger than the star. The profile's 22pt badges beside its 26pt star are the proportion kept here.
 +private let ecoBubbleBadgeSide: CGFloat = 17.0
 +
-+private func ecoAuthorBadges(_ message: Message) -> EcoTitleBadges {
-+    guard let author = message.author, author.id.namespace == Namespaces.Peer.CloudUser else {
++/// The badges of the author whose name the bubble shows: Telegram's `effectiveAuthor`, the one its Premium star and
++/// emoji status belong to. In Saved Messages and Replies that is a forward's original author, not `message.author`
++/// (the account itself).
++private func ecoAuthorBadges(_ author: Peer?) -> EcoTitleBadges {
++    guard let author, author.id.namespace == Namespaces.Peer.CloudUser else {
 +        return .empty
 +    }
 +    return EcoTitleBadges.resolve(id: author.id.id._internalGetInt64Value(), isChannel: false)
@@ -2387,7 +2390,7 @@ index 6013f52575888b23cd4854b22a2275c8dd945021..71e3e5cdad963c183df7917dc53029c1
  public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewItemNode {
      public class ContentContainer {
          public let contentMessageStableId: UInt32
-@@ -845,6 +858,8 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -845,6 +861,8 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
      private var ephemeralBadgeIconNode: UIImageView?
  
      private var credibilityIconView: ComponentHostView<Empty>?
@@ -2396,7 +2399,7 @@ index 6013f52575888b23cd4854b22a2275c8dd945021..71e3e5cdad963c183df7917dc53029c1
      private var credibilityIconComponent: EmojiStatusComponent?
      private var credibilityIconContent: EmojiStatusComponent.Content?
      private var credibilityButtonNode: HighlightTrackingButtonNode?
-@@ -1683,6 +1698,22 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -1683,6 +1701,22 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
          }
      }
      
@@ -2419,7 +2422,7 @@ index 6013f52575888b23cd4854b22a2275c8dd945021..71e3e5cdad963c183df7917dc53029c1
      override public func asyncLayout() -> (_ item: ChatMessageItem, _ params: ListViewItemLayoutParams, _ mergedTop: ChatMessageMerge, _ mergedBottom: ChatMessageMerge, _ dateHeaderAtBottom: ChatMessageHeaderSpec) -> (ListViewItemNodeLayout, (ListViewItemUpdateAnimation, ListViewItemApply, Bool) -> Void) {
          var currentContentClassesPropertiesAndLayouts: [(Message, AnyClass, Bool, Int?, (_ item: ChatMessageBubbleContentItem, _ layoutConstants: ChatMessageItemLayoutConstants, _ preparePosition: ChatMessageBubblePreparePosition, _ messageSelection: Bool?, _ constrainedSize: CGSize, _ avatarInset: CGFloat) -> (ChatMessageBubbleContentProperties, CGSize?, CGFloat, (CGSize, ChatMessageBubbleContentPosition) -> (CGFloat, (CGFloat) -> (CGSize, (ListViewItemUpdateAnimation, Bool, ListViewItemApply?) -> Void))))] = []
          for contentNode in self.contentNodes {
-@@ -1986,7 +2017,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -1986,7 +2020,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
              if let channel = firstMessage.peers[firstMessage.id.peerId] as? TelegramChannel, case let .broadcast(info) = channel.info {
                  if isEphemeralMessage {
                      overrideEffectiveAuthor = true
@@ -2428,7 +2431,7 @@ index 6013f52575888b23cd4854b22a2275c8dd945021..71e3e5cdad963c183df7917dc53029c1
                      var allowAuthor = incoming
                      overrideEffectiveAuthor = true
                      
-@@ -2179,7 +2210,9 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -2179,7 +2213,9 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
          }
          
          if isPreview {
@@ -2439,7 +2442,7 @@ index 6013f52575888b23cd4854b22a2275c8dd945021..71e3e5cdad963c183df7917dc53029c1
              needsSummarizeButton = false
          }
          let isAd = item.content.firstMessage.adAttribute != nil
-@@ -2251,6 +2284,12 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -2251,6 +2287,12 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
          
          tmpWidth -= deliveryFailedInset
  
@@ -2452,7 +2455,7 @@ index 6013f52575888b23cd4854b22a2275c8dd945021..71e3e5cdad963c183df7917dc53029c1
          var maximumContentWidth = floor(tmpWidth - layoutConstants.bubble.edgeInset * 3.0 - layoutConstants.bubble.contentInsets.left - layoutConstants.bubble.contentInsets.right - avatarInset)
          if (needsShareButton && !isSidePanelOpen) {
              maximumContentWidth -= 10.0
-@@ -2679,7 +2718,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -2679,7 +2721,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
          } else {
              bubbleReactions = ReactionsMessageAttribute(canViewList: false, isTags: false, reactions: [], recentPeers: [], topPeers: [])
          }
@@ -2461,7 +2464,7 @@ index 6013f52575888b23cd4854b22a2275c8dd945021..71e3e5cdad963c183df7917dc53029c1
              if incoming {
                  bottomNodeMergeStatus = .Left
              } else {
-@@ -2688,6 +2727,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -2688,6 +2730,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
          }
          
          var currentCredibilityIcon: (EmojiStatusComponent.Content, UIColor?)?
@@ -2469,7 +2472,7 @@ index 6013f52575888b23cd4854b22a2275c8dd945021..71e3e5cdad963c183df7917dc53029c1
          // The author's third-party verification icon, drawn left of the name. A channel's own posts carry no badges
          // beside its name (the chat header shows them), so it is the effective author's only.
          var authorVerificationIconFileId: Int64?
-@@ -2918,13 +2958,24 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -2918,13 +2961,24 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
          var mosaicStatusSizeAndApply: (CGSize, (ListViewItemUpdateAnimation) -> ChatMessageDateAndStatusNode)?
          
          if let mosaicRange = mosaicRange {
@@ -2497,7 +2500,7 @@ index 6013f52575888b23cd4854b22a2275c8dd945021..71e3e5cdad963c183df7917dc53029c1
              
              let framesAndPositions = innerFramesAndPositions.map { ($0.0.offsetBy(dx: layoutConstants.image.bubbleInsets.left, dy: layoutConstants.image.bubbleInsets.top), $0.1) }
              
-@@ -2973,7 +3024,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -2973,7 +3027,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                  }
                  
                  let dateFormat: MessageTimestampStatusFormat
@@ -2506,7 +2509,7 @@ index 6013f52575888b23cd4854b22a2275c8dd945021..71e3e5cdad963c183df7917dc53029c1
                      dateFormat = .full
                  } else if let subject = item.associatedData.subject, case let .messageOptions(_, _, info) = subject, case .forward = info {
                      dateFormat = .minimal
-@@ -3003,7 +3054,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -3003,7 +3057,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                  let statusSuggestedWidthAndContinue = mosaicStatusLayout(ChatMessageDateAndStatusNode.Arguments(
                      context: item.context,
                      presentationData: item.presentationData,
@@ -2515,18 +2518,18 @@ index 6013f52575888b23cd4854b22a2275c8dd945021..71e3e5cdad963c183df7917dc53029c1
                      impressionCount: !item.presentationData.isPreview ? viewCount : nil,
                      dateText: dateText,
                      type: statusType,
-@@ -3160,6 +3211,10 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -3160,6 +3214,10 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                          credibilityIconWidth += 20.0
                      }
                  }
-+                ecoBadges = viaSuffix == nil ? ecoAuthorBadges(item.message) : .empty
++                ecoBadges = viaSuffix == nil ? ecoAuthorBadges(effectiveAuthor) : .empty
 +                if !ecoBadges.isEmpty {
 +                    credibilityIconWidth += ecoBadges.totalWidth(side: ecoBubbleBadgeSide, spacing: 3.0) + 3.0
 +                }
                  
                  let rankBadgeSizeAndApply = rankBadgeLayout(TextNodeLayoutArguments(attributedString: rankBadgeString, backgroundColor: nil, maximumNumberOfLines: 1, truncationType: .end, constrainedSize: CGSize(width: max(0, maximumNodeWidth - layoutConstants.text.bubbleInsets.left - layoutConstants.text.bubbleInsets.right), height: CGFloat.greatestFiniteMagnitude), alignment: .natural, cutout: nil, insets: UIEdgeInsets()))
                  if rankBadgeSizeAndApply.0.size.width > 0.0 {
-@@ -3220,7 +3275,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -3220,7 +3278,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                      // baseline. It is just the time: who signed a post and when a message was edited are at the top of
                      // its context menu. A post keeps its view count after it: an eye and a short number.
                      let dateFont = Font.regular(chatMessageBubblelessHeaderTimeFontSize(baseDisplaySize: item.presentationData.fontSize.baseDisplaySize))
@@ -2535,7 +2538,7 @@ index 6013f52575888b23cd4854b22a2275c8dd945021..71e3e5cdad963c183df7917dc53029c1
                      let dateLayout = bubblelessHeaderDateLayout ?? TextNode.asyncLayout(nil)
                      let dateSizeAndApply = dateLayout(TextNodeLayoutArguments(attributedString: NSAttributedString(string: timeText, font: dateFont, textColor: messageTheme.secondaryTextColor), backgroundColor: nil, maximumNumberOfLines: 1, truncationType: .end, constrainedSize: CGSize(width: max(0.0, maximumNodeWidth * 0.5), height: CGFloat.greatestFiniteMagnitude), alignment: .natural, cutout: nil, insets: UIEdgeInsets()))
                      var rankSpace: CGFloat = 0.0
-@@ -3691,7 +3746,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -3691,7 +3749,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
          }
          
          var reactionButtonsFinalize: ((CGFloat) -> (CGSize, (_ animation: ListViewItemUpdateAnimation) -> ChatMessageReactionButtonsNode))?
@@ -2544,7 +2547,7 @@ index 6013f52575888b23cd4854b22a2275c8dd945021..71e3e5cdad963c183df7917dc53029c1
              var centerAligned = false
              for media in item.message.media {
                  if let action = media as? TelegramMediaAction {
-@@ -3920,6 +3975,9 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -3920,6 +3978,9 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
              // edge; a call card (the one card with an action) is as wide as its line, and a giveaway keeps its own width.
              maxContentWidth = max(maxContentWidth, maximumContentWidth)
          }
@@ -2554,7 +2557,7 @@ index 6013f52575888b23cd4854b22a2275c8dd945021..71e3e5cdad963c183df7917dc53029c1
          
          var contentSize = CGSize(width: maxContentWidth, height: 0.0)
          var contentNodeFramesPropertiesAndApply: [(CGRect, ChatMessageBubbleContentProperties, Bool, (ListViewItemUpdateAnimation, Bool, ListViewItemApply?) -> Void)] = []
-@@ -4313,6 +4371,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -4313,6 +4374,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                  authorNameColor: authorNameColor,
                  layoutConstants: layoutConstants,
                  currentCredibilityIcon: currentCredibilityIcon,
@@ -2562,7 +2565,7 @@ index 6013f52575888b23cd4854b22a2275c8dd945021..71e3e5cdad963c183df7917dc53029c1
                  authorVerificationIcon: authorVerificationIcon,
                  rankBadgeNodeSizeApply: rankBadgeNodeSizeApply,
                  ephemeralBadgeNodeSizeApply: ephemeralBadgeNodeSizeApply,
-@@ -4343,7 +4402,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -4343,7 +4405,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                  mediaInfoOrigin: mediaInfoOrigin,
                  mediaInfoSizeAndApply: mediaInfoSizeApply,
                  needsSummarizeButton: needsSummarizeButton,
@@ -2571,7 +2574,7 @@ index 6013f52575888b23cd4854b22a2275c8dd945021..71e3e5cdad963c183df7917dc53029c1
                  shareButtonOffset: shareButtonOffset,
                  avatarOffset: avatarOffset,
                  hidesHeaders: hidesHeaders,
-@@ -4398,6 +4457,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -4398,6 +4460,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
          authorNameColor: UIColor?,
          layoutConstants: ChatMessageItemLayoutConstants,
          currentCredibilityIcon: (EmojiStatusComponent.Content, UIColor?)?,
@@ -2579,7 +2582,7 @@ index 6013f52575888b23cd4854b22a2275c8dd945021..71e3e5cdad963c183df7917dc53029c1
          authorVerificationIcon: EmojiStatusComponent.Content?,
          rankBadgeNodeSizeApply: (CGSize, () -> TextNode?, UIColor?),
          ephemeralBadgeNodeSizeApply: (CGSize, CGSize, () -> TextNode?),
-@@ -4624,6 +4684,10 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -4624,6 +4687,10 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
          var bubblelessLiftHeaderParts: [ChatMessageBubblelessLiftPart] = []
          var bubblelessLiftParts: [ChatMessageBubblelessLiftPart] = []
          var bubblelessLiftPartsByStableId: [UInt32: [ChatMessageBubblelessLiftPart]] = [:]
@@ -2590,7 +2593,7 @@ index 6013f52575888b23cd4854b22a2275c8dd945021..71e3e5cdad963c183df7917dc53029c1
          if let nameNode = nameNodeSizeApply.1() {
              strongSelf.nameNode = nameNode
              nameNode.displaysAsynchronously = !item.presentationData.isPreview && !item.presentationData.theme.theme.forceSync
-@@ -4634,6 +4698,9 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -4634,6 +4701,9 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
              var nameNodeFrame = CGRect(origin: CGPoint(x: contentOrigin.x + (bubblelessCardTopInset != nil ? 0.0 : layoutConstants.text.bubbleInsets.left), y: layoutConstants.bubble.contentInsets.top + nameNodeOriginY), size: nameNodeSizeApply.0)
              
              var nameNavigateButtonOffset: CGFloat = currentCredibilityIcon == nil ? 4.0 : 28.0
@@ -2600,7 +2603,7 @@ index 6013f52575888b23cd4854b22a2275c8dd945021..71e3e5cdad963c183df7917dc53029c1
              nameNavigateButtonOffset += 34.0
              
              if hasTitleAvatar {
-@@ -4928,9 +4995,9 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -4928,9 +4998,9 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                      containerSize: CGSize(width: 20.0, height: 20.0)
                  )
                  
@@ -2612,7 +2615,7 @@ index 6013f52575888b23cd4854b22a2275c8dd945021..71e3e5cdad963c183df7917dc53029c1
                  }
                  animation.animator.updateFrame(layer: credibilityIconView.layer, frame: credibilityIconFrame, completion: nil)
                  
-@@ -4979,6 +5046,17 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -4979,6 +5049,17 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                  strongSelf.credibilityHighlightNode?.removeFromSupernode()
                  strongSelf.credibilityHighlightNode = nil
              }
@@ -2630,7 +2633,7 @@ index 6013f52575888b23cd4854b22a2275c8dd945021..71e3e5cdad963c183df7917dc53029c1
              
              var boostCount: Int = 0
              if incoming {
-@@ -6683,7 +6761,9 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -6683,7 +6764,9 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
          switch recognizer.state {
          case .ended:
              if let (gesture, location) = recognizer.lastRecognizedGestureAndLocation, let item = self.item {
@@ -2641,7 +2644,7 @@ index 6013f52575888b23cd4854b22a2275c8dd945021..71e3e5cdad963c183df7917dc53029c1
                      if case .doubleTap = gesture {
                          self.mainContainerNode.cancelGesture()
                      }
-@@ -9354,3 +9434,29 @@ private func bubblelessPanePath(size: CGSize, radii: ChatMessageBubblelessCorner
+@@ -9354,3 +9437,29 @@ private func bubblelessPanePath(size: CGSize, radii: ChatMessageBubblelessCorner
      path.closeSubpath()
      return path
  }
@@ -5814,6 +5817,19 @@ index 7fc6ee30b4cb857332749f0e7efd7f5e1f4af472..33ddb2012267020296b70d018fad2340
                  parts.append(formatPhoneNumber(context: context, number: phone))
              }
              if let username = user.addressName, !username.isEmpty {
+diff --git a/submodules/TelegramUI/Components/StorageUsageScreen/BUILD b/submodules/TelegramUI/Components/StorageUsageScreen/BUILD
+index 9ea321a379440562b83a3f1dfce7e974a25766f6..98483255c64b0eb3f974eda0a9f3fe03ab05f6af 100644
+--- a/submodules/TelegramUI/Components/StorageUsageScreen/BUILD
++++ b/submodules/TelegramUI/Components/StorageUsageScreen/BUILD
+@@ -52,6 +52,8 @@ swift_library(
+         "//submodules/TelegramUI/Components/LiquidLens",
+         "//submodules/TelegramUI/Components/EdgeEffect",
+         "//submodules/TelegramUI/Components/ChatMediaSend",
++        "//EcoGram/Streaks:EcoStreaks",
++        "//EcoGram/Strings:EcoStrings",
+     ],
+     visibility = [
+         "//visibility:public",
 diff --git a/submodules/TelegramUI/Components/StorageUsageScreen/Sources/PieChartComponent.swift b/submodules/TelegramUI/Components/StorageUsageScreen/Sources/PieChartComponent.swift
 index ededc64931df2a2a9a00d030ec91564fe3d93592..71e81e08440aa1c0c4bfbbd37267380fb5d3ce2c 100644
 --- a/submodules/TelegramUI/Components/StorageUsageScreen/Sources/PieChartComponent.swift
@@ -6183,10 +6199,73 @@ index cc856d8c6d59e0551215e72896fe09c9f38778e1..b7b35f2291c07f6f7d92a64fa78bfce7
      }
  }
 diff --git a/submodules/TelegramUI/Components/StorageUsageScreen/Sources/StorageUsageScreen.swift b/submodules/TelegramUI/Components/StorageUsageScreen/Sources/StorageUsageScreen.swift
-index 85259ebb70a3835b0d09ca74cb9349712ad285c4..620e0fc1863172359bb029ff0cc6abe62aa7af9c 100644
+index 85259ebb70a3835b0d09ca74cb9349712ad285c4..0ccfcb122ba34d5f807224aa556e788603068605 100644
 --- a/submodules/TelegramUI/Components/StorageUsageScreen/Sources/StorageUsageScreen.swift
 +++ b/submodules/TelegramUI/Components/StorageUsageScreen/Sources/StorageUsageScreen.swift
-@@ -1359,7 +1359,7 @@ final class StorageUsageScreenComponent: Component {
+@@ -28,6 +28,8 @@ import BottomButtonPanelComponent
+ import GlassBackgroundComponent
+ import EdgeEffect
+ import MessageWidgetStorage
++import EcoStreaks
++import EcoStrings
+ import ChatMediaSend
+ 
+ #if DEBUG
+@@ -279,6 +281,9 @@ final class StorageUsageScreenComponent: Component {
+         case avatars
+         case misc
+         case stories
++        /// ecoGram's counted chat streaks: listed for the whole app only, and never selected at first, so clearing the
++        /// cache keeps them unless picked.
++        case ecoStreaks
+         
+         var color: UIColor {
+             switch self {
+@@ -300,6 +305,8 @@ final class StorageUsageScreenComponent: Component {
+                 return UIColor(rgb: 0xFF9500)
+             case .stories:
+                 return UIColor(rgb: 0xFF2D55)
++            case .ecoStreaks:
++                return UIColor(rgb: 0xFF6B1A)
+             }
+         }
+         
+@@ -323,6 +330,8 @@ final class StorageUsageScreenComponent: Component {
+                 return strings.StorageManagement_SectionMiscellaneous
+             case .stories:
+                 return strings.StorageManagement_SectionStories
++            case .ecoStreaks:
++                return EcoStrings(languageCode: strings.baseLanguageCode).get(.usageStreaks)
+             }
+         }
+         
+@@ -346,6 +355,8 @@ final class StorageUsageScreenComponent: Component {
+                 return "Settings/Storage/ParticleOther"
+             case .stories:
+                 return "Settings/Storage/ParticleOther"
++            case .ecoStreaks:
++                return "Settings/Storage/ParticleOther"
+             }
+         }
+     }
+@@ -361,6 +372,8 @@ final class StorageUsageScreenComponent: Component {
+ 
+         let existingCategories: Set<Category>
+         private(set) var selectedCategories: Set<Category>
++        /// The streaks' size, on the whole app's screen; not in `existingCategories`, so not selected at first.
++        let ecoStreaksSize: Int64
+ 
+         let peerItems: StoragePeerListPanelComponent.Items?
+         let imageItems: StorageMediaGridPanelComponent.Items?
+@@ -447,6 +460,7 @@ final class StorageUsageScreenComponent: Component {
+             }
+             self.existingCategories = existingCategories
+             self.selectedCategories = existingCategories
++            self.ecoStreaksSize = peerId == nil ? EcoStreaks.shared.storageSize : 0
+             
+             if self.peerId != nil {
+                 var selectedMessages = self.selectionState.selectedMessages
+@@ -1359,7 +1373,7 @@ final class StorageUsageScreenComponent: Component {
                  .stories
              ]
              
@@ -6195,7 +6274,29 @@ index 85259ebb70a3835b0d09ca74cb9349712ad285c4..620e0fc1863172359bb029ff0cc6abe6
              
              var totalSize: Int64 = 0
              var totalSelectedCategorySize: Int64 = 0
-@@ -1409,7 +1409,7 @@ final class StorageUsageScreenComponent: Component {
+@@ -1370,6 +1384,12 @@ final class StorageUsageScreenComponent: Component {
+                         totalSelectedCategorySize += value.size
+                     }
+                 }
++                if aggregatedData.ecoStreaksSize != 0 {
++                    totalSize += aggregatedData.ecoStreaksSize
++                    if aggregatedData.selectedCategories.isEmpty || aggregatedData.selectedCategories.contains(.ecoStreaks) {
++                        totalSelectedCategorySize += aggregatedData.ecoStreaksSize
++                    }
++                }
+                 
+                 for category in allCategories {
+                     let mappedCategory: StorageUsageStats.CategoryKey
+@@ -1390,7 +1410,7 @@ final class StorageUsageScreenComponent: Component {
+                         mappedCategory = .misc
+                     case .stories:
+                         mappedCategory = .stories
+-                    case .other:
++                    case .other, .ecoStreaks:
+                         continue
+                     }
+                     
+@@ -1409,16 +1429,32 @@ final class StorageUsageScreenComponent: Component {
                      }
                      
                      if categorySize != 0 {
@@ -6204,8 +6305,26 @@ index 85259ebb70a3835b0d09ca74cb9349712ad285c4..620e0fc1863172359bb029ff0cc6abe6
                              key: category, color: category.color, title: category.title(strings: environment.strings), size: categorySize, sizeFraction: categoryFraction, isSelected: aggregatedData.selectedCategories.contains(category), subcategories: []))
                      }
                  }
-@@ -1418,7 +1418,7 @@ final class StorageUsageScreenComponent: Component {
-             self.chartHasData = !listCategories.isEmpty
+             }
+             
+-            self.chartHasData = !listCategories.isEmpty
++            // Kept out of the sizes' order and of Other, whose box would show unchecked with it unselected; listed last.
++            var ecoStreaksCategory: StorageCategoriesComponent<Category>.CategoryData?
++            if let aggregatedData = self.aggregatedData, aggregatedData.ecoStreaksSize != 0 {
++                let isSelected = aggregatedData.selectedCategories.contains(.ecoStreaks)
++                let fraction: Double
++                if !aggregatedData.selectedCategories.isEmpty && !isSelected {
++                    fraction = 0.0
++                } else if totalSelectedCategorySize == 0 {
++                    fraction = 0.0
++                } else {
++                    fraction = Double(aggregatedData.ecoStreaksSize) / Double(totalSelectedCategorySize)
++                }
++                ecoStreaksCategory = StorageCategoriesComponent<Category>.CategoryData(
++                    key: .ecoStreaks, color: Category.ecoStreaks.color, title: Category.ecoStreaks.title(strings: environment.strings), size: aggregatedData.ecoStreaksSize, sizeFraction: fraction, isSelected: isSelected, subcategories: [])
++            }
++            
++            self.chartHasData = !listCategories.isEmpty || ecoStreaksCategory != nil
              listCategories.sort(by: { $0.size > $1.size })
              
 -            var otherListCategories: [StorageCategoriesComponent.CategoryData] = []
@@ -6213,7 +6332,7 @@ index 85259ebb70a3835b0d09ca74cb9349712ad285c4..620e0fc1863172359bb029ff0cc6abe6
              if listCategories.count > 5 {
                  for i in (4 ..< listCategories.count).reversed() {
                      otherListCategories.insert(listCategories[i], at: 0)
-@@ -1454,7 +1454,7 @@ final class StorageUsageScreenComponent: Component {
+@@ -1454,9 +1490,12 @@ final class StorageUsageScreenComponent: Component {
                      listColor = Category.misc.color
                  }
                  
@@ -6221,8 +6340,76 @@ index 85259ebb70a3835b0d09ca74cb9349712ad285c4..620e0fc1863172359bb029ff0cc6abe6
 +                listCategories.append(StorageCategoriesComponent<Category>.CategoryData(
                      key: Category.other, color: listColor, title: Category.other.title(strings: environment.strings), size: totalOtherSize, sizeFraction: categoryFraction, isSelected: isSelected, subcategories: otherListCategories))
              }
++            if let ecoStreaksCategory {
++                listCategories.append(ecoStreaksCategory)
++            }
              
-@@ -3609,7 +3609,7 @@ private final class MultiplePeerAvatarsContextItemNode: ASDisplayNode, ContextMe
+             var otherSum: CGFloat = 0.0
+             var otherRealSum: CGFloat = 0.0
+@@ -1484,6 +1523,13 @@ final class StorageUsageScreenComponent: Component {
+             if !listCategories.isEmpty {
+                 chartItems.append(PieChartComponent.ChartData.Item(id: AnyHashable(Category.other), displayValue: otherRealSum, displaySize: totalOtherSize, value: self.isOtherCategoryExpanded ? 0.0 : otherSum, color: Category.misc.color, particle: Category.misc.particle, title: Category.misc.title(strings: environment.strings), mergeable: false, mergeFactor: 1.0))
+             }
++            if let ecoStreaksCategory {
++                var chartItem = PieChartComponent.ChartData.Item(id: AnyHashable(Category.ecoStreaks), displayValue: ecoStreaksCategory.sizeFraction, displaySize: ecoStreaksCategory.size, value: ecoStreaksCategory.sizeFraction, color: ecoStreaksCategory.color, particle: Category.ecoStreaks.particle, title: ecoStreaksCategory.title, mergeable: false, mergeFactor: 1.0)
++                if chartItem.value > 0.00001 {
++                    chartItem.value = max(chartItem.value, 0.01)
++                }
++                chartItems.append(chartItem)
++            }
+             
+             let chartData = PieChartComponent.ChartData(items: chartItems)
+             self.pieChartView.parentState = state
+@@ -2926,7 +2972,8 @@ final class StorageUsageScreenComponent: Component {
+             if let _ = aggregatedData.peerId {
+                 clearTitle = presentationData.strings.StorageManagement_ClearSelected
+             } else {
+-                if aggregatedData.selectedCategories == aggregatedData.existingCategories, fromCategories {
++                // As the categories' button words it: all only with the streaks picked too, when there are any.
++                if aggregatedData.selectedCategories.subtracting([.ecoStreaks]) == aggregatedData.existingCategories, aggregatedData.ecoStreaksSize == 0 || aggregatedData.selectedCategories.contains(.ecoStreaks), fromCategories {
+                     clearTitle = presentationData.strings.StorageManagement_ClearAll
+                 } else {
+                     clearTitle = presentationData.strings.StorageManagement_ClearSelected
+@@ -2979,6 +3026,8 @@ final class StorageUsageScreenComponent: Component {
+                         mappedCategories.append(.misc)
+                     case .stories:
+                         mappedCategories.append(.stories)
++                    case .ecoStreaks:
++                        break
+                     }
+                 }
+                 
+@@ -3030,6 +3079,8 @@ final class StorageUsageScreenComponent: Component {
+                             mappedCategories.append(.misc)
+                         case .stories:
+                             mappedCategories.append(.stories)
++                        case .ecoStreaks:
++                            break
+                         }
+                     }
+                     
+@@ -3051,7 +3102,7 @@ final class StorageUsageScreenComponent: Component {
+                             mappedCategory = .files
+                         case .music:
+                             mappedCategory = .music
+-                        case .other:
++                        case .other, .ecoStreaks:
+                             continue
+                         case .stickers:
+                             mappedCategory = .stickers
+@@ -3068,6 +3119,11 @@ final class StorageUsageScreenComponent: Component {
+                         }
+                     }
+                     
++                    if aggregatedData.selectedCategories.contains(.ecoStreaks) {
++                        totalSize += aggregatedData.ecoStreaksSize
++                        EcoStreaks.shared.clearStored()
++                    }
++                    
+                     if mappedCategories.contains(.misc) {
+                         // The misc clear empties the media box's caches; GIFs and Live Photo videos converted for sending
+                         // are kept outside it, in the legacy documents folder that all accounts share.
+@@ -3609,7 +3665,7 @@ private final class MultiplePeerAvatarsContextItemNode: ASDisplayNode, ContextMe
      }
  }
  
@@ -6231,7 +6418,7 @@ index 85259ebb70a3835b0d09ca74cb9349712ad285c4..620e0fc1863172359bb029ff0cc6abe6
      private let presentationData: PresentationData
      
      private let blurredView: BlurredBackgroundView
-@@ -3623,7 +3623,7 @@ private class StorageUsageClearProgressOverlayNode: ASDisplayNode {
+@@ -3623,7 +3679,7 @@ private class StorageUsageClearProgressOverlayNode: ASDisplayNode {
      
      private var validLayout: (CGSize, CGFloat)?
      
@@ -6240,7 +6427,7 @@ index 85259ebb70a3835b0d09ca74cb9349712ad285c4..620e0fc1863172359bb029ff0cc6abe6
          self.presentationData = presentationData
          
          self.blurredView = BlurredBackgroundView(color: presentationData.theme.list.plainBackgroundColor.withMultipliedAlpha(0.7), enableBlur: true)
-@@ -3662,7 +3662,7 @@ private class StorageUsageClearProgressOverlayNode: ASDisplayNode {
+@@ -3662,7 +3718,7 @@ private class StorageUsageClearProgressOverlayNode: ASDisplayNode {
      }
      
      private var progress: Float = 0.0
@@ -6249,7 +6436,7 @@ index 85259ebb70a3835b0d09ca74cb9349712ad285c4..620e0fc1863172359bb029ff0cc6abe6
          self.progress = progress
          
          if let (size, bottomInset) = self.validLayout {
-@@ -3670,7 +3670,7 @@ private class StorageUsageClearProgressOverlayNode: ASDisplayNode {
+@@ -3670,7 +3726,7 @@ private class StorageUsageClearProgressOverlayNode: ASDisplayNode {
          }
      }
      

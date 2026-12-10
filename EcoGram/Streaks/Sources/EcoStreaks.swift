@@ -100,6 +100,28 @@ public final class EcoStreaks {
         }
     }
 
+    // MARK: Storage
+
+    /// The bytes the counted streaks take on disk, as Storage Usage lists them.
+    public var storageSize: Int64 {
+        guard let stored = self.defaults.object(forKey: self.storageKey), let data = try? PropertyListSerialization.data(fromPropertyList: stored, format: .binary, options: 0) else {
+            return 0
+        }
+        return Int64(data.count)
+    }
+
+    /// Forgets every counted streak, from Storage Usage; chats count theirs again as they show.
+    public func clearStored() {
+        self.lock.lock()
+        self.entries.removeAll()
+        self.failedAt.removeAll()
+        self.lock.unlock()
+        self.defaults.removeObject(forKey: self.storageKey)
+        DispatchQueue.main.async {
+            NotificationCenter.default.post(name: EcoStreaks.didUpdate, object: nil)
+        }
+    }
+
     // MARK: Days
 
     private static let calendar: Calendar = {
