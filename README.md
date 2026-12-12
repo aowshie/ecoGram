@@ -26,7 +26,7 @@ Every setting lives in one ecoGram screen, grouped by category, each showing how
 
 AyuGram
 
-- ~~Ghost mode~~: removed, it breaks Telegram's API Terms of Service. Its code stays, switched off by `AyuSettings.ghostModeAvailable`
+- Ghost Mode is marked as removed in Settings. This branch contains no Ghost Mode implementation.
 - Deleted messages stay in the chat, marked as deleted
 - Edit history of edited messages, for channels optional
 - One-time and self-destructing photos and videos are kept and can be reopened
@@ -84,7 +84,7 @@ ecoGram
 
 ### <img src="Branding/Readme/ecogram.svg" width="20" height="20"> Notifications
 
-- Push notifications in App Store and TestFlight builds. Sideloaded builds use local notifications while ecoGram stays in the background, cleared once the chat is read elsewhere
+- Push notifications through APNs
 - <img src="Branding/Readme/swiftgram.png" width="14" height="14"> Hide the account name in notifications
 
 ### <img src="Branding/Readme/ecogram.svg" width="20" height="20"> Data and Storage
@@ -136,7 +136,6 @@ python -m Tools.ecogram export
 | `EcoGram/Settings/` | ecoGram settings |
 | `EcoGram/Preferences/` | Preferences |
 | `EcoGram/ContextMenu/` | Message menu |
-| `EcoGram/Notifications/` | Local notifications |
 | `EcoGram/Badges/` | ecoGram badges |
 | `EcoGram/Strings/` | Strings: en, ru, ja |
 | `Patches/` | Telegram patches |

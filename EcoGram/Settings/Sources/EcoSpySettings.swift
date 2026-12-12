@@ -9,7 +9,6 @@ import AyuSettingsUI
 import EcoPreferences
 import EcoStrings
 import EcoListUI
-import AyuSettings
 import PresentationDataUtils
 
 private enum EcoSpySection: Int32 {
@@ -99,14 +98,14 @@ func ecoSpyController(context: AccountContext) -> ViewController {
     var presentControllerImpl: ((ViewController) -> Void)?
     let arguments = EcoListArguments<EcoSettingsAction>(context: context, toggle: { _, _ in }, perform: { action in
         switch action {
-        case .ayuCategory(.ghost) where !AyuSettings.ghostModeAvailable:
+        case .ayuCategory(.ghost):
             let presentationData = context.sharedContext.currentPresentationData.with { $0 }
             let strings = EcoStrings(languageCode: presentationData.strings.baseLanguageCode)
             presentControllerImpl?(textAlertController(context: context, title: strings.get(.ghostMode), text: strings.get(.ghostRemovedText), actions: [
                 TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_OK, action: {})
             ]))
-        case let .ayuCategory(category):
-            pushControllerImpl?(ayuCategoryController(category, context: context))
+        case .ayuCategory(.history):
+            pushControllerImpl?(ayuHistoryController(context: context))
         case .protectedChats:
             pushControllerImpl?(ecoProtectedChatsController(context: context))
         default:

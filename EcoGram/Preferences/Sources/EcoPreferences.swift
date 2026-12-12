@@ -5,7 +5,6 @@ public final class EcoPreferences {
     public static let didChange = Notification.Name("ecogram.preferencesDidChange")
 
     private enum Key: String {
-        case backgroundNotifications
         case hideProfileShortcuts
         case islandAvatarAnimation
         case selectionOrder
@@ -36,7 +35,6 @@ public final class EcoPreferences {
         self.defaults.register(defaults: EcoPreferences.optionDefaults)
         self.sharedDefaults?.register(defaults: EcoPreferences.sharedOptionDefaults)
         self.defaults.register(defaults: [
-            Key.backgroundNotifications.name: true,
             Key.hideProfileShortcuts.name: false,
             Key.islandAvatarAnimation.name: true,
             Key.showEcoBadges.name: true,
@@ -46,20 +44,6 @@ public final class EcoPreferences {
             Key.forwardsProtectedAsShot.name: false
         ])
         self.applyContextMenuDefaults()
-    }
-
-    // App Store and TestFlight builds carry no embedded provisioning profile. They get real push
-    // notifications through APNs, and the silent-audio keep-alive behind local notifications is not
-    // allowed there (App Store Review Guideline 2.5.4), so it is disconnected in those builds.
-    public static let isStoreDistribution: Bool = Bundle.main.path(forResource: "embedded", ofType: "mobileprovision") == nil
-
-    public static var backgroundNotificationsAvailable: Bool {
-        return !EcoPreferences.isStoreDistribution
-    }
-
-    public var backgroundNotifications: Bool {
-        get { return EcoPreferences.backgroundNotificationsAvailable && self.defaults.bool(forKey: Key.backgroundNotifications.name) }
-        set { self.store(newValue, .backgroundNotifications) }
     }
 
     public var hideProfileShortcuts: Bool {

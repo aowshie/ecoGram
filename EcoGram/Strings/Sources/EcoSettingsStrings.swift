@@ -55,8 +55,6 @@ public struct EcoSettingsStrings {
         case networkHeader
         case uploadSpeedBoostFooter
         case hideStories
-        case storyStealthMode
-        case storyStealthModeFooter
         case secondsInMessages
         case wideChannelPosts
         case compactReactions
@@ -172,8 +170,6 @@ public struct EcoSettingsStrings {
         .networkHeader: ("NETWORK", "СЕТЬ", "ネットワーク"),
         .uploadSpeedBoostFooter: ("Uploads files in larger parts over more parallel connections.", "Файлы отправляются более крупными частями в несколько потоков.", "より大きな単位・多くの並列接続でファイルを送信します。"),
         .hideStories: ("Hide Stories", "Скрыть истории", "ストーリーを隠す"),
-        .storyStealthMode: ("Stealth Mode", "Режим инкогнито", "ステルスモード"),
-        .storyStealthModeFooter: ("Opens Telegram's stealth mode without Premium.", "Открывает режим инкогнито Telegram без Premium.", "PremiumなしでTelegramのステルスモードを使えます。"),
         .secondsInMessages: ("Seconds in Time", "Секунды во времени", "時刻に秒を表示"),
         .wideChannelPosts: ("Wide Channel Posts", "Широкие посты каналов", "チャンネル投稿を広く表示"),
         .compactReactions: ("Compact Reactions", "Компактные реакции", "コンパクトなリアクション"),

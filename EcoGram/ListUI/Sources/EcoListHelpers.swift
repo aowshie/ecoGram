@@ -7,7 +7,7 @@ import TelegramPresentationData
 import EcoStrings
 
 public func ecoCountLabel(_ strings: EcoStrings, enabled: Int, total: Int) -> String {
-    return String(format: strings.get(.ghostEnabledCount), enabled, total)
+    return String(format: strings.get(.enabledCount), enabled, total)
 }
 
 public func ecoStateLabel(_ presentationStrings: PresentationStrings, enabled: Int, total: Int) -> String {

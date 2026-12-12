@@ -6,20 +6,11 @@ public struct EcoStrings {
         case selectFromAuthor
         case ayuTitle
         case ghostMode
-        case ghostHideRead
-        case ghostHideOnline
-        case ghostHideTyping
-        case ghostHideStoryViews
-        case ghostKeepUnread
-        case ghostFooter
-        case ghostReadOnInteract
-        case ghostEssentials
         case spyEssentials
-        case ghostEnabledCount
+        case enabledCount
         case ghostRemoved
         case ghostRemovedText
         case historyTitle
-        case exceptionsFooter
         case historySaveDeleted
         case historySaveSelfDestructing
         case historySaveEdited
@@ -65,14 +56,10 @@ public struct EcoStrings {
         case labelDeleted
         case labelExpired
         case labelOneView
-        case notificationsHeader
-        case notificationsBackground
-        case notificationSettings
         case qrLoginStep1
         case qrLoginStep2
         case qrLoginStep3
         case qrLoginPhone
-        case notificationsFooter
         case chatHeader
         case selectionPanel
         case contextMenu
@@ -141,20 +128,11 @@ public struct EcoStrings {
         .settingsTitle: ("ecoGram", "ecoGram", "ecoGram"),
         .ayuTitle: ("AyuGram", "AyuGram", "AyuGram"),
         .ghostMode: ("Ghost Mode", "Режим призрака", "ゴーストモード"),
-        .ghostHideRead: ("Don't Read Messages", "Не читать сообщения", "メッセージを既読にしない"),
-        .ghostHideOnline: ("Don't Send Online", "Не отправлять онлайн", "オンラインを送信しない"),
-        .ghostHideTyping: ("Don't Send Typing", "Не отправлять «печатает»", "入力中を送信しない"),
-        .ghostHideStoryViews: ("Don't Read Stories", "Не читать истории", "ストーリーを既読にしない"),
-        .ghostKeepUnread: ("Keep Unread Locally", "Не читать у себя", "自分側でも未読のままにする"),
-        .ghostFooter: ("Others won't see that you are online, typing, reading their messages or viewing their stories. «Keep Unread Locally» leaves opened chats unread on this device too. «Read on Interact» marks a chat as read when you send a message to it.", "Собеседники не увидят, что вы в сети, печатаете, читаете их сообщения или смотрите истории. «Не читать у себя» оставляет открытые чаты непрочитанными и на этом устройстве. «Читать при ответе» отмечает чат прочитанным, когда вы отправляете в него сообщение.", "相手にオンライン、入力中、メッセージの既読、ストーリーの閲覧が表示されません。「自分側でも未読のままにする」をオンにすると、開いたチャットもこの端末で未読のままになります。「操作時に既読」はメッセージを送信したチャットを既読にします。"),
-        .ghostReadOnInteract: ("Read on Interact", "Читать при ответе", "操作時に既読"),
-        .ghostEssentials: ("GHOST ESSENTIALS", "ПРИЗРАК", "ゴースト"),
         .spyEssentials: ("SPY ESSENTIALS", "ШПИОН", "スパイ"),
-        .ghostEnabledCount: ("%d of %d enabled", "Включено %d из %d", "%d / %d 有効"),
+        .enabledCount: ("%d of %d enabled", "Включено %d из %d", "%d / %d 有効"),
         .ghostRemoved: ("Removed", "Удалён", "削除済み"),
         .ghostRemovedText: ("Ghost Mode was removed because it breaks Telegram's API Terms of Service: apps must show others when you read their messages, are online, typing or viewing their stories.", "Режим призрака удалён, потому что нарушает правила Telegram API: приложение должно показывать собеседникам, что вы прочитали сообщения, в сети, печатаете или смотрите их истории.", "ゴーストモードは Telegram API の利用規約に違反するため削除されました。既読、オンライン、入力中、ストーリーの閲覧は相手に表示される必要があります。"),
         .historyTitle: ("Message History", "История сообщений", "メッセージ履歴"),
-        .exceptionsFooter: ("Online status is shared by all chats and can only be changed in Ghost Mode settings.", "Онлайн-статус общий для всех чатов, он меняется только в настройках режима призрака.", "オンライン状態はすべてのチャット共通で、ゴーストモードの設定でのみ変更できます。"),
         .historySaveDeleted: ("Save Deleted Messages", "Сохранять удалённые", "削除されたメッセージを保存"),
         .historySaveSelfDestructing: ("Save Self-Destructing Messages", "Сохранять самоудаляющиеся", "自動削除メッセージを保存"),
         .historySaveEdited: ("Save Edit History", "Сохранять историю изменений", "編集履歴を保存"),
@@ -201,14 +179,10 @@ public struct EcoStrings {
         .labelDeleted: ("deleted", "удалено", "削除済み"),
         .labelExpired: ("expired", "истекло", "期限切れ"),
         .labelOneView: ("one view", "одноразовое", "1回表示"),
-        .notificationsHeader: ("NOTIFICATIONS", "УВЕДОМЛЕНИЯ", "通知"),
-        .notificationsBackground: ("Local Notifications", "Локальные уведомления", "ローカル通知"),
-        .notificationSettings: ("Notification Settings", "Настройки уведомлений", "通知設定"),
         .qrLoginStep1: ("Open Telegram on your phone", "Откройте Telegram на телефоне", "スマートフォンで Telegram を開きます"),
         .qrLoginStep2: ("Go to **Settings** > **Devices** > **Link Desktop Device**", "Перейдите в **Настройки** > **Устройства** > **Подключить устройство**", "**設定** > **デバイス** > **デスクトップ端末をリンク** を開きます"),
         .qrLoginStep3: ("Point your phone at this screen to confirm login", "Наведите телефон на этот экран, чтобы подтвердить вход", "このコードをスキャンしてログインを確認します"),
         .qrLoginPhone: ("Log in by Phone Number", "Войти по номеру телефона", "電話番号でログイン"),
-        .notificationsFooter: ("Keeps ecoGram running in the background with silent audio so new messages arrive as local notifications without any servers.", "ecoGram работает в фоне благодаря беззвучному звуку и показывает новые сообщения локальными уведомлениями, без серверов.", "無音のオーディオでecoGramをバックグラウンドで動作させ、サーバーを使わずに新着メッセージをローカル通知で表示します。"),
         .chatHeader: ("CHAT", "ЧАТ", "チャット"),
         .selectionPanel: ("Selection Bar", "Панель выделения", "選択バー"),
         .contextMenu: ("Message Menu", "Меню сообщения", "メッセージメニュー"),

@@ -30,17 +30,12 @@ enum EcoSettingsAction: Hashable {
 }
 
 private enum EcoSettingsSection: Int32 {
-    case notifications
     case storage
     case chat
     case interface
     case media
     case integrations
     case spy
-}
-
-private enum EcoToggle: String {
-    case localNotifications
 }
 
 typealias EcoSettingsEntry = EcoListEntry<EcoSettingsAction>
@@ -73,14 +68,6 @@ private func ecoSettingsEntries(strings: EcoStrings, presentationStrings: Presen
     func next() -> Int {
         order += 1
         return order
-    }
-
-    // The section only holds the sideload keep-alive toggle; store builds have no section at all.
-    if EcoPreferences.backgroundNotificationsAvailable {
-        let notifications = EcoSettingsSection.notifications.rawValue
-        entries.append(.header(section: notifications, order: next(), text: strings.get(.notificationsHeader)))
-        entries.append(.toggle(section: notifications, order: next(), key: EcoToggle.localNotifications.rawValue, title: strings.get(.notificationsBackground), value: preferences.backgroundNotifications, enabled: true))
-        entries.append(.notice(section: notifications, order: next(), text: strings.get(.notificationsFooter)))
     }
 
     let storage = EcoSettingsSection.storage.rawValue
@@ -140,16 +127,7 @@ private func ecoVersionText() -> String? {
     guard let build = (info?["CFBundleVersion"] as? String).flatMap({ Int($0) }), let telegram = info?["CFBundleShortVersionString"] as? String else {
         return nil
     }
-    // App Store builds carry the build number App Store Connect shows; sideload builds encode the CI run.
-    if EcoPreferences.isStoreDistribution {
-        return "ecoGram \(telegram) (\(build))"
-    }
-    guard build > 100_000 else {
-        return nil
-    }
-    let attempt = build % 10
-    let run = (build - 100_000) / 10
-    return "ecoGram \(telegram) (\(run)" + (attempt > 1 ? ".\(attempt)" : "") + ")"
+    return "ecoGram \(telegram) (\(build))"
 }
 
 private func ecoFeatureCategoryEntry(_ category: EcoFeatureCategory, section: Int32, order: Int, featureStrings: EcoSettingsStrings, presentationStrings: PresentationStrings, iconColor: UIColor, sections: [EcoFeatureSection], extra: (enabled: Int, total: Int) = (0, 0)) -> EcoSettingsEntry {
@@ -161,16 +139,6 @@ private func ecoFeatureCategoryEntry(_ category: EcoFeatureCategory, section: In
     return .category(section: section, order: order, action: .feature(category), icon: ecoOutlineIcon(category.icon, color: iconColor), title: category.title(featureStrings), subtitle: ecoCountLabel(EcoStrings(languageCode: featureStrings.languageCode), enabled: counts.enabled, total: counts.total), label: ecoStateLabel(presentationStrings, enabled: counts.enabled, total: counts.total))
 }
 
-private func ecoApplyToggle(_ key: String, _ value: Bool) {
-    let preferences = EcoPreferences.shared
-    switch EcoToggle(rawValue: key) {
-    case .localNotifications:
-        preferences.backgroundNotifications = value
-    case .none:
-        break
-    }
-}
-
 public func ecoSettingsController(context: AccountContext) -> ViewController {
     var pushControllerImpl: ((ViewController) -> Void)?
     var restartNoticeImpl: (() -> Void)?
@@ -179,7 +147,6 @@ public func ecoSettingsController(context: AccountContext) -> ViewController {
 
     let arguments = EcoListArguments<EcoSettingsAction>(context: context, toggle: { key, value in
         guard let toggle = searchToggles.with({ $0[key] }) else {
-            ecoApplyToggle(key, value)
             return
         }
         toggle.apply(value)
@@ -206,8 +173,10 @@ public func ecoSettingsController(context: AccountContext) -> ViewController {
             pushControllerImpl?(ecoBadgesController(context: context))
         case .spy:
             pushControllerImpl?(ecoSpyController(context: context))
-        case let .ayuCategory(category):
-            pushControllerImpl?(ayuCategoryController(category, context: context))
+        case .ayuCategory(.history):
+            pushControllerImpl?(ayuHistoryController(context: context))
+        case .ayuCategory(.ghost):
+            break
         case .protectedChats:
             pushControllerImpl?(ecoProtectedChatsController(context: context))
         }

@@ -65,7 +65,7 @@ private func ayuApplyHistoryToggle(_ key: String, _ value: Bool) {
     }
 }
 
-func ayuHistoryController(context: AccountContext) -> ViewController {
+public func ayuHistoryController(context: AccountContext) -> ViewController {
     var pushControllerImpl: ((ViewController) -> Void)?
 
     let arguments = AyuListArguments(context: context, toggle: ayuApplyHistoryToggle, perform: { action in

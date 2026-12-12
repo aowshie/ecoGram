@@ -186,13 +186,6 @@ func ecoFeatureSections(_ category: EcoFeatureCategory, strings: EcoSettingsStri
             EcoFeatureSection(header: s(.chatSwipeHeader), .toggles(swipeOptions))
         ]
     case .stories:
-        // Stealth mode is disconnected, see EcoPreferences.storyStealthAvailable.
-        // return [
-        //     EcoFeatureSection(.toggles([
-        //         EcoFeatureToggle(s(.hideStories), \.hideStories),
-        //         EcoFeatureToggle(s(.storyStealthMode), \.storyStealthMode)
-        //     ]), footer: s(.storyStealthModeFooter))
-        // ]
         return [
             EcoFeatureSection(.toggles([
                 EcoFeatureToggle(s(.hideStories), \.hideStories)
