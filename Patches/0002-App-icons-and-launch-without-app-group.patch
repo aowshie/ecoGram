@@ -8,7 +8,14 @@ diff --git a/submodules/SettingsUI/Sources/Themes/ThemeSettingsAppIconItem.swift
 index c7d79fbf9ba77ad193dbfba25899a2a5a2476727..ab18743ca993f7fe2c44739e46e1c5e8b85498f8 100644
 --- a/submodules/SettingsUI/Sources/Themes/ThemeSettingsAppIconItem.swift
 +++ b/submodules/SettingsUI/Sources/Themes/ThemeSettingsAppIconItem.swift
-@@ -387,6 +387,11 @@ class ThemeSettingsAppIconItemNode: ListViewItemNode, ItemListItemNode {
+@@ -8,5 +8,6 @@ import TelegramPresentationData
+ import ItemListUI
+ import PresentationDataUtils
+ import AppBundle
++import EcoAppIcon
+ 
+ private func generateBorderImage(theme: PresentationTheme, bordered: Bool, selected: Bool) -> UIImage? {
+@@ -387,6 +388,14 @@ class ThemeSettingsAppIconItemNode: ListViewItemNode, ItemListItemNode {
                              var name = "Icon"
                              var bordered = true
                              switch icon.name {
@@ -17,6 +24,9 @@ index c7d79fbf9ba77ad193dbfba25899a2a5a2476727..ab18743ca993f7fe2c44739e46e1c5e8
 +                                    bordered = false
 +                                case "EcoLight":
 +                                    name = item.strings.Appearance_ThemeCarouselDay
++                                case let ecoName where ecoName.hasPrefix("Eco"):
++                                    name = EcoAppIconTitles.title(ecoName, languageCode: item.strings.baseLanguageCode)
++                                    bordered = ecoName == "EcoLightPlain"
                                  case "BlueIcon":
                                      name = item.strings.Appearance_AppIconDefault
                                  case "BlackIcon":
@@ -48,7 +58,7 @@ index 6444271d57e366de89bc3974befc5873eccec2cc..b22828e8934f8a1740d9000d616886e2
              self.mainWindow?.presentNative(UIAlertController(title: nil, message: "Error 2", preferredStyle: .alert))
              return true
          }
-@@ -995,25 +1003,10 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
+@@ -995,25 +1003,18 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
              self.window?.rootViewController?.dismiss(animated: true, completion: nil)
          }, getAvailableAlternateIcons: {
              if #available(iOS 10.3, *) {
@@ -63,7 +73,15 @@ index 6444271d57e366de89bc3974befc5873eccec2cc..b22828e8934f8a1740d9000d616886e2
 -                    PresentationAppIcon(name: "BlackFilledIcon", imageName: "BlackFilledIcon")
 +                return [
 +                    PresentationAppIcon(name: "EcoDark", imageName: "EcoDark", isDefault: true),
-+                    PresentationAppIcon(name: "EcoLight", imageName: "EcoLight")
++                    PresentationAppIcon(name: "EcoLight", imageName: "EcoLight"),
++                    PresentationAppIcon(name: "EcoBlue", imageName: "EcoBlue"),
++                    PresentationAppIcon(name: "EcoMidnight", imageName: "EcoMidnight"),
++                    PresentationAppIcon(name: "EcoGold", imageName: "EcoGold"),
++                    PresentationAppIcon(name: "EcoDarkPlain", imageName: "EcoDarkPlain"),
++                    PresentationAppIcon(name: "EcoLightPlain", imageName: "EcoLightPlain"),
++                    PresentationAppIcon(name: "EcoBluePlain", imageName: "EcoBluePlain"),
++                    PresentationAppIcon(name: "EcoMidnightPlain", imageName: "EcoMidnightPlain"),
++                    PresentationAppIcon(name: "EcoGoldPlain", imageName: "EcoGoldPlain")
                  ]
 -                if buildConfig.isInternalBuild {
 -                    icons.append(PresentationAppIcon(name: "WhiteFilledIcon", imageName: "WhiteFilledIcon"))

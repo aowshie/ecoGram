@@ -1,0 +1,5 @@
+<svg width="1024" height="1024" viewBox="0 0 1024 1024" fill="none" xmlns="http://www.w3.org/2000/svg">
+<rect width="1024" height="1024" fill="url(#bg)"/>
+<path transform="translate(504 522) scale(1.4) translate(-512 -512)" d="M634.121 354.612C661.221 345.759 677.283 360.114 668.664 387.038C647.028 454.698 604.543 578.121 577.54 656.054C570.468 676.438 537.744 675.64 529.528 655.686C515.431 621.473 494.679 581.645 466.357 552.616C439.274 524.863 401.35 504.798 367.676 491.079C347.167 482.723 346.441 448.605 367.514 441.731L634.121 354.607V354.612Z" fill="#FFFFFF" stroke-width="76.4448" stroke-linejoin="round" stroke="#FFFFFF"/>
+<defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1024" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#22325A"/><stop offset="1" stop-color="#070B18"/></linearGradient></defs>
+</svg>

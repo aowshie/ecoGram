@@ -9,7 +9,18 @@ from .shell import run
 
 ICON_SOURCES = BRANDING / "Icon"
 COMPOSER_LAYERS = ("plane.svg", "braces.svg")
-ALTERNATE_ICONS = {"EcoDark": "dark.svg", "EcoLight": "light.svg"}
+ALTERNATE_ICONS = {
+    "EcoDark": "dark.svg",
+    "EcoLight": "light.svg",
+    "EcoBlue": "blue.svg",
+    "EcoMidnight": "midnight.svg",
+    "EcoGold": "gold.svg",
+    "EcoDarkPlain": "dark-plain.svg",
+    "EcoLightPlain": "light-plain.svg",
+    "EcoBluePlain": "blue-plain.svg",
+    "EcoMidnightPlain": "midnight-plain.svg",
+    "EcoGoldPlain": "gold-plain.svg",
+}
 # File name suffixes and pixel sizes, named like upstream .alticon folders: iPhone, iPad, iPad Pro.
 ALTERNATE_SIZES = {"@2x": 120, "@3x": 180, "Ipad": 76, "Ipad@2x": 152, "LargeIpad@2x": 167}
 LOCATION_ALWAYS_KEY = "    <key>NSLocationAlwaysUsageDescription</key>\n"
