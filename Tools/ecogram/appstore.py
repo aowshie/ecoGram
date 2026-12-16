@@ -7,6 +7,7 @@ Reads its secrets from the environment:
 import base64
 import json
 import os
+import plistlib
 import secrets
 import time
 import urllib.parse
@@ -19,6 +20,9 @@ from .shell import run
 API = "https://api.appstoreconnect.apple.com/v1"
 KEYCHAIN = "ecogram-signing.keychain-db"
 EXTENSIONS = ("Share", "NotificationContent", "NotificationService", "Widget", "SiriIntents", "BroadcastUpload")
+# Lets the notification service extension drop service pushes (read history, deleted messages) by handing iOS empty
+# content. The extension takes its entitlements from its profile, so the profile must carry it.
+FILTERING_ENTITLEMENT = "com.apple.developer.usernotifications.filtering"
 
 
 def _env(name: str) -> str:
@@ -82,6 +86,23 @@ def _download_profiles(target: Path) -> None:
     for identifier, profile in found.items():
         (target / f"{identifier}.mobileprovision").write_bytes(base64.b64decode(profile["attributes"]["profileContent"]))
         print(f"profile {profile['attributes']['name']} for {identifier}")
+    _check_notification_filtering(target / f"{branding().bundle_id}.NotificationService.mobileprovision")
+
+
+def _profile_entitlements(profile: Path) -> dict:
+    data = profile.read_bytes()
+    start, end = data.find(b"<?xml"), data.rfind(b"</plist>")
+    if start < 0 or end < 0:
+        raise RuntimeError(f"{profile.name} holds no readable property list")
+    return plistlib.loads(data[start:end + len(b"</plist>")]).get("Entitlements", {})
+
+
+def _check_notification_filtering(profile: Path) -> None:
+    if _profile_entitlements(profile).get(FILTERING_ENTITLEMENT) is not True:
+        raise RuntimeError(
+            f"{profile.stem} profile lacks {FILTERING_ENTITLEMENT}: turn on Notification Service Extension Filtering "
+            "for that App ID under Additional Capabilities in the developer portal, then regenerate its App Store profile"
+        )
 
 
 def _import_certificate(certs: Path) -> None:
