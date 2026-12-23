@@ -118,6 +118,12 @@ python -m Tools.ecogram prepare
 TELEGRAM_API_ID=… TELEGRAM_API_HASH=… python -m Tools.ecogram build
 ```
 
+For the iOS Simulator on an Apple silicon Mac, this writes `artifacts/simulator/ecoGram.app` and picks up changes in `EcoGram/` without another `prepare`:
+
+```bash
+TELEGRAM_API_ID=… TELEGRAM_API_HASH=… python -m Tools.ecogram simulator
+```
+
 Editing patches: check out the pinned Telegram release with patches applied, commit changes there, then write them back to `Patches/`.
 
 ```bash

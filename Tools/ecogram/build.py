@@ -4,10 +4,11 @@ import os
 import plistlib
 import shutil
 import sys
+import tempfile
 import zipfile
 from pathlib import Path
 
-from . import appstore as appstore_api, bazel, config, sideload
+from . import appstore as appstore_api, bazel, config, sideload, workspace
 from .shell import run
 
 
@@ -55,6 +56,56 @@ def _app_info(ipa: Path, bundle_id: str) -> dict:
     return {key: info.get(key) for key in ("CFBundleIdentifier", "CFBundleDisplayName", "CFBundleShortVersionString", "CFBundleVersion")}
 
 
+def _write_configuration(tree: Path, appstore: bool) -> Path:
+    path = tree / "build-input/ecogram-configuration.json"
+    path.parent.mkdir(exist_ok=True)
+    path.touch(mode=0o600)
+    path.chmod(0o600)
+    path.write_text(json.dumps(config.make_configuration(appstore=appstore)), encoding="utf-8")
+    return path
+
+
+def _remove_configuration(tree: Path) -> None:
+    (tree / "build-input/ecogram-configuration.json").unlink(missing_ok=True)
+    (tree / "build-input/configuration-repository/variables.bzl").unlink(missing_ok=True)
+
+
+def run_simulator_build(tree: Path, output: Path) -> Path:
+    """Builds a debug app for the iOS Simulator from the current EcoGram sources."""
+    if sys.platform != "darwin":
+        raise RuntimeError("iOS builds require macOS with Xcode")
+    tree, output = tree.resolve(), output.resolve()
+    versions = _versions(tree)
+    _check_xcode(versions)
+    brand = config.branding()
+    config.telegram_credentials()
+    workspace.install_sources(tree)
+    try:
+        configuration_file = _write_configuration(tree, appstore=False)
+        with bazel.unsigned_build(tree, bazel.SIMULATOR_RC):
+            make = [sys.executable, "-u", "build-system/Make/Make.py", f"--bazel={bazel.locate(tree, versions)}"]
+            if cache := os.environ.get("ECOGRAM_BAZEL_CACHE"):
+                make.append(f"--cacheDir={cache}")
+            run([*make, "build", f"--configurationPath={configuration_file}", "--xcodeManagedCodesigning",
+                 f"--buildNumber={_build_number()}", "--configuration=debug_sim_arm64"], cwd=tree)
+    finally:
+        _remove_configuration(tree)
+    built = tree / "bazel-bin/Telegram/Telegram.ipa"
+    if not built.is_file():
+        raise RuntimeError("Build finished without bazel-bin/Telegram/Telegram.ipa")
+    _app_info(built, brand.bundle_id)
+    output.mkdir(parents=True, exist_ok=True)
+    target = output / f"{brand.artifact_prefix}.app"
+    with tempfile.TemporaryDirectory(dir=output) as temporary:
+        run(["ditto", "-x", "-k", built, temporary])
+        app = next((Path(temporary) / "Payload").glob("*.app"))
+        if target.exists():
+            shutil.rmtree(target)
+        app.rename(target)
+    print(f"built {target}")
+    return target
+
+
 def run_build(tree: Path, output: Path, configuration: str, signing: Path | None = None) -> Path:
     """Builds an unsigned IPA for sideloading, or with signing (a --codesigningInformationPath directory) an App Store IPA."""
     if sys.platform != "darwin":
@@ -78,10 +129,7 @@ def run_build(tree: Path, output: Path, configuration: str, signing: Path | None
         number = _build_number()
         build_name = _build_name()
     output.mkdir(parents=True, exist_ok=True)
-    configuration_file = tree / "build-input/ecogram-configuration.json"
-    configuration_file.parent.mkdir(exist_ok=True)
-    configuration_file.write_text(json.dumps(config.make_configuration(appstore=appstore)), encoding="utf-8")
-    configuration_file.chmod(0o600)
+    configuration_file = _write_configuration(tree, appstore=appstore)
     try:
         with bazel.signed_build(tree) if appstore else bazel.unsigned_build(tree):
             make = [sys.executable, "-u", "build-system/Make/Make.py", f"--bazel={bazel.locate(tree, versions)}"]
@@ -94,8 +142,7 @@ def run_build(tree: Path, output: Path, configuration: str, signing: Path | None
                 run([*make, "generateProject", *common, "--disableProvisioningProfiles"], cwd=tree)
             run([*make, "build", *common, f"--configuration={configuration}"], cwd=tree)
     finally:
-        configuration_file.unlink(missing_ok=True)
-        (tree / "build-input/configuration-repository/variables.bzl").unlink(missing_ok=True)
+        _remove_configuration(tree)
     built = tree / "bazel-bin/Telegram/Telegram.ipa"
     if not built.is_file():
         raise RuntimeError("Build finished without bazel-bin/Telegram/Telegram.ipa")

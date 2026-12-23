@@ -17,6 +17,11 @@ UNSIGNED_RC = "\n".join((
     "build --experimental_disk_cache_gc_max_size=6G",
     "build --@build_bazel_rules_swift//swift:copt=-no-warnings-as-errors",
 ))
+# A local Mac runs a little more in parallel than the CI limits above; later lines win.
+SIMULATOR_RC = "\n".join((
+    "build --jobs=4",
+    "build --worker_max_instances=SwiftCompile=2",
+))
 
 PROFILE_GUARD = (
     "    if platform_prerequisites.platform.is_device:\n"
@@ -29,7 +34,7 @@ UNSIGNED_GUARD = PROFILE_GUARD.replace(
 
 
 @contextmanager
-def unsigned_build(tree: Path) -> Iterator[None]:
+def unsigned_build(tree: Path, extra_rc: str = "") -> Iterator[None]:
     rc = tree / ".bazelrc"
     rules = tree / "build-system/bazel-rules/rules_apple/apple/internal/ios_rules.bzl"
     original_rc, original_rules = rc.read_bytes(), rules.read_bytes()
@@ -38,7 +43,7 @@ def unsigned_build(tree: Path) -> Iterator[None]:
         raise RuntimeError("rules_apple provisioning guard changed upstream, update Tools/ecogram/bazel.py")
     try:
         rules.write_text(rules_text.replace(PROFILE_GUARD, UNSIGNED_GUARD), encoding="utf-8")
-        rc.write_bytes(original_rc + b"\n" + UNSIGNED_RC.encode() + b"\n")
+        rc.write_bytes(original_rc + b"\n" + UNSIGNED_RC.encode() + b"\n" + extra_rc.encode() + b"\n")
         yield
     finally:
         rules.write_bytes(original_rules)

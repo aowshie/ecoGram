@@ -35,6 +35,11 @@ def command_build(args: argparse.Namespace) -> None:
     build.run_build(args.tree, args.output, args.configuration, signing=args.signing)
 
 
+def command_simulator(args: argparse.Namespace) -> None:
+    from . import build
+    build.run_simulator_build(args.tree, args.output)
+
+
 def command_signing(args: argparse.Namespace) -> None:
     from . import appstore
     print(f"signing ready in {appstore.prepare_signing(args.output)}")
@@ -73,6 +78,11 @@ def parser() -> argparse.ArgumentParser:
     build.add_argument("--configuration", choices=["release_arm64", "debug_arm64"], default="release_arm64")
     build.add_argument("--signing", type=Path, help="App Store build signed with the profiles and certificate in this directory (see signing)")
     build.set_defaults(handler=command_build)
+
+    simulator = commands.add_parser("simulator", help="build a debug app for the iOS Simulator on an Apple silicon Mac")
+    simulator.add_argument("--tree", **tree)
+    simulator.add_argument("--output", type=Path, default=Path("artifacts/simulator"))
+    simulator.set_defaults(handler=command_simulator)
 
     signing = commands.add_parser("signing", help="download App Store profiles and import the distribution certificate")
     signing.add_argument("--output", type=Path, default=Path(".work/signing"))
