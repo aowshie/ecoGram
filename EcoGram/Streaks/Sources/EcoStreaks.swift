@@ -19,13 +19,15 @@ public struct EcoStreak: Equatable {
 /// request Telegram itself loads chats with, newest first. A day is decided as soon as both sides are seen on it; the
 /// next page then starts at that day's beginning (`offset_date`), so a busy day costs one request rather than a page per
 /// hundred of its messages. The result is kept on the device with the day it was counted through, and a later count
-/// stops where the kept streak begins. Chats whose newest message is older than yesterday have no streak and cost
+/// stops where the kept streak begins. A count that runs out of requests keeps the days it has and goes on from there in
+/// its next turn, after the other chats waiting; its streak shows once it is whole. Chats whose newest message is older than yesterday have no streak and cost
 /// nothing.
 public final class EcoStreaks {
     public static let shared = EcoStreaks()
     public static let didUpdate = Notification.Name("ecogram.streaksDidUpdate")
 
     private static let pageSize: Int32 = 100
+    /// Requests a chat gets per turn.
     private static let maxRequestsPerChat = 400
     private static let maxDays = 3650
     private static let requestSpacing: Double = 0.25
@@ -41,29 +43,32 @@ public final class EcoStreaks {
     }
 
     /// `streak` days in a row, the latest of them `anchorDay`, as counted on `throughDay`; `checkedTimestamp` is the
-    /// newest chat message that count had seen. No streak is `streak` 0.
+    /// newest chat message that count had seen. No streak is `streak` 0. Until `isComplete`, the streak is at least this
+    /// long and the days before it are still to be counted.
     private struct Entry {
         var streak: Int
         var anchorDay: Int
         var throughDay: Int
         var checkedTimestamp: Int32
+        var isComplete: Bool
 
         var encoded: [Int] {
-            return [self.streak, self.anchorDay, self.throughDay, Int(self.checkedTimestamp)]
+            return [self.streak, self.anchorDay, self.throughDay, Int(self.checkedTimestamp)] + (self.isComplete ? [] : [0])
         }
 
-        init(streak: Int, anchorDay: Int, throughDay: Int, checkedTimestamp: Int32) {
+        init(streak: Int, anchorDay: Int, throughDay: Int, checkedTimestamp: Int32, isComplete: Bool) {
             self.streak = streak
             self.anchorDay = anchorDay
             self.throughDay = throughDay
             self.checkedTimestamp = checkedTimestamp
+            self.isComplete = isComplete
         }
 
         init?(_ values: [Int]) {
-            guard values.count == 4 else {
+            guard values.count == 4 || values.count == 5 else {
                 return nil
             }
-            self.init(streak: values[0], anchorDay: values[1], throughDay: values[2], checkedTimestamp: Int32(clamping: values[3]))
+            self.init(streak: values[0], anchorDay: values[1], throughDay: values[2], checkedTimestamp: Int32(clamping: values[3]), isComplete: values.count == 4)
         }
     }
 
@@ -169,7 +174,7 @@ public final class EcoStreaks {
 
         if let lastTimestamp, EcoStreaks.day(lastTimestamp) >= today - 1 {
             let needsCount: Bool
-            if let entry {
+            if let entry, entry.isComplete {
                 // Settled for today once both wrote today; otherwise a newer message, or a new day, may change it.
                 needsCount = entry.anchorDay < today && (lastTimestamp > entry.checkedTimestamp || entry.throughDay < today)
             } else {
@@ -178,11 +183,11 @@ public final class EcoStreaks {
             if needsCount {
                 self.enqueue(Job(key: key, engine: engine, peerId: peerId, lastTimestamp: lastTimestamp))
             }
-        } else if lastTimestamp == nil, entry == nil {
+        } else if lastTimestamp == nil, entry?.isComplete != true {
             self.enqueue(Job(key: key, engine: engine, peerId: peerId, lastTimestamp: 0))
         }
 
-        guard let entry, entry.streak > 0, entry.anchorDay >= today - 1 else {
+        guard let entry, entry.isComplete, entry.streak > 0, entry.anchorDay >= today - 1 else {
             return nil
         }
         return EcoStreak(count: entry.streak, isAtRisk: entry.anchorDay < today)
@@ -223,7 +228,7 @@ public final class EcoStreaks {
         let previous = self.entries[job.key]
         self.lock.unlock()
 
-        let counter = StreakCounter(engine: job.engine, peerId: job.peerId, previous: previous.flatMap { $0.streak > 0 ? (streak: $0.streak, anchorDay: $0.anchorDay) : nil }, queue: self.queue)
+        let counter = StreakCounter(engine: job.engine, peerId: job.peerId, previous: previous.flatMap { $0.streak > 0 ? $0 : nil }, queue: self.queue)
         self.currentCounter = counter
         counter.run(completion: { [weak self] result in
             guard let self else {
@@ -231,15 +236,18 @@ public final class EcoStreaks {
             }
             self.currentCounter = nil
             self.lock.lock()
-            self.queued.remove(job.key)
             var changed = false
-            if let result {
-                let entry = Entry(streak: result.streak, anchorDay: result.anchorDay, throughDay: result.throughDay, checkedTimestamp: max(job.lastTimestamp, previous?.checkedTimestamp ?? 0))
-                changed = previous?.streak != entry.streak || previous?.anchorDay != entry.anchorDay
-                self.entries[job.key] = entry
-                self.failedAt[job.key] = nil
+            if let entry = result.entry {
+                let checkedTimestamp = max(job.lastTimestamp, previous?.checkedTimestamp ?? 0)
+                self.entries[job.key] = Entry(streak: entry.streak, anchorDay: entry.anchorDay, throughDay: entry.throughDay, checkedTimestamp: checkedTimestamp, isComplete: entry.isComplete)
+                changed = previous?.streak != entry.streak || previous?.anchorDay != entry.anchorDay || previous?.isComplete != entry.isComplete
+            }
+            self.failedAt[job.key] = result.isFailed ? CFAbsoluteTimeGetCurrent() : nil
+            if let entry = result.entry, !entry.isComplete, !result.isFailed {
+                // Out of requests, not out of days: the rest is counted after the chats already waiting.
+                self.jobs.append(job)
             } else {
-                self.failedAt[job.key] = CFAbsoluteTimeGetCurrent()
+                self.queued.remove(job.key)
             }
             let stored = Dictionary(uniqueKeysWithValues: self.entries.map { ($0.key.storageKey, $0.value.encoded) })
             self.lock.unlock()
@@ -255,20 +263,28 @@ public final class EcoStreaks {
         })
     }
 
-    fileprivate struct Result {
-        let streak: Int
-        let anchorDay: Int
-        let throughDay: Int
+    /// What a count leaves: the entry to keep, if any, and whether to wait before trying again.
+    private struct Result {
+        let entry: Entry?
+        let isFailed: Bool
+    }
+
+    private enum PageOutcome {
+        case decided
+        case failed
+        case outOfRequests
     }
 
     /// Walks back day by day from today, reading the history as far as each day needs.
     private final class StreakCounter {
         private let engine: TelegramEngine
         private let peerId: EnginePeer.Id
-        private let previous: (streak: Int, anchorDay: Int)?
+        private let previous: Entry?
         private let queue: Queue
         private let disposable = MetaDisposable()
         private var requests = 0
+        /// The count has reached the unfinished one kept from an earlier turn, and goes on before it.
+        private var hasJoinedPrevious = false
 
         /// Days on which the account wrote, and on which the other side did.
         private var outgoingDays = Set<Int>()
@@ -278,21 +294,21 @@ public final class EcoStreaks {
         private var oldestId: Int32?
         private var exhausted = false
 
-        init(engine: TelegramEngine, peerId: EnginePeer.Id, previous: (streak: Int, anchorDay: Int)?, queue: Queue) {
+        init(engine: TelegramEngine, peerId: EnginePeer.Id, previous: Entry?, queue: Queue) {
             self.engine = engine
             self.peerId = peerId
             self.previous = previous
             self.queue = queue
         }
 
-        func run(completion: @escaping (Result?) -> Void) {
+        func run(completion: @escaping (Result) -> Void) {
             let today = EcoStreaks.today
-            self.ensureDecided(day: today, completion: { [weak self] ok in
+            self.ensureDecided(day: today, completion: { [weak self] outcome in
                 guard let self else {
                     return
                 }
-                guard ok else {
-                    completion(nil)
+                guard case .decided = outcome else {
+                    completion(Result(entry: nil, isFailed: true))
                     return
                 }
                 // While today is open a streak is not lost yet: without both today, it counts back from yesterday.
@@ -316,40 +332,66 @@ public final class EcoStreaks {
             return false
         }
 
-        private func count(from start: Int, day: Int, streak: Int, today: Int, completion: @escaping (Result?) -> Void) {
+        private func count(from start: Int, day: Int, streak: Int, today: Int, completion: @escaping (Result) -> Void) {
             // The day a kept streak ends on: it goes on from there, without reading what it already counted.
             if let previous = self.previous, day == previous.anchorDay {
-                completion(Result(streak: streak + previous.streak, anchorDay: start, throughDay: today))
+                if previous.isComplete {
+                    completion(self.complete(streak: streak + previous.streak, anchorDay: start, today: today))
+                } else {
+                    self.hasJoinedPrevious = true
+                    self.count(from: start, day: day - previous.streak, streak: streak + previous.streak, today: today, completion: completion)
+                }
                 return
             }
             if streak >= EcoStreaks.maxDays {
-                completion(Result(streak: streak, anchorDay: start, throughDay: today))
+                completion(self.complete(streak: streak, anchorDay: start, today: today))
                 return
             }
-            self.ensureDecided(day: day, completion: { [weak self] ok in
+            self.ensureDecided(day: day, completion: { [weak self] outcome in
                 guard let self else {
                     return
                 }
-                guard ok else {
-                    completion(nil)
+                guard case .decided = outcome else {
+                    completion(self.interrupted(outcome, streak: streak, anchorDay: start, today: today))
                     return
                 }
                 if self.bothWrote(day) {
                     self.count(from: start, day: day - 1, streak: streak + 1, today: today, completion: completion)
                 } else {
-                    completion(Result(streak: streak, anchorDay: streak > 0 ? start : Int.min / 2, throughDay: today))
+                    completion(self.complete(streak: streak, anchorDay: streak > 0 ? start : Int.min / 2, today: today))
                 }
             })
         }
 
-        /// Reads pages of history until `day` is decided; false when a request failed or the budget ran out.
-        private func ensureDecided(day: Int, completion: @escaping (Bool) -> Void) {
+        private func complete(streak: Int, anchorDay: Int, today: Int) -> Result {
+            return Result(entry: Entry(streak: streak, anchorDay: anchorDay, throughDay: today, checkedTimestamp: 0, isComplete: true), isFailed: false)
+        }
+
+        /// A count that stopped before the streak's first day keeps what it has, unless that would replace a longer
+        /// kept count it has not reached yet. Without a new day counted it is a failure, so it cannot go round for ever.
+        private func interrupted(_ outcome: PageOutcome, streak: Int, anchorDay: Int, today: Int) -> Result {
+            let isOutOfRequests: Bool
+            if case .outOfRequests = outcome {
+                isOutOfRequests = true
+            } else {
+                isOutOfRequests = false
+            }
+            let counted = self.hasJoinedPrevious ? streak - (self.previous?.streak ?? 0) : streak
+            guard counted > 0, self.previous == nil || self.hasJoinedPrevious || isOutOfRequests else {
+                return Result(entry: nil, isFailed: true)
+            }
+            let entry = Entry(streak: streak, anchorDay: anchorDay, throughDay: today, checkedTimestamp: 0, isComplete: false)
+            return Result(entry: entry, isFailed: !isOutOfRequests)
+        }
+
+        /// Reads pages of history until `day` is decided, a request fails or this turn's requests run out.
+        private func ensureDecided(day: Int, completion: @escaping (PageOutcome) -> Void) {
             if self.isDecided(day) {
-                completion(true)
+                completion(.decided)
                 return
             }
             if self.requests >= EcoStreaks.maxRequestsPerChat {
-                completion(false)
+                completion(.outOfRequests)
                 return
             }
             self.requests += 1
@@ -376,7 +418,7 @@ public final class EcoStreaks {
                     return
                 }
                 guard let page else {
-                    completion(false)
+                    completion(.failed)
                     return
                 }
                 for message in page where !message.isService {

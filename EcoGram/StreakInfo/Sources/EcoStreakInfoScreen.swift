@@ -8,14 +8,13 @@ import BalancedTextComponent
 import BundleIconComponent
 import GlassBarButtonComponent
 import ButtonComponent
-import LottieComponent
 import AccountContext
 import TelegramPresentationData
 import EcoStreaks
 import EcoStrings
 
 /// What a streak's fire in a profile opens: the fire, how many days in a row the user and this person have written, and
-/// a button that closes it, in the sheet Telegram's own info screens use (`PeerCopyProtectionInfoScreen`).
+/// a button that closes it, with every colour the fire takes to swipe through (`EcoStreakCarouselComponent`), in the sheet Telegram's own info screens use (`PeerCopyProtectionInfoScreen`).
 private final class EcoStreakInfoSheetContent: CombinedComponent {
     typealias EnvironmentType = ViewControllerComponentContainer.Environment
 
@@ -39,9 +38,18 @@ private final class EcoStreakInfoSheetContent: CombinedComponent {
         return true
     }
 
+    final class State: ComponentState {
+        /// The fire swiped to, or nil for the streak's own.
+        var selectedTier: Int?
+    }
+
+    func makeState() -> State {
+        return State()
+    }
+
     static var body: Body {
         let closeButton = Child(GlassBarButtonComponent.self)
-        let icon = Child(LottieComponent.self)
+        let carousel = Child(EcoStreakCarouselComponent.self)
         let title = Child(BalancedTextComponent.self)
         let text = Child(BalancedTextComponent.self)
         let button = Child(ButtonComponent.self)
@@ -49,6 +57,7 @@ private final class EcoStreakInfoSheetContent: CombinedComponent {
         return { context in
             let environment = context.environment[ViewControllerComponentContainer.Environment.self].value
             let component = context.component
+            let state = context.state
             let theme = environment.theme
             let strings = environment.strings
             let ecoStrings = EcoProfileStrings(languageCode: strings.baseLanguageCode)
@@ -57,22 +66,51 @@ private final class EcoStreakInfoSheetContent: CombinedComponent {
             let textColor = theme.actionSheet.primaryTextColor
             let secondaryTextColor = theme.actionSheet.secondaryTextColor
 
+            let streak = component.streak
+            let currentTier = EcoStreakStyle.tier(streak.count)
+            let selectedTier = state.selectedTier
+            let levelText: (Int?) -> String = { tier in
+                if tier == nil && streak.isAtRisk {
+                    return ecoStrings.get(.streakAtRisk)
+                }
+                let tier = tier ?? currentTier
+                let start = EcoStreakStyle.levels[tier - 1]
+                if tier > currentTier {
+                    return ecoStrings.streakLevelText(.streakLevelLocked, days: start - streak.count)
+                } else if tier < currentTier {
+                    return ecoStrings.streakLevelText(.streakLevelOpen, days: start)
+                } else if tier < EcoStreakStyle.levels.count {
+                    return ecoStrings.streakLevelText(.streakNextLevel, days: EcoStreakStyle.levels[tier] - streak.count)
+                } else {
+                    return ecoStrings.get(.streakLastLevel)
+                }
+            }
+
             var contentSize = CGSize(width: context.availableSize.width, height: 33.0)
 
-            let icon = icon.update(
-                component: LottieComponent(
-                    content: LottieComponent.AppBundleContent(name: EcoStreakStyle.animationName(component.streak)),
-                    startingPosition: .begin,
-                    loop: true
+            let carousel = carousel.update(
+                component: EcoStreakCarouselComponent(
+                    streak: streak,
+                    selectedTier: selectedTier ?? currentTier,
+                    theme: theme,
+                    accessibilityLabel: ecoStrings.streakDays(EcoStreakStyle.levels[(selectedTier ?? currentTier) - 1]),
+                    accessibilityValue: levelText(selectedTier),
+                    select: { [weak state] tier in
+                        guard let state else {
+                            return
+                        }
+                        state.selectedTier = tier == currentTier ? nil : tier
+                        state.updated(transition: .immediate)
+                    }
                 ),
-                availableSize: CGSize(width: 120.0, height: 120.0),
-                transition: context.transition
+                availableSize: CGSize(width: context.availableSize.width, height: 174.0),
+                transition: .immediate
             )
-            context.add(icon
-                .position(CGPoint(x: context.availableSize.width / 2.0, y: contentSize.height + icon.size.height / 2.0))
+            context.add(carousel
+                .position(CGPoint(x: context.availableSize.width / 2.0, y: contentSize.height + carousel.size.height / 2.0))
             )
-            contentSize.height += icon.size.height
-            contentSize.height += 26.0
+            contentSize.height += carousel.size.height
+            contentSize.height += 18.0
 
             let title = title.update(
                 component: BalancedTextComponent(
@@ -89,24 +127,22 @@ private final class EcoStreakInfoSheetContent: CombinedComponent {
             )
             contentSize.height += title.size.height
 
-            // A streak that ends tonight says what keeps it, as its grey fire does.
-            if component.streak.isAtRisk {
-                contentSize.height += 12.0
-                let text = text.update(
-                    component: BalancedTextComponent(
-                        text: .plain(NSAttributedString(string: ecoStrings.get(.streakAtRisk), font: Font.regular(15.0), textColor: secondaryTextColor)),
-                        horizontalAlignment: .center,
-                        maximumNumberOfLines: 0,
-                        lineSpacing: 0.2
-                    ),
-                    availableSize: CGSize(width: context.availableSize.width - textSideInset * 2.0, height: context.availableSize.height),
-                    transition: .immediate
-                )
-                context.add(text
-                    .position(CGPoint(x: context.availableSize.width / 2.0, y: contentSize.height + text.size.height / 2.0))
-                )
-                contentSize.height += text.size.height
-            }
+            // The text is about the fire on show: a streak that ends tonight says what keeps it, as its grey fire does.
+            contentSize.height += 12.0
+            let text = text.update(
+                component: BalancedTextComponent(
+                    text: .plain(NSAttributedString(string: levelText(selectedTier), font: Font.regular(15.0), textColor: secondaryTextColor)),
+                    horizontalAlignment: .center,
+                    maximumNumberOfLines: 0,
+                    lineSpacing: 0.2
+                ),
+                availableSize: CGSize(width: context.availableSize.width - textSideInset * 2.0, height: context.availableSize.height),
+                transition: .immediate
+            )
+            context.add(text
+                .position(CGPoint(x: context.availableSize.width / 2.0, y: contentSize.height + text.size.height / 2.0))
+            )
+            contentSize.height += text.size.height
             contentSize.height += 30.0
 
             let closeButton = closeButton.update(

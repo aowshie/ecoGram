@@ -11,6 +11,10 @@ public struct EcoProfileStrings {
         case integrationCopied
         case streakText
         case streakAtRisk
+        case streakNextLevel
+        case streakLastLevel
+        case streakLevelOpen
+        case streakLevelLocked
     }
 
     private static let table: [Key: (en: String, ru: String, ja: String)] = [
@@ -22,7 +26,11 @@ public struct EcoProfileStrings {
         .registeredOn: ("Registered", "Регистрация", "登録日"),
         .integrationCopied: ("Link copied to clipboard.", "Ссылка скопирована в буфер обмена.", "リンクをクリップボードにコピーしました。"),
         .streakText: ("You and {name} have been chatting for {days} in a row", "Вы общаетесь с {name} уже {days} подряд", "{name}さんと{days}連続でやり取りしています"),
-        .streakAtRisk: ("Write to each other today, or the streak ends at midnight.", "Напишите друг другу сегодня, иначе серия сгорит в полночь.", "今日お互いにメッセージを送らないと、深夜0時に連続記録が途切れます。")
+        .streakAtRisk: ("Write to each other today, or the streak ends at midnight.", "Напишите друг другу сегодня, иначе серия сгорит в полночь.", "今日お互いにメッセージを送らないと、深夜0時に連続記録が途切れます。"),
+        .streakNextLevel: ("{days} until the next fire", "Ещё {days} до следующего огонька", "次の炎まであと{days}"),
+        .streakLastLevel: ("You have the last fire. Nothing left to unlock!", "Это последний огонёк, открыты все!", "最後の炎です。すべて解放しました！"),
+        .streakLevelOpen: ("Unlocked: a streak of {days}", "Открыт: серия {days}", "解放済み：連続{days}"),
+        .streakLevelLocked: ("Locked: {days} to go", "Заблокирован: ещё {days}", "未解放：あと{days}")
     ]
 
     private let strings: EcoStrings
@@ -48,6 +56,15 @@ public struct EcoProfileStrings {
     /// "You and Anna have been chatting for 12 days in a row", the days in the language's plural form.
     public func streakText(name: String, days: Int) -> String {
         return self.get(.streakText).replacingOccurrences(of: "{name}", with: name).replacingOccurrences(of: "{days}", with: self.days(days))
+    }
+
+    /// A streak string with a number of days in it.
+    public func streakLevelText(_ key: Key, days: Int) -> String {
+        return self.get(key).replacingOccurrences(of: "{days}", with: self.days(days))
+    }
+
+    public func streakDays(_ count: Int) -> String {
+        return self.days(count)
     }
 
     private func days(_ count: Int) -> String {

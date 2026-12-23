@@ -4,30 +4,32 @@ import AsyncDisplayKit
 import AnimatedStickerNode
 import TelegramAnimatedStickerNode
 
-/// The fire and the day count shown after a name. Its colour moves on with the streak: orange, then pink from 10 days,
-/// purple from 30 and blue from 100: one fire, recoloured per tier (`EcoStreakIcon1…4`, animated `EcoStreak1…4.tgs`). A streak that ends tonight
-/// unless both write today is grey (`EcoStreakIcon0`).
+/// The fire and the day count shown after a name. Its colour moves on with the streak, on the days in `levels`, round
+/// the colour wheel from fire's own orange: gold, emerald, turquoise, blue, indigo, purple, pink, then black. It is one fire, recoloured per tier (`EcoStreakIcon1…9`,
+/// animated `EcoStreak1…9.tgs`). A streak that ends tonight unless both write today is grey (`EcoStreakIcon0`).
 public enum EcoStreakStyle {
+    /// The day each colour starts on, tier 1 first.
+    public static let levels: [Int] = [1, 10, 25, 30, 50, 100, 200, 365, 500]
+
     public static func tier(_ streak: Int) -> Int {
-        switch streak {
-        case ..<10:
-            return 1
-        case ..<30:
-            return 2
-        case ..<100:
-            return 3
-        default:
-            return 4
-        }
+        return max(1, self.levels.filter { $0 <= streak }.count)
+    }
+
+    public static func icon(tier: Int) -> UIImage? {
+        return UIImage(named: "EcoStreakIcon\(tier)")
+    }
+
+    public static func animationName(tier: Int) -> String {
+        return "EcoStreak\(tier)"
     }
 
     public static func icon(_ streak: EcoStreak) -> UIImage? {
-        return UIImage(named: streak.isAtRisk ? "EcoStreakIcon0" : "EcoStreakIcon\(self.tier(streak.count))")
+        return self.icon(tier: streak.isAtRisk ? 0 : self.tier(streak.count))
     }
 
-    /// The same fire animated (`EcoStreak0…4.tgs`), its first frame the still icon.
+    /// The same fire animated (`EcoStreak0…9.tgs`), its first frame the still icon.
     public static func animationName(_ streak: EcoStreak) -> String {
-        return streak.isAtRisk ? "EcoStreak0" : "EcoStreak\(self.tier(streak.count))"
+        return self.animationName(tier: streak.isAtRisk ? 0 : self.tier(streak.count))
     }
 
     /// The count's colour, the fire's own middle tone, darker on light backgrounds so it stays readable.
@@ -35,21 +37,40 @@ public enum EcoStreakStyle {
         if streak.isAtRisk {
             return isDark ? UIColor(rgb: 0x8E8E93) : UIColor(rgb: 0x8A8A8E)
         }
+        return self.color(tier: self.tier(streak.count), isDark: isDark)
+    }
+
+    public static func color(tier: Int, isDark: Bool) -> UIColor {
         let light: UIColor
         let dark: UIColor
-        switch self.tier(streak.count) {
+        switch tier {
         case 1:
             light = UIColor(rgb: 0xE8590C)
             dark = UIColor(rgb: 0xFF8A3D)
         case 2:
-            light = UIColor(rgb: 0xD6336C)
-            dark = UIColor(rgb: 0xFF5C9A)
+            light = UIColor(rgb: 0xB07800)
+            dark = UIColor(rgb: 0xFFC933)
         case 3:
-            light = UIColor(rgb: 0x9C36B5)
-            dark = UIColor(rgb: 0xC77DFF)
-        default:
+            light = UIColor(rgb: 0x2B8A3E)
+            dark = UIColor(rgb: 0x51CF66)
+        case 4:
+            light = UIColor(rgb: 0x0C8599)
+            dark = UIColor(rgb: 0x3BC9DB)
+        case 5:
             light = UIColor(rgb: 0x1C7ED6)
             dark = UIColor(rgb: 0x4DABF7)
+        case 6:
+            light = UIColor(rgb: 0x4B3BDB)
+            dark = UIColor(rgb: 0x8F85FF)
+        case 7:
+            light = UIColor(rgb: 0x9C36B5)
+            dark = UIColor(rgb: 0xC77DFF)
+        case 8:
+            light = UIColor(rgb: 0xD6336C)
+            dark = UIColor(rgb: 0xFF5C9A)
+        default:
+            light = UIColor(rgb: 0x1C1C1E)
+            dark = UIColor(rgb: 0xF2F2F7)
         }
         return isDark ? dark : light
     }
