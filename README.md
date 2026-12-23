@@ -49,7 +49,7 @@ ecoGram
 
 ### <img src="Branding/Readme/ecogram.svg" width="20" height="20"> Integrations
 
-- Streaks: a fire after the name with the days in a row you and a friend both wrote, in the chat list, the chat header and profiles. Animated, grey when the streak ends at midnight, and a sheet with the count when tapped in a profile
+- Streaks: a fire after the name with the days in a row you and a friend both wrote, in the chat list, the chat header and profiles. The fire changes color as the streak grows and turns grey when it is about to end. Tap it in a profile to see the other colors
 - MadGram: accounts people linked in [MadGram](https://mad.tg) (Steam, GitHub, Spotify and more) in their profiles, off until turned on
 
 ### <img src="Branding/Readme/ecogram.svg" width="20" height="20"> Chat
@@ -60,7 +60,7 @@ ecoGram
 
 ### <img src="Branding/Readme/ecogram.svg" width="20" height="20"> Media
 
-- <img src="Branding/Readme/swiftgram.png" width="14" height="14"> Photos: quality of sent photos and stories, HD photos by default
+- <img src="Branding/Readme/swiftgram.png" width="14" height="14"> Photos: quality of sent photos and stories, HD photos by default, also when sharing from other apps
 - <img src="Branding/Readme/swiftgram.png" width="14" height="14"> Stickers and emoji: sticker size, sticker time, emoji tab first, standard emoji first
 - <img src="Branding/Readme/swiftgram.png" width="14" height="14"> Round videos: start with the rear camera
 - <img src="Branding/Readme/swiftgram.png" width="14" height="14"> Viewer: photos, videos and GIFs in one gallery, video controls at the bottom, swipe for Picture in Picture
@@ -118,7 +118,7 @@ python -m Tools.ecogram prepare
 TELEGRAM_API_ID=… TELEGRAM_API_HASH=… python -m Tools.ecogram build
 ```
 
-For the iOS Simulator on an Apple silicon Mac, this writes `artifacts/simulator/ecoGram.app` and picks up changes in `EcoGram/` without another `prepare`:
+For the iOS Simulator, on an Apple silicon Mac:
 
 ```bash
 TELEGRAM_API_ID=… TELEGRAM_API_HASH=… python -m Tools.ecogram simulator
