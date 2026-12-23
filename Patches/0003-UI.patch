@@ -1167,7 +1167,7 @@ diff --git a/submodules/LegacyComponents/Sources/TGMediaEditingContext.m b/submo
 index 3f81865ab6719f5bbbf53d2c6ab51cc31055d6bf..4ecb79ab336b2ea58cd930aa16e8ccc600bf4a0b 100644
 --- a/submodules/LegacyComponents/Sources/TGMediaEditingContext.m
 +++ b/submodules/LegacyComponents/Sources/TGMediaEditingContext.m
-@@ -229,6 +229,7 @@
+@@ -229,6 +229,7 @@ - (instancetype)init
          _cropPipe = [[SPipe alloc] init];
          _captionAbovePipe = [[SPipe alloc] init];
          _highQualityPhotoPipe = [[SPipe alloc] init];
@@ -1179,7 +1179,7 @@ diff --git a/submodules/LegacyComponents/Sources/TGVideoMessageCaptureController
 index e255fd4a0767b09dc9633b139a1cb8f85dfe76c3..8ead331f878e1084520b2a3b270dffc7a7a3798c 100644
 --- a/submodules/LegacyComponents/Sources/TGVideoMessageCaptureController.m
 +++ b/submodules/LegacyComponents/Sources/TGVideoMessageCaptureController.m
-@@ -178,7 +178,7 @@ typedef enum
+@@ -178,7 +178,7 @@ - (instancetype)initWithContext:(id<LegacyComponentsContext>)context forStory:(b
          _queue = [[SQueue alloc] init];
          
          _previousDuration = 0.0;
@@ -1188,7 +1188,7 @@ index e255fd4a0767b09dc9633b139a1cb8f85dfe76c3..8ead331f878e1084520b2a3b270dffc7
          
          self.isImportant = true;
          _controlsFrame = controlsFrame;
-@@ -1068,7 +1068,7 @@ typedef enum
+@@ -1068,7 +1068,7 @@ - (void)finishWithURL:(NSURL *)url dimensions:(CGSize)dimensions duration:(NSTim
      CGFloat minSize = MIN(thumbnailImage.size.width, thumbnailImage.size.height);
      CGFloat maxSize = MAX(thumbnailImage.size.width, thumbnailImage.size.height);
      
@@ -1360,7 +1360,7 @@ diff --git a/submodules/MozjpegBinding/Sources/MozjpegBinding.mm b/submodules/Mo
 index 92bf294f119d7ab83d3aae197acaeb6f5118c02c..7536f14c1925447910f1bc89bf1242ef6aeabd95 100644
 --- a/submodules/MozjpegBinding/Sources/MozjpegBinding.mm
 +++ b/submodules/MozjpegBinding/Sources/MozjpegBinding.mm
-@@ -422,7 +422,7 @@ NSData * _Nullable compressJPEGData(UIImage * _Nonnull sourceImage) {
+@@ -422,7 +422,7 @@ static inline float JXLGetDistance(int32_t quality) {
      return result;
  }
  #else
@@ -1369,7 +1369,7 @@ index 92bf294f119d7ab83d3aae197acaeb6f5118c02c..7536f14c1925447910f1bc89bf1242ef
      FILE *outfile = fopen([tempFilePath UTF8String], "w");
      if (!outfile) {
          return nil;
-@@ -484,7 +484,7 @@ NSData * _Nullable compressJPEGData(UIImage * _Nonnull sourceImage, NSString * _
+@@ -484,7 +484,7 @@ static inline float JXLGetDistance(int32_t quality) {
      cinfo.arith_code = FALSE;
      cinfo.dct_method = JDCT_ISLOW;
      cinfo.optimize_coding = TRUE;
@@ -1378,7 +1378,7 @@ index 92bf294f119d7ab83d3aae197acaeb6f5118c02c..7536f14c1925447910f1bc89bf1242ef
      jpeg_simple_progression(&cinfo);
      jpeg_start_compress(&cinfo, 1);
      
-@@ -507,6 +507,10 @@ NSData * _Nullable compressJPEGData(UIImage * _Nonnull sourceImage, NSString * _
+@@ -507,6 +507,10 @@ static inline float JXLGetDistance(int32_t quality) {
      
      return result;
  }
@@ -1403,7 +1403,7 @@ index 026ef03be29b0bf54a3222f893fc7c2431dff044..d95556b10b822ee31c976f0b95f9cc1f
          "//submodules/MediaPickerUI:MediaPickerUI",
          "//submodules/ImageBlur:ImageBlur",
 diff --git a/submodules/SettingsUI/Sources/Data and Storage/DataAndStorageSettingsController.swift b/submodules/SettingsUI/Sources/Data and Storage/DataAndStorageSettingsController.swift
-index bcddcc9538aa1d085f23e4b424e317a2dc86e96f..f79c9990eebcf090d232b63b657847c8c0e6987f 100644
+index bcddcc9538aa1d085f23e4b424e317a2dc86e96f..c846423bdb4a5a84af4cd93c139285e561bf027e 100644
 --- a/submodules/SettingsUI/Sources/Data and Storage/DataAndStorageSettingsController.swift	
 +++ b/submodules/SettingsUI/Sources/Data and Storage/DataAndStorageSettingsController.swift	
 @@ -15,6 +15,8 @@ import PresentationDataUtils
@@ -1571,8 +1571,9 @@ index bcddcc9538aa1d085f23e4b424e317a2dc86e96f..f79c9990eebcf090d232b63b657847c8
          var storage: Int64
 +        var ecoGram: Int64?
      }
+-    let usageSignal: Signal<UsageData, NoError> = combineLatest(
 +    let ecoGramUsage: Signal<Int64?, NoError> = .single(nil) |> then(context.engine.messages.ayuKeptTotalUpdates() |> map(Optional.init))
-     let usageSignal: Signal<UsageData, NoError> = combineLatest(
++    let usageSignal: Signal<UsageData, NoError> = combineLatest(queue: .mainQueue(),
          context.engine.resources.storageTotalSize(),
          context.engine.resources.cacheStorageTotalSize(),
 -        accountNetworkUsageStats(account: context.account, reset: [])
@@ -1611,6 +1612,138 @@ index bcddcc9538aa1d085f23e4b424e317a2dc86e96f..f79c9990eebcf090d232b63b657847c8
          
          return (controllerState, (listState, arguments))
      } |> afterDisposed {
+diff --git a/submodules/ShareItems/BUILD b/submodules/ShareItems/BUILD
+index acd7c21bb224120a972b7f54542ba352c60e7e13..5f8fb891d3c4bbbd8e69992061ca7776e4108645 100644
+--- a/submodules/ShareItems/BUILD
++++ b/submodules/ShareItems/BUILD
+@@ -12,6 +12,7 @@ swift_library(
+         "-warnings-as-errors",
+     ],
+     deps = [
++        "//EcoGram/Preferences:EcoPreferences",
+         "//submodules/SSignalKit/SSignalKit",
+         "//submodules/SSignalKit/SwiftSignalKit:SwiftSignalKit",
+         "//submodules/Postbox:Postbox",
+diff --git a/submodules/ShareItems/Impl/PublicHeaders/ShareItemsImpl/TGItemProviderSignals.h b/submodules/ShareItems/Impl/PublicHeaders/ShareItemsImpl/TGItemProviderSignals.h
+index 0206e6cb762573b019cae14c92f939b92ba6dd6f..689a0b6f0ea0ca919de1460df25621215b9a9eb6 100644
+--- a/submodules/ShareItems/Impl/PublicHeaders/ShareItemsImpl/TGItemProviderSignals.h
++++ b/submodules/ShareItems/Impl/PublicHeaders/ShareItemsImpl/TGItemProviderSignals.h
+@@ -1,10 +1,11 @@
+ #import <Foundation/Foundation.h>
++#import <CoreGraphics/CoreGraphics.h>
+ 
+ @class MTSignal;
+ 
+ @interface TGItemProviderSignals : NSObject
+ 
+-+ (NSArray<MTSignal *> *)itemSignalsForInputItems:(NSArray *)inputItems;
+++ (NSArray<MTSignal *> *)itemSignalsForInputItems:(NSArray *)inputItems photoMaxSide:(CGFloat)photoMaxSide photoQuality:(CGFloat)photoQuality;
+ + (NSData *)audioWaveform:(NSURL *)url;
+ 
+ @end
+diff --git a/submodules/ShareItems/Impl/Sources/TGItemProviderSignals.m b/submodules/ShareItems/Impl/Sources/TGItemProviderSignals.m
+index b8c181cf531d02bacf45dc7e11a30693dbb43865..38195d56699595e4a17cbc125da9240dee2f5b12 100644
+--- a/submodules/ShareItems/Impl/Sources/TGItemProviderSignals.m
++++ b/submodules/ShareItems/Impl/Sources/TGItemProviderSignals.m
+@@ -12,7 +12,7 @@
+ 
+ @implementation TGItemProviderSignals
+ 
+-+ (NSArray<MTSignal *> *)itemSignalsForInputItems:(NSArray *)inputItems
+++ (NSArray<MTSignal *> *)itemSignalsForInputItems:(NSArray *)inputItems photoMaxSide:(CGFloat)photoMaxSide photoQuality:(CGFloat)photoQuality
+ {
+     NSMutableArray *itemSignals = [[NSMutableArray alloc] init];
+     NSMutableArray *providers = [[NSMutableArray alloc] init];
+@@ -59,7 +59,7 @@ @implementation TGItemProviderSignals
+         else if ([provider hasItemConformingToTypeIdentifier:UTTypeGIF.identifier])
+             dataSignal = [self signalForDataItemProvider:provider];
+         else if ([provider hasItemConformingToTypeIdentifier:UTTypeImage.identifier])
+-            dataSignal = [self signalForImageItemProvider:provider];
++            dataSignal = [self signalForImageItemProvider:provider maxSide:photoMaxSide quality:photoQuality];
+         else if ([provider hasItemConformingToTypeIdentifier:UTTypeFileURL.identifier])
+         {
+             dataSignal = [[self signalForUrlItemProvider:provider] mapToSignal:^MTSignal *(NSURL *url)
+@@ -168,13 +168,13 @@ __unused static CGSize TGFitSize(CGSize size, CGSize maxSize) {
+     return size;
+ }
+ 
+-+ (MTSignal *)signalForImageItemProvider:(NSItemProvider *)itemProvider
+++ (MTSignal *)signalForImageItemProvider:(NSItemProvider *)itemProvider maxSide:(CGFloat)maxSide quality:(CGFloat)quality
+ {
+     return [[MTSignal alloc] initWithGenerator:^id<MTDisposable>(MTSubscriber *subscriber)
+     {
+         bool preferAsFile = false;
+         
+-        CGSize maxSize = CGSizeMake(1280.0, 1280.0);
++        CGSize maxSize = CGSizeMake(maxSide, maxSide);
+         NSDictionary *imageOptions = @{
+             NSItemProviderPreferredImageSizeKey: [NSValue valueWithCGSize:maxSize]
+         };
+@@ -235,10 +235,10 @@ + (MTSignal *)signalForImageItemProvider:(NSItemProvider *)itemProvider
+                             NSString *tempPath = [NSTemporaryDirectory() stringByAppendingPathComponent:[[NSString alloc] initWithFormat:@"img%d", (int)arc4random()]];
+                             CFURLRef tempUrl = (__bridge CFURLRef)[NSURL fileURLWithPath:tempPath];
+                             CGImageDestinationRef destination = CGImageDestinationCreateWithURL(tempUrl, (__bridge CFStringRef)UTTypeJPEG.identifier, 1, NULL);
+-                            NSDictionary *properties = @{ (__bridge NSString *)kCGImageDestinationLossyCompressionQuality: @(0.52)};
++                            NSDictionary *properties = @{ (__bridge NSString *)kCGImageDestinationLossyCompressionQuality: @(quality)};
+ 
+-                            CGImageDestinationSetProperties(destination, (__bridge CFDictionaryRef)properties);
+-                            CGImageDestinationAddImage(destination, image, nil);
++                            // The encoder only honours the quality given with the image, not with the destination.
++                            CGImageDestinationAddImage(destination, image, (__bridge CFDictionaryRef)properties);
+                             
+                             if (!CGImageDestinationFinalize(destination)) {
+                                 CFRelease(destination);
+diff --git a/submodules/ShareItems/Sources/ShareItems.swift b/submodules/ShareItems/Sources/ShareItems.swift
+index 9fad2953b1f34adb51e558422e52698bf574d27e..2859fda7afd0a99fe9de3fdb62635a0f1419dc05 100644
+--- a/submodules/ShareItems/Sources/ShareItems.swift
++++ b/submodules/ShareItems/Sources/ShareItems.swift
+@@ -12,6 +12,7 @@ import LegacyComponents
+ import ShareItemsImpl
+ import UIKit
+ import SSignalKit
++import EcoPreferences
+ 
+ public enum UnpreparedShareItemContent {
+     case contact(DeviceContactExtendedData)
+@@ -45,6 +46,16 @@ private func scalePhotoImage(_ image: UIImage, dimensions: CGSize) -> UIImage? {
+     }
+ }
+ 
++/// The longer side of a photo sent from the share menu, by ecoGram's HD setting.
++public func ecoSharedPhotoMaxSide() -> CGFloat {
++    return EcoPreferences.shared.sendLargePhotos ? 2560.0 : 1280.0
++}
++
++/// The JPEG quality (0...1) of a photo sent from the share menu, by ecoGram's photo quality setting.
++public func ecoSharedPhotoQuality() -> CGFloat {
++    return CGFloat(EcoPreferences.shared.outgoingPhotoQuality) / 100.0
++}
++
+ public enum PreparedShareItemError {
+     case generic
+     case fileTooBig(Int64)
+@@ -70,8 +81,8 @@ private func preparedShareItem(postbox: Postbox, network: Network, to peerId: Pe
+         )
+     } else if let image = value["image"] as? UIImage {
+         let nativeImageSize = CGSize(width: image.size.width * image.scale, height: image.size.height * image.scale)
+-        let dimensions = nativeImageSize.fitted(CGSize(width: 1280.0, height: 1280.0))
+-        if let scaledImage = scalePhotoImage(image, dimensions: dimensions), let imageData = scaledImage.jpegData(compressionQuality: 0.52) {
++        let dimensions = nativeImageSize.fitted(CGSize(width: ecoSharedPhotoMaxSide(), height: ecoSharedPhotoMaxSide()))
++        if let scaledImage = scalePhotoImage(image, dimensions: dimensions), let imageData = scaledImage.jpegData(compressionQuality: ecoSharedPhotoQuality()) {
+             return .single(.preparing(true))
+             |> then(
+                 standaloneUploadedImage(postbox: postbox, network: network, peerId: peerId, text: "", source: .data(imageData), dimensions: PixelDimensions(width: Int32(dimensions.width), height: Int32(dimensions.height)))
+@@ -261,8 +272,8 @@ private func preparedShareItem(postbox: Postbox, network: Network, to peerId: Pe
+                     }
+                 )
+             } else {
+-                let scaledImage = scalePhotoImage(image, dimensions: CGSize(width: image.size.width * image.scale, height: image.size.height * image.scale).fitted(CGSize(width: 1280.0, height: 1280.0)))!
+-                let imageData = scaledImage.jpegData(compressionQuality: 0.54)!
++                let scaledImage = scalePhotoImage(image, dimensions: CGSize(width: image.size.width * image.scale, height: image.size.height * image.scale).fitted(CGSize(width: ecoSharedPhotoMaxSide(), height: ecoSharedPhotoMaxSide())))!
++                let imageData = scaledImage.jpegData(compressionQuality: ecoSharedPhotoQuality())!
+                 return .single(.preparing(true))
+                 |> then(
+                     standaloneUploadedImage(postbox: postbox, network: network, peerId: peerId, text: "", source: .data(imageData), dimensions: PixelDimensions(width: Int32(scaledImage.size.width), height: Int32(scaledImage.size.height)))
 diff --git a/submodules/TabBarUI/BUILD b/submodules/TabBarUI/BUILD
 index 950db81185c38d91fdc8ab8cacc3878a15b21420..9f78906a4634b99fd75c50bfbce02cac9ffbc03f 100644
 --- a/submodules/TabBarUI/BUILD
@@ -1779,7 +1912,7 @@ index 38dd7c31b90dc93e3588c1aa79304d3d6c75203f..eb67b7237763f7e69f49fe1af4a4da66
                              loop: for route in routes {
                                  switch route.portType {
 diff --git a/submodules/TelegramCore/Sources/Network/FetchV2.swift b/submodules/TelegramCore/Sources/Network/FetchV2.swift
-index c916f267d9232cea1f3362aa5c365174531b46b4..cd8392cb054bb0367ffd17295e1211d93ff7941d 100644
+index c916f267d9232cea1f3362aa5c365174531b46b4..18e1ce542630026251f3de015a1fab3e141965ea 100644
 --- a/submodules/TelegramCore/Sources/Network/FetchV2.swift
 +++ b/submodules/TelegramCore/Sources/Network/FetchV2.swift
 @@ -3,6 +3,7 @@ import Postbox
@@ -1824,6 +1957,15 @@ index c916f267d9232cea1f3362aa5c365174531b46b4..cd8392cb054bb0367ffd17295e1211d9
  private let fastDownloadMasterPendingParts = 16
  private let fastDownloadCdnPendingParts = 32
  private let fastDownloadInitialWindow = 6
+@@ -316,7 +344,7 @@ private final class FetchImpl {
+         var pendingHashRanges: [PendingHashRange] = []
+         var hashRanges: [Int64: HashRangeData] = [:]
+         var pendingCdnReuploads: [PendingCdnReupload] = []
+-        var window: Int = fastDownloadInitialWindow
++        var window: Int = ecoBoostedPendingParts(fastDownloadInitialWindow)
+         var lastWindowDecrease: Double = 0.0
+         var recentParts: [(time: Double, bytes: Int64)] = []
+         
 @@ -504,13 +532,13 @@ private final class FetchImpl {
              
              self.fastDownloads = network.engineKind == .rust
@@ -1842,6 +1984,15 @@ index c916f267d9232cea1f3362aa5c365174531b46b4..cd8392cb054bb0367ffd17295e1211d9
              
              // The resource id tells concurrent downloads apart; an Api value prints only its constructor name.
              self.loggingIdentifier = resource.id.stringRepresentation
+@@ -1232,7 +1260,7 @@ private final class FetchImpl {
+             let span = max(0.25, now - state.recentParts[0].time)
+             let throughput = Double(state.recentParts.reduce(Int64(0), { $0 + $1.bytes })) / span
+             if throughput >= fastDownloadLargePartThroughput {
+-                state.partSize = min(state.maxPartSize, fastDownloadLargePartSize)
++                state.partSize = min(state.maxPartSize, ecoBoostedPartSize(fastDownloadLargePartSize, fileSize: self.size))
+             } else if throughput < fastDownloadSmallPartThroughput {
+                 state.partSize = max(state.minPartSize, fastDownloadSmallPartSize)
+             }
 diff --git a/submodules/TelegramCore/Sources/Network/MultipartUpload.swift b/submodules/TelegramCore/Sources/Network/MultipartUpload.swift
 index 1dba02a70438a5269bbbedea477efe922254ad8c..cb22bfcf66596734c5980014655d7e2e318e0eb4 100644
 --- a/submodules/TelegramCore/Sources/Network/MultipartUpload.swift
@@ -4570,6 +4721,39 @@ index befddbbdbf1957f946305c8bd6a49875b13ade25..cf1fcca0f8b80f067961962b214aedf8
              let badgeSpacing: CGFloat = 5.0
              
              var size = CGSize(width: sideInset, height: availableSize.height)
+diff --git a/submodules/TelegramUI/Components/MediaEditorScreen/BUILD b/submodules/TelegramUI/Components/MediaEditorScreen/BUILD
+index e5dcef4d65626e219f79d180ab6d84b86af9c9c1..4d849cb5a0e02bc6e9fe46a6a6a867fd59c827fa 100644
+--- a/submodules/TelegramUI/Components/MediaEditorScreen/BUILD
++++ b/submodules/TelegramUI/Components/MediaEditorScreen/BUILD
+@@ -10,6 +10,7 @@ swift_library(
+         "-warnings-as-errors",
+     ],
+     deps = [
++        "//EcoGram/Preferences:EcoPreferences",
+         "//submodules/AsyncDisplayKit:AsyncDisplayKit",
+         "//submodules/Display:Display",
+         "//submodules/Postbox:Postbox",
+diff --git a/submodules/TelegramUI/Components/MediaEditorScreen/Sources/EditStories.swift b/submodules/TelegramUI/Components/MediaEditorScreen/Sources/EditStories.swift
+index 471c0750098723d771e56048f48f8dbe520b8784..ba8dacc81e9493002b26fc3b7c47ed8cfbf8e6a8 100644
+--- a/submodules/TelegramUI/Components/MediaEditorScreen/Sources/EditStories.swift
++++ b/submodules/TelegramUI/Components/MediaEditorScreen/Sources/EditStories.swift
+@@ -8,6 +8,7 @@ import TextFormat
+ import SaveToCameraRoll
+ import ImageCompression
+ import LocalMediaResources
++import EcoPreferences
+ 
+ public extension MediaEditorScreenImpl {
+     static func makeEditStoryController(
+@@ -186,7 +187,7 @@ public extension MediaEditorScreenImpl {
+                             defer {
+                                 EngineTempBox.shared.dispose(tempFile)
+                             }
+-                            if let imageData = compressImageToJPEG(image, quality: 0.7, tempFilePath: tempFile.path) {
++                            if let imageData = compressImageToJPEG(image, encoderQuality: EcoPreferences.shared.outgoingPhotoQuality, tempFilePath: tempFile.path) {
+                                 update((context.engine.messages.editStory(peerId: peer.id, id: storyItem.id, media: .image(dimensions: dimensions, data: imageData, stickers: result.stickers), mediaAreas: result.mediaAreas, text: updatedText, entities: updatedEntities, privacy: nil)
+                                 |> deliverOnMainQueue).startStrict(next: { result in
+                                     switch result {
 diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoData/BUILD b/submodules/TelegramUI/Components/PeerInfo/PeerInfoData/BUILD
 index bb6419265458ac4114a70227df451fa105b8e4d8..f7b4b2e12e989b640997f868d272e1fa94098f65 100644
 --- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoData/BUILD
@@ -5767,6 +5951,19 @@ index 7fc6ee30b4cb857332749f0e7efd7f5e1f4af472..33ddb2012267020296b70d018fad2340
                  parts.append(formatPhoneNumber(context: context, number: phone))
              }
              if let username = user.addressName, !username.isEmpty {
+diff --git a/submodules/TelegramUI/Components/ShareExtensionContext/Sources/ShareExtensionContext.swift b/submodules/TelegramUI/Components/ShareExtensionContext/Sources/ShareExtensionContext.swift
+index 3475001afd964793b33d37d5d277d3f8db8377de..7f5fbaf497c7f159cefd18622136393ee00c1451 100644
+--- a/submodules/TelegramUI/Components/ShareExtensionContext/Sources/ShareExtensionContext.swift
++++ b/submodules/TelegramUI/Components/ShareExtensionContext/Sources/ShareExtensionContext.swift
+@@ -503,7 +503,7 @@ public class ShareRootControllerImpl {
+                         guard let appContext = context as? ShareControllerAppAccountContext else { return }
+                         let shareController = ShareScreen(context: appContext.context, subject: .fromExternal(itemCount, { peerIds, threadIds, requireStars, additionalText, account, silently in
+                             if let strongSelf = self, let inputItems = strongSelf.getExtensionContext()?.inputItems, !inputItems.isEmpty, !peerIds.isEmpty {
+-                                let rawSignals = TGItemProviderSignals.itemSignals(forInputItems: inputItems)!
++                                let rawSignals = TGItemProviderSignals.itemSignals(forInputItems: inputItems, photoMaxSide: ecoSharedPhotoMaxSide(), photoQuality: ecoSharedPhotoQuality())!
+                                 return preparedShareItems(postbox: account.stateManager.postbox, network: account.stateManager.network, to: peerIds[0], dataItems: rawSignals)
+                                 |> map(Optional.init)
+                                 |> `catch` { error -> Signal<PreparedShareItems?, ShareControllerError> in
 diff --git a/submodules/TelegramUI/Components/StorageUsageScreen/BUILD b/submodules/TelegramUI/Components/StorageUsageScreen/BUILD
 index 9ea321a379440562b83a3f1dfce7e974a25766f6..98483255c64b0eb3f974eda0a9f3fe03ab05f6af 100644
 --- a/submodules/TelegramUI/Components/StorageUsageScreen/BUILD
@@ -7385,17 +7582,18 @@ index fcfa7ce1d83ca8b8578a39dd794cfa604711be4d..da32ea1e90ad68deea0014d840d43139
                                              })
                                              strongSelf.playbackItem = .instantVideo(videoNode)
 diff --git a/submodules/TelegramUI/Sources/TelegramRootController.swift b/submodules/TelegramUI/Sources/TelegramRootController.swift
-index 66e74ffebe12e295a3f297687ff5eff0853a9bf4..c683cb5468b258a1bb2886ac91d0f68fdc8ae1e0 100644
+index 66e74ffebe12e295a3f297687ff5eff0853a9bf4..e659e30a82823d49368c45222dc32aab76e83354 100644
 --- a/submodules/TelegramUI/Sources/TelegramRootController.swift
 +++ b/submodules/TelegramUI/Sources/TelegramRootController.swift
-@@ -1,4 +1,6 @@
+@@ -1,4 +1,7 @@
  import Foundation
 +import EcoSettingsUI
 +import EcoStorage
++import EcoPreferences
  import UIKit
  import Display
  import AsyncDisplayKit
-@@ -222,23 +224,10 @@ public final class TelegramRootController: NavigationController, TelegramRootCon
+@@ -222,23 +225,10 @@ public final class TelegramRootController: NavigationController, TelegramRootCon
          // Created even when hidden, like the calls tab: `updateRootControllers` shows and hides it.
          let newsController = NewsScreen(context: self.context)
          
@@ -7419,7 +7617,7 @@ index 66e74ffebe12e295a3f297687ff5eff0853a9bf4..c683cb5468b258a1bb2886ac91d0f68f
          
          var restoreSettignsController: (ViewController & SettingsController)?
          if let sharedContext = self.context.sharedContext as? SharedAccountContextImpl {
-@@ -267,10 +256,10 @@ public final class TelegramRootController: NavigationController, TelegramRootCon
+@@ -267,10 +257,10 @@ public final class TelegramRootController: NavigationController, TelegramRootCon
              }
              strongSelf.pushViewController(debugController(sharedContext: strongSelf.context.sharedContext, context: strongSelf.context))
          }
@@ -7433,7 +7631,7 @@ index 66e74ffebe12e295a3f297687ff5eff0853a9bf4..c683cb5468b258a1bb2886ac91d0f68f
          
          self.contactsController = contactsController
          self.callListController = callListController
-@@ -279,24 +268,21 @@ public final class TelegramRootController: NavigationController, TelegramRootCon
+@@ -279,24 +269,21 @@ public final class TelegramRootController: NavigationController, TelegramRootCon
          self.accountSettingsController = accountSettingsController
          self.rootTabController = tabBarController
          self.pushViewController(tabBarController, animated: false)
@@ -7466,6 +7664,15 @@ index 66e74ffebe12e295a3f297687ff5eff0853a9bf4..c683cb5468b258a1bb2886ac91d0f68f
  
          // A removed selected tab would otherwise fall back to index 0 (Contacts): select Chats instead.
          var selectedIndex: Int?
+@@ -842,7 +829,7 @@ public final class TelegramRootController: NavigationController, TelegramRootCon
+                         defer {
+                             EngineTempBox.shared.dispose(tempFile)
+                         }
+-                        if let imageData = compressImageToJPEG(image, quality: 0.7, tempFilePath: tempFile.path) {
++                        if let imageData = compressImageToJPEG(image, encoderQuality: EcoPreferences.shared.outgoingPhotoQuality, tempFilePath: tempFile.path) {
+                             media = .image(dimensions: dimensions, data: imageData, stickers: result.stickers)
+                         }
+                     case let .video(content, firstFrameImage, values, duration, dimensions):
 diff --git a/submodules/TelegramUI/Sources/TelegramRootControllerEcoTabs.swift b/submodules/TelegramUI/Sources/TelegramRootControllerEcoTabs.swift
 new file mode 100644
 index 0000000000000000000000000000000000000000..6f51b2b6175b23d38539705308f69062c4369e79

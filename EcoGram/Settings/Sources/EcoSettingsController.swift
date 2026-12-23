@@ -183,7 +183,8 @@ public func ecoSettingsController(context: AccountContext) -> ViewController {
     })
 
     let keptStorage: Signal<Int64?, NoError> = .single(nil) |> then(context.engine.messages.ayuKeptTotalUpdates() |> map(Optional.init))
-    let signal = combineLatest(Signal<Void, NoError>.single(Void()) |> then(ecoSettingsChanges()), context.sharedContext.presentationData, keptStorage, ecoFeatureEnvironment(context: context), searchQuery.get())
+    // In order on the main queue: from separate threads, a state without the size could arrive after the one with it.
+    let signal = combineLatest(queue: Queue.mainQueue(), Signal<Void, NoError>.single(Void()) |> then(ecoSettingsChanges()), context.sharedContext.presentationData, keptStorage, ecoFeatureEnvironment(context: context), searchQuery.get())
     |> map { _, presentationData, keptStorage, environment, query -> (ItemListControllerState, (ItemListNodeState, Any)) in
         let strings = EcoStrings(languageCode: presentationData.strings.baseLanguageCode)
         let featureStrings = EcoSettingsStrings(languageCode: strings.languageCode)
