@@ -10,6 +10,8 @@ public final class AyuSettings {
     private enum Key: String {
         case saveDeletedMessages
         case saveEditedMessages
+        case saveGroupEdits
+        case groupEditExceptions
         case saveChannelEdits
         case saveInBots
         case saveSelfDestructing
@@ -30,6 +32,7 @@ public final class AyuSettings {
         self.defaults.register(defaults: [
             Key.saveDeletedMessages.name: true,
             Key.saveEditedMessages.name: true,
+            Key.saveGroupEdits.name: true,
             Key.saveChannelEdits.name: false,
             Key.saveInBots.name: false,
             Key.saveSelfDestructing.name: true,
@@ -58,6 +61,26 @@ public final class AyuSettings {
     public var saveEditedMessages: Bool {
         get { return self.bool(.saveEditedMessages) }
         set { self.set(newValue, .saveEditedMessages) }
+    }
+
+    public var saveGroupEdits: Bool {
+        get { return self.bool(.saveGroupEdits) }
+        set { self.set(newValue, .saveGroupEdits) }
+    }
+
+    /// The groups with a setting of their own, by peer id.
+    public var groupEditExceptions: [Int64: Bool] {
+        get {
+            let stored = self.defaults.dictionary(forKey: Key.groupEditExceptions.name) as? [String: Bool] ?? [:]
+            return Dictionary(uniqueKeysWithValues: stored.compactMap { key, value in Int64(key).map { ($0, value) } })
+        }
+        set {
+            self.set(Dictionary(uniqueKeysWithValues: newValue.map { (String($0.key), $0.value) }), .groupEditExceptions)
+        }
+    }
+
+    public func savesEdits(inGroup peerId: Int64) -> Bool {
+        return self.groupEditExceptions[peerId] ?? self.saveGroupEdits
     }
 
     public var saveChannelEdits: Bool {

@@ -148,6 +148,19 @@ public final class AyuHistoryStore {
         }
     }
 
+    /// Every record of one chat, or of all chats: deleted, disappearing and edited.
+    public func loadRecords(peerId: Int64?, completion: @escaping ([AyuHistoryRecord]) -> Void) {
+        self.queue.async {
+            let urls: [URL]
+            if let peerId {
+                urls = [AyuHistoryRecord.Kind.deleted, .expired, .edited].map { self.url(peerId: peerId, kind: $0) }
+            } else {
+                urls = self.keptUrls() + self.storedPeerIds(suffix: AyuHistoryStore.editsSuffix).map { self.editsUrl(peerId: $0) }
+            }
+            completion(urls.flatMap { self.readStoredRecords(url: $0, decoder: self.decoder).map(\.record) })
+        }
+    }
+
     public func remove(ids: Set<String>, completion: @escaping () -> Void) {
         guard !ids.isEmpty else {
             completion()

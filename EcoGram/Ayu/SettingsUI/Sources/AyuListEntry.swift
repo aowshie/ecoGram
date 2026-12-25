@@ -3,6 +3,9 @@ import EcoListUI
 
 enum AyuListAction: Hashable {
     case manageStorage
+    case groupEdits
+    case addGroupException
+    case deleteGroupExceptions
 }
 
 typealias AyuListEntry = EcoListEntry<AyuListAction>

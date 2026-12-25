@@ -7,6 +7,7 @@ swift_library(
         "Sources/**/*.swift",
     ]),
     deps = [
+        "//EcoGram/ChatContents:EcoChatContents",
         "//EcoGram/Ayu/Settings:AyuSettings",
         "//EcoGram/Strings:EcoStrings",
         "//EcoGram/AppIcon:EcoAppIcon",

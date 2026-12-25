@@ -186,7 +186,7 @@ private func ayuMediaKind(record kind: AyuHistoryRecord.Kind) -> AyuMediaKind {
 
 private let ayuKeptTotalCache = Atomic<[String: Int64]>(value: [:])
 
-private func ayuKeptChanges(mediaBox: MediaBox) -> Signal<Void, NoError> {
+func ayuKeptChanges(mediaBox: MediaBox) -> Signal<Void, NoError> {
     let store = AyuHistoryStore.store(mediaBoxBasePath: mediaBox.basePath)
     return Signal { subscriber in
         subscriber.putNext(Void())

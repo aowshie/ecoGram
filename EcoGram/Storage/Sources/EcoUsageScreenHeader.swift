@@ -164,6 +164,8 @@ extension EcoUsageScreenComponent.View {
             self.updateChartTotal(size: totalSelectedSize, pieChartFrame: pieChartFrame, environment: environment, transition: transition)
         }
 
+        contentHeight = self.updateKept(component: component, environment: environment, strings: strings, layout: layout, contentHeight: contentHeight, transition: transition)
+
         if !listCategories.isEmpty {
             let categoriesSize = self.categoriesView.update(
                 transition: transition,

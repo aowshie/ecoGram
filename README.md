@@ -28,7 +28,7 @@ AyuGram
 
 - Ghost Mode is marked as removed in Settings. This branch contains no Ghost Mode implementation.
 - Deleted messages stay in the chat, marked as deleted
-- Edit history of edited messages, for channels optional
+- Edit history of edited messages, for channels optional, for groups with exceptions
 - One-time and self-destructing photos and videos are kept and can be reopened
 
 ecoGram
@@ -60,9 +60,10 @@ ecoGram
 
 ### <img src="Branding/Readme/ecogram.svg" width="20" height="20"> Media
 
-- <img src="Branding/Readme/swiftgram.png" width="14" height="14"> Photos: quality of sent photos and stories, HD photos by default, also when sharing from other apps
+- <img src="Branding/Readme/swiftgram.png" width="14" height="14"> Photos: quality of sent photos and stories, HD photos by default, also when sharing from other apps and for live photos
 - <img src="Branding/Readme/swiftgram.png" width="14" height="14"> Stickers and emoji: sticker size, sticker time, emoji tab first, standard emoji first
-- <img src="Branding/Readme/swiftgram.png" width="14" height="14"> Round videos: start with the rear camera
+- <img src="Branding/Readme/swiftgram.png" width="14" height="14"> Round videos: start with the rear camera, or send a video from the gallery as one
+- Voice messages from an audio file or a video
 - <img src="Branding/Readme/swiftgram.png" width="14" height="14"> Viewer: photos, videos and GIFs in one gallery, video controls at the bottom, swipe for Picture in Picture
 - <img src="Branding/Readme/swiftgram.png" width="14" height="14"> Camera in the gallery and its live preview, each on its own
 
@@ -91,6 +92,7 @@ ecoGram
 
 - Streaks in Storage Usage, never selected at first, so clearing the cache keeps them
 - ecoGram Usage: what deleted messages, their media, disappearing media and edit history take up, per chat, cleared like Telegram's cache
+- Open what was saved as a regular chat, for one chat or all of them, and search it by words or by person
 - Delete saved data older than a chosen period, or on every launch
 - <img src="Branding/Readme/swiftgram.png" width="14" height="14"> Upload and download boost
 

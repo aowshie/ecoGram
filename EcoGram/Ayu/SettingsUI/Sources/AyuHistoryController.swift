@@ -25,7 +25,7 @@ private enum AyuHistoryToggle: String {
     case saveBots
 }
 
-private func ayuHistoryEntries(strings: EcoStrings) -> [AyuListEntry] {
+private func ayuHistoryEntries(strings: EcoStrings, presentationStrings: PresentationStrings) -> [AyuListEntry] {
     let settings = AyuSettings.shared
     let history = AyuHistorySection.history.rawValue
     let storage = AyuHistorySection.storage.rawValue
@@ -39,6 +39,7 @@ private func ayuHistoryEntries(strings: EcoStrings) -> [AyuListEntry] {
     entries.append(.toggle(section: history, order: next(), key: AyuHistoryToggle.saveDeleted.rawValue, title: strings.get(.historySaveDeleted), value: settings.saveDeletedMessages, enabled: true))
     entries.append(.toggle(section: history, order: next(), key: AyuHistoryToggle.saveSelfDestructing.rawValue, title: strings.get(.historySaveSelfDestructing), value: settings.saveSelfDestructing, enabled: settings.saveDeletedMessages))
     entries.append(.toggle(section: history, order: next(), key: AyuHistoryToggle.saveEdited.rawValue, title: strings.get(.historySaveEdited), value: settings.saveEditedMessages, enabled: true))
+    entries.append(.disclosure(section: history, order: next(), action: .groupEdits, title: strings.get(.historySaveGroupEdits), label: ayuGroupEditsLabel(presentationStrings)))
     entries.append(.toggle(section: history, order: next(), key: AyuHistoryToggle.saveChannelEdits.rawValue, title: strings.get(.historySaveChannelEdits), value: settings.saveChannelEdits, enabled: settings.saveEditedMessages))
     entries.append(.toggle(section: history, order: next(), key: AyuHistoryToggle.saveBots.rawValue, title: strings.get(.historySaveBots), value: settings.saveInBots, enabled: settings.saveDeletedMessages || settings.saveEditedMessages))
     entries.append(.notice(section: history, order: next(), text: strings.get(.historyFooter)))
@@ -69,8 +70,13 @@ public func ayuHistoryController(context: AccountContext) -> ViewController {
     var pushControllerImpl: ((ViewController) -> Void)?
 
     let arguments = AyuListArguments(context: context, toggle: ayuApplyHistoryToggle, perform: { action in
-        if case .manageStorage = action {
+        switch action {
+        case .manageStorage:
             pushControllerImpl?(EcoUsageScreen(context: context))
+        case .groupEdits:
+            pushControllerImpl?(ayuGroupEditsController(context: context))
+        case .addGroupException, .deleteGroupExceptions:
+            break
         }
     })
 
@@ -78,7 +84,7 @@ public func ayuHistoryController(context: AccountContext) -> ViewController {
     |> map { _, presentationData -> (ItemListControllerState, (ItemListNodeState, Any)) in
         let strings = EcoStrings(languageCode: presentationData.strings.baseLanguageCode)
         let controllerState = ItemListControllerState(presentationData: ItemListPresentationData(presentationData), title: .text(strings.get(.historyTitle)), leftNavigationButton: nil, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back))
-        let listState = ItemListNodeState(presentationData: ItemListPresentationData(presentationData), entries: ayuHistoryEntries(strings: strings), style: .blocks, ensureVisibleItemTag: nil, initialScrollToItem: nil)
+        let listState = ItemListNodeState(presentationData: ItemListPresentationData(presentationData), entries: ayuHistoryEntries(strings: strings, presentationStrings: presentationData.strings), style: .blocks, ensureVisibleItemTag: nil, initialScrollToItem: nil)
         return (controllerState, (listState, arguments))
     }
 

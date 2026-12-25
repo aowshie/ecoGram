@@ -36,12 +36,14 @@ final class EcoStreakCarouselComponent: Component {
         private let feedback = UISelectionFeedbackGenerator()
         private var pages: [PageView] = []
         private var dots: [UIView] = []
+        /// The page the last swipe or tap went to, from which the next swipe counts.
+        private var settledPage = 0
         private var component: EcoStreakCarouselComponent?
 
         override init(frame: CGRect) {
             super.init(frame: frame)
             self.disablesInteractiveTransitionGestureRecognizer = true
-            self.scrollView.isPagingEnabled = true
+            self.scrollView.decelerationRate = .fast
             self.scrollView.clipsToBounds = false
             self.scrollView.showsHorizontalScrollIndicator = false
             self.scrollView.showsVerticalScrollIndicator = false
@@ -85,7 +87,8 @@ final class EcoStreakCarouselComponent: Component {
                 page.update(tier: index + 1, component: component)
             }
             if isFirstUpdate {
-                self.scrollView.contentOffset = CGPoint(x: CGFloat(component.selectedTier - 1) * pageSize.width, y: 0.0)
+                self.settledPage = component.selectedTier - 1
+                self.scrollView.contentOffset = CGPoint(x: CGFloat(self.settledPage) * pageSize.width, y: 0.0)
             }
             self.updatePages()
 
@@ -132,6 +135,13 @@ final class EcoStreakCarouselComponent: Component {
             guard let component = self.component else {
                 return
             }
+            if scrollView.isTracking {
+                // A wide swipe covers two pages, but should turn one.
+                let x = max(CGFloat(self.settledPage - 1) * View.pageSize.width, min(CGFloat(self.settledPage + 1) * View.pageSize.width, scrollView.contentOffset.x))
+                if x != scrollView.contentOffset.x {
+                    scrollView.contentOffset.x = x
+                }
+            }
             self.updatePages()
             let page = Int(round(scrollView.contentOffset.x / View.pageSize.width))
             let tier = max(1, min(EcoStreakStyle.levels.count, page + 1))
@@ -139,6 +149,24 @@ final class EcoStreakCarouselComponent: Component {
                 self.feedback.selectionChanged()
                 component.select(tier)
             }
+        }
+
+        /// The nearest page, or the next one after a flick, and never past a neighbour. Not `isPagingEnabled`: the pages
+        /// are narrower than a swipe, so it would skip one.
+        func scrollViewWillEndDragging(_ scrollView: UIScrollView, withVelocity velocity: CGPoint, targetContentOffset: UnsafeMutablePointer<CGPoint>) {
+            let position = scrollView.contentOffset.x / View.pageSize.width
+            var page: Int
+            if velocity.x > 0.2 {
+                page = Int(floor(position)) + 1
+            } else if velocity.x < -0.2 {
+                page = Int(ceil(position)) - 1
+            } else {
+                page = Int(round(position))
+            }
+            page = max(self.settledPage - 1, min(self.settledPage + 1, page))
+            page = max(0, min(self.pages.count - 1, page))
+            self.settledPage = page
+            targetContentOffset.pointee = CGPoint(x: CGFloat(page) * View.pageSize.width, y: 0.0)
         }
 
         @objc private func tapped(_ recognizer: UITapGestureRecognizer) {
@@ -150,6 +178,7 @@ final class EcoStreakCarouselComponent: Component {
             guard page >= 0, page < self.pages.count else {
                 return
             }
+            self.settledPage = page
             self.scrollView.setContentOffset(CGPoint(x: CGFloat(page) * View.pageSize.width, y: 0.0), animated: true)
         }
 

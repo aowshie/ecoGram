@@ -1163,6 +1163,56 @@ index 36aacab26f3eb10ab1f14afdab2d158f96f0621b..3890162d549cb14bc3f7b61163a280ad
      let data = NSMutableData()
      guard let destination = CGImageDestinationCreateWithData(data as CFMutableData, "public.jpeg" as CFString, 1, nil) else {
          return nil
+diff --git a/submodules/ItemListUI/Sources/Items/ItemListMultilineTextItem.swift b/submodules/ItemListUI/Sources/Items/ItemListMultilineTextItem.swift
+index e424d03ce94d1a75a155a85249a43fbbc8915427..a9799a694987e48bf4cd06451e2823bc6c80038b 100644
+--- a/submodules/ItemListUI/Sources/Items/ItemListMultilineTextItem.swift
++++ b/submodules/ItemListUI/Sources/Items/ItemListMultilineTextItem.swift
+@@ -19,6 +19,7 @@ public class ItemListMultilineTextItem: ListViewItem, ItemListItem {
+     let font: ItemListMultilineTextBaseFont
+     public let sectionId: ItemListSectionId
+     let style: ItemListStyle
++    let systemStyle: ItemListSystemStyle
+     let action: (() -> Void)?
+     let longTapAction: (() -> Void)?
+     let linkItemAction: ((TextLinkItemActionType, TextLinkItem) -> Void)?
+@@ -27,13 +28,14 @@ public class ItemListMultilineTextItem: ListViewItem, ItemListItem {
+     
+     public let selectable: Bool
+     
+-    public init(presentationData: ItemListPresentationData, text: String, enabledEntityTypes: EnabledEntityTypes, font: ItemListMultilineTextBaseFont = .default, sectionId: ItemListSectionId, style: ItemListStyle, action: (() -> Void)? = nil, longTapAction: (() -> Void)? = nil, linkItemAction: ((TextLinkItemActionType, TextLinkItem) -> Void)? = nil, tag: Any? = nil) {
++    public init(presentationData: ItemListPresentationData, text: String, enabledEntityTypes: EnabledEntityTypes, font: ItemListMultilineTextBaseFont = .default, sectionId: ItemListSectionId, style: ItemListStyle, systemStyle: ItemListSystemStyle = .legacy, action: (() -> Void)? = nil, longTapAction: (() -> Void)? = nil, linkItemAction: ((TextLinkItemActionType, TextLinkItem) -> Void)? = nil, tag: Any? = nil) {
+         self.presentationData = presentationData
+         self.text = text
+         self.enabledEntityTypes = enabledEntityTypes
+         self.font = font
+         self.sectionId = sectionId
+         self.style = style
++        self.systemStyle = systemStyle
+         self.action = action
+         self.longTapAction = longTapAction
+         self.linkItemAction = linkItemAction
+@@ -286,7 +288,7 @@ public class ItemListMultilineTextItemNode: ListViewItemNode {
+                                 strongSelf.bottomStripeNode.isHidden = hasCorners
+                         }
+                         
+-                        strongSelf.maskNode.image = hasCorners ? PresentationResourcesItemList.cornersImage(item.presentationData.theme, top: hasTopCorners, bottom: hasBottomCorners) : nil
++                        strongSelf.maskNode.image = hasCorners ? PresentationResourcesItemList.cornersImage(item.presentationData.theme, top: hasTopCorners, bottom: hasBottomCorners, glass: item.systemStyle == .glass) : nil
+                         
+                         strongSelf.backgroundNode.frame = CGRect(origin: CGPoint(x: 0.0, y: -min(insets.top, separatorHeight)), size: CGSize(width: params.width, height: contentSize.height + min(insets.top, separatorHeight) + min(insets.bottom, separatorHeight)))
+                         strongSelf.maskNode.frame = strongSelf.backgroundNode.frame.inset(by: UIEdgeInsets(top: 0.0, left: params.leftInset, bottom: 0.0, right: params.rightInset))
+diff --git a/submodules/LegacyComponents/Sources/TGMediaAssetsController.m b/submodules/LegacyComponents/Sources/TGMediaAssetsController.m
+index 81432ff6815e0e51c23d175d5da06f763808e11c..654895f23d5eab7fe8c05df88bc9769cd4313eee 100644
+--- a/submodules/LegacyComponents/Sources/TGMediaAssetsController.m
++++ b/submodules/LegacyComponents/Sources/TGMediaAssetsController.m
+@@ -1308,6 +1308,8 @@ + (NSArray *)resultSignalsForSelectionContext:(TGMediaSelectionContext *)selecti
+                                     }
+                                 } else {
+                                     dict[@"livePhoto"] = @true;
++                                    if (isHighQualityPhoto)
++                                        dict[@"hd"] = @true;
+                                     if ([adjustments isKindOfClass:[PGPhotoEditorValues class]]) {
+                                         dict[@"adjustments"] = TGMediaAssetsPatchedLivePhotoAdjustments((PGPhotoEditorValues *)adjustments, TGMediaVideoConversionPresetCompressedMedium, false, false);
+                                     }
 diff --git a/submodules/LegacyComponents/Sources/TGMediaEditingContext.m b/submodules/LegacyComponents/Sources/TGMediaEditingContext.m
 index 3f81865ab6719f5bbbf53d2c6ab51cc31055d6bf..4ecb79ab336b2ea58cd930aa16e8ccc600bf4a0b 100644
 --- a/submodules/LegacyComponents/Sources/TGMediaEditingContext.m
@@ -1210,7 +1260,7 @@ index 1c87ac2330bc711b5fdf11c6d4e9e694babb8f61..9f065a06123bdf68a4dba47ade476d31
      	"//submodules/SSignalKit/SwiftSignalKit:SwiftSignalKit",
          "//submodules/AsyncDisplayKit:AsyncDisplayKit",
 diff --git a/submodules/LegacyMediaPickerUI/Sources/LegacyMediaPickers.swift b/submodules/LegacyMediaPickerUI/Sources/LegacyMediaPickers.swift
-index 88add5fd1ceb34a4695ecd86a56c7dce6a8c971c..461bee11537f139f5bb8a19439dd529e9b9a092d 100644
+index 88add5fd1ceb34a4695ecd86a56c7dce6a8c971c..f0bd8840e24de1799bd7413f99deeb46ab54e829 100644
 --- a/submodules/LegacyMediaPickerUI/Sources/LegacyMediaPickers.swift
 +++ b/submodules/LegacyMediaPickerUI/Sources/LegacyMediaPickers.swift
 @@ -14,6 +14,7 @@ import LocalMediaResources
@@ -1221,7 +1271,15 @@ index 88add5fd1ceb34a4695ecd86a56c7dce6a8c971c..461bee11537f139f5bb8a19439dd529e
  
  public func guessMimeTypeByFileExtension(_ ext: String) -> String {
      return TGMimeTypeMap.mimeType(forExtension: ext) ?? "application/binary"
-@@ -419,7 +420,7 @@ public func legacyAssetPickerEnqueueMessages(
+@@ -290,6 +291,7 @@ public func legacyAssetPickerItemGenerator() -> ((Any?, NSAttributedString?, Str
+                         timer: (dict["timer"] as? NSNumber)?.intValue,
+                         spoiler: (dict["spoiler"] as? NSNumber)?.boolValue,
+                         price: price,
++                        forceHd: (dict["hd"] as? NSNumber)?.boolValue ?? false,
+                         groupedId: (dict["groupedId"] as? NSNumber)?.int64Value,
+                         uniqueId: uniqueId
+                     )
+@@ -419,7 +421,7 @@ public func legacyAssetPickerEnqueueMessages(
                                          defer {
                                              EngineTempBox.shared.dispose(tempFile)
                                          }
@@ -2078,6 +2136,22 @@ index 0000000000000000000000000000000000000000..59fd924fea5e5b0ba43aac70f2b081ad
 +        }
 +    }
 +}
+diff --git a/submodules/TelegramCore/Sources/TelegramEngine/Messages/SearchMessages.swift b/submodules/TelegramCore/Sources/TelegramEngine/Messages/SearchMessages.swift
+index d16a100108bfaf2deb09ce4f631cbee036d4fd9e..f337c59219907058c4799a910d80a6c51590ca3a 100644
+--- a/submodules/TelegramCore/Sources/TelegramEngine/Messages/SearchMessages.swift
++++ b/submodules/TelegramCore/Sources/TelegramEngine/Messages/SearchMessages.swift
+@@ -75,6 +75,11 @@ public struct SearchMessagesResult: Equatable {
+ public struct SearchMessagesState: Equatable {
+     fileprivate let main: SearchMessagesPeerState
+     fileprivate let additional: SearchMessagesPeerState?
++    
++    /// For a search over messages on the device, which has nothing more to load from the server.
++    public static var ecoLocal: SearchMessagesState {
++        return SearchMessagesState(main: SearchMessagesPeerState(messages: [], readStates: [:], threadInfo: [:], totalCount: 0, completed: true, nextRate: nil), additional: nil)
++    }
+ }
+ 
+ private func mergedState(transaction: Transaction, seedConfiguration: SeedConfiguration, accountPeerId: PeerId, state: SearchMessagesPeerState?, result: Api.messages.Messages?) -> SearchMessagesPeerState? {
 diff --git a/submodules/TelegramCore/Sources/Utils/PeerUtils.swift b/submodules/TelegramCore/Sources/Utils/PeerUtils.swift
 index ef64c4b825107a1b7c551665683457bb653799b1..4b9310bf3cb356078e5f652399bba5a7d402b12d 100644
 --- a/submodules/TelegramCore/Sources/Utils/PeerUtils.swift
@@ -2350,6 +2424,168 @@ index ed6f44029fc61e8be82e53fc961b46a274e389ac..0c26b839d9619360de361941a6da53ee
          "//submodules/CrashReporting:CrashReporting",
          "//third-party/recaptcha:RecaptchaEnterprise",
          "//submodules/SSignalKit/SwiftSignalKit:SwiftSignalKit",
+diff --git a/submodules/TelegramUI/Components/AttachmentFileController/BUILD b/submodules/TelegramUI/Components/AttachmentFileController/BUILD
+index afb6ce3f6c3b3505a52aba4e03a301e79c89beba..5d64906887d62da30441394d693b94a8c9bd93db 100644
+--- a/submodules/TelegramUI/Components/AttachmentFileController/BUILD
++++ b/submodules/TelegramUI/Components/AttachmentFileController/BUILD
+@@ -10,6 +10,8 @@ swift_library(
+         "-warnings-as-errors",
+     ],
+     deps = [
++        "//EcoGram/Strings:EcoStrings",
++        "//submodules/AppBundle:AppBundle",
+         "//submodules/SSignalKit/SwiftSignalKit",
+         "//submodules/AsyncDisplayKit",
+         "//submodules/Display",
+diff --git a/submodules/TelegramUI/Components/AttachmentFileController/Sources/AttachmentFileController.swift b/submodules/TelegramUI/Components/AttachmentFileController/Sources/AttachmentFileController.swift
+index 89099912c58c95bb0b85307f2c851630d0514a2c..7342e3443eac5b3997ab2e3b5a44779a7b152dca 100644
+--- a/submodules/TelegramUI/Components/AttachmentFileController/Sources/AttachmentFileController.swift
++++ b/submodules/TelegramUI/Components/AttachmentFileController/Sources/AttachmentFileController.swift
+@@ -1,4 +1,6 @@
+ import Foundation
++import AppBundle
++import EcoStrings
+ import UIKit
+ import AsyncDisplayKit
+ import Display
+@@ -29,6 +31,7 @@ private final class AttachmentFileControllerArguments {
+     let openGallery: () -> Void
+     let openFiles: () -> Void
+     let scanDocument: () -> Void
++    let ecoOpenVoiceFiles: () -> Void
+     let expandSavedMusic: () -> Void
+     let expandRecentMusic: () -> Void
+     let send: (EngineRawMessage) -> Void
+@@ -38,13 +41,14 @@ private final class AttachmentFileControllerArguments {
+     let setMessageSelection: ([EngineMessage.Id], EngineRawMessage?, Bool) -> Void
+     let openMessageContextAction: ((EngineMessage, ASDisplayNode?, CGRect?, UIGestureRecognizer?) -> Void)
+ 
+-    init(context: AccountContext, isAudio: Bool, isAttach: Bool, openGallery: @escaping () -> Void, openFiles: @escaping () -> Void, scanDocument: @escaping () -> Void, expandSavedMusic: @escaping () -> Void, expandRecentMusic: @escaping () -> Void, send: @escaping (EngineRawMessage) -> Void, toggleMediaPlayback: @escaping (EngineRawMessage) -> Void, isSelectionActive: @escaping () -> Bool, toggleMessageSelection: @escaping (EngineRawMessage) -> Void, setMessageSelection: @escaping ([EngineMessage.Id], EngineRawMessage?, Bool) -> Void, openMessageContextAction: @escaping ((EngineMessage, ASDisplayNode?, CGRect?, UIGestureRecognizer?) -> Void)) {
++    init(context: AccountContext, isAudio: Bool, isAttach: Bool, openGallery: @escaping () -> Void, openFiles: @escaping () -> Void, scanDocument: @escaping () -> Void, ecoOpenVoiceFiles: @escaping () -> Void, expandSavedMusic: @escaping () -> Void, expandRecentMusic: @escaping () -> Void, send: @escaping (EngineRawMessage) -> Void, toggleMediaPlayback: @escaping (EngineRawMessage) -> Void, isSelectionActive: @escaping () -> Bool, toggleMessageSelection: @escaping (EngineRawMessage) -> Void, setMessageSelection: @escaping ([EngineMessage.Id], EngineRawMessage?, Bool) -> Void, openMessageContextAction: @escaping ((EngineMessage, ASDisplayNode?, CGRect?, UIGestureRecognizer?) -> Void)) {
+         self.context = context
+         self.isAudio = isAudio
+         self.isAttach = isAttach
+         self.openGallery = openGallery
+         self.openFiles = openFiles
+         self.scanDocument = scanDocument
++        self.ecoOpenVoiceFiles = ecoOpenVoiceFiles
+         self.expandSavedMusic = expandSavedMusic
+         self.expandRecentMusic = expandRecentMusic
+         self.send = send
+@@ -80,6 +84,7 @@ private enum AttachmentFileEntry: ItemListNodeEntry {
+     case selectFromGallery(PresentationTheme, String)
+     case selectFromFiles(PresentationTheme, String)
+     case scanDocument(PresentationTheme, String)
++    case ecoVoiceFromFile(PresentationTheme, String)
+ 
+     case savedHeader(PresentationTheme, String)
+     case savedFile(Int32, PresentationTheme, EngineRawMessage?, ChatHistoryMessageSelection)
+@@ -95,7 +100,7 @@ private enum AttachmentFileEntry: ItemListNodeEntry {
+ 
+     var section: ItemListSectionId {
+         switch self {
+-        case .selectFromGallery, .selectFromFiles, .scanDocument:
++        case .selectFromGallery, .selectFromFiles, .scanDocument, .ecoVoiceFromFile:
+             return AttachmentFileSection.select.rawValue
+         case .savedHeader, .savedFile, .savedShowMore:
+             return AttachmentFileSection.savedMusic.rawValue
+@@ -114,10 +119,12 @@ private enum AttachmentFileEntry: ItemListNodeEntry {
+             return 1
+         case .scanDocument:
+             return 2
+-        case .savedHeader:
++        case .ecoVoiceFromFile:
+             return 3
++        case .savedHeader:
++            return 4
+         case let .savedFile(index, _, _, _):
+-            return 4 + index
++            return 5 + index
+         case .savedShowMore:
+             return 9999
+         case .recentHeader:
+@@ -155,6 +162,12 @@ private enum AttachmentFileEntry: ItemListNodeEntry {
+             } else {
+                 return false
+             }
++        case let .ecoVoiceFromFile(lhsTheme, lhsText):
++            if case let .ecoVoiceFromFile(rhsTheme, rhsText) = rhs, lhsTheme === rhsTheme, lhsText == rhsText {
++                return true
++            } else {
++                return false
++            }
+         case let .savedHeader(lhsTheme, lhsText):
+             if case let .savedHeader(rhsTheme, rhsText) = rhs, lhsTheme === rhsTheme, lhsText == rhsText {
+                 return true
+@@ -231,6 +244,10 @@ private enum AttachmentFileEntry: ItemListNodeEntry {
+             return ItemListPeerActionItem(presentationData: presentationData, systemStyle: .glass, icon: PresentationResourcesItemList.scanIcon(presentationData.theme), title: text, alwaysPlain: false, sectionId: self.section, height: .generic, editing: false, action: {
+                 arguments.scanDocument()
+             })
++        case let .ecoVoiceFromFile(theme, text):
++            return ItemListPeerActionItem(presentationData: presentationData, systemStyle: .glass, icon: generateTintedImage(image: UIImage(bundleImageName: "Chat/Input/Text/IconMicrophone"), color: theme.list.itemAccentColor), title: text, alwaysPlain: false, sectionId: self.section, height: .generic, editing: false, action: {
++                arguments.ecoOpenVoiceFiles()
++            })
+         case let .savedHeader(_, text):
+             return ItemListSectionHeaderItem(presentationData: presentationData, text: text, sectionId: self.section)
+         case let .savedFile(_, _, message, selection):
+@@ -317,6 +334,7 @@ private func attachmentFileControllerEntries(
+     savedMusic: [EngineRawMessage]?,
+     recentDocuments: [EngineRawMessage]?,
+     hasScan: Bool,
++    hasVoiceFromFile: Bool,
+     empty: Bool
+ ) -> [AttachmentFileEntry] {
+     guard !empty else {
+@@ -330,6 +348,9 @@ private func attachmentFileControllerEntries(
+     if hasScan {
+         entries.append(.scanDocument(presentationData.theme, presentationData.strings.Attachment_ScanDocument))
+     }
++    if hasVoiceFromFile {
++        entries.append(.ecoVoiceFromFile(presentationData.theme, EcoStrings(languageCode: presentationData.strings.baseLanguageCode).get(.voiceFromFile)))
++    }
+ 
+     let listTitle: String
+     switch mode {
+@@ -566,6 +587,7 @@ public func makeAttachmentFileControllerImpl(
+     presentGallery: @escaping () -> Void = {},
+     presentFiles: @escaping () -> Void = {},
+     presentDocumentScanner: (() -> Void)? = nil,
++    ecoPresentVoiceFiles: (() -> Void)? = nil,
+     send: @escaping ([AnyMediaReference], Bool, Int32?, NSAttributedString?) -> Void
+ ) -> AttachmentFileController {
+     let actionsDisposable = DisposableSet()
+@@ -609,6 +631,9 @@ public func makeAttachmentFileControllerImpl(
+             presentDocumentScanner?()
+             dismissImpl?()
+         },
++        ecoOpenVoiceFiles: {
++            ecoPresentVoiceFiles?()
++        },
+         expandSavedMusic: {
+             updateState { state in
+                 var updatedState = state
+@@ -946,7 +971,7 @@ public func makeAttachmentFileControllerImpl(
+             })
+         }
+ 
+-        let listState = ItemListNodeState(presentationData: ItemListPresentationData(presentationData), entries: attachmentFileControllerEntries(presentationData: presentationData, mode: mode, state: state, savedMusic: savedMusic, recentDocuments: recentDocuments, hasScan: presentDocumentScanner != nil, empty: bannedSendMedia != nil), style: .blocks, emptyStateItem: emptyItem, searchItem: searchItem, crossfadeState: crossfade, animateChanges: animateChanges)
++        let listState = ItemListNodeState(presentationData: ItemListPresentationData(presentationData), entries: attachmentFileControllerEntries(presentationData: presentationData, mode: mode, state: state, savedMusic: savedMusic, recentDocuments: recentDocuments, hasScan: presentDocumentScanner != nil, hasVoiceFromFile: ecoPresentVoiceFiles != nil, empty: bannedSendMedia != nil), style: .blocks, emptyStateItem: emptyItem, searchItem: searchItem, crossfadeState: crossfade, animateChanges: animateChanges)
+ 
+         updateBottomColorImpl?(presentationData.theme.list.blocksBackgroundColor)
+         
+diff --git a/submodules/TelegramUI/Components/Chat/ChatEmptyNode/Sources/ChatEmptyNode.swift b/submodules/TelegramUI/Components/Chat/ChatEmptyNode/Sources/ChatEmptyNode.swift
+index ac7f54bb5b27e3e1cc6cdcfd22fc35ad35912eae..9a0919a1317d32734f8ef4e0a9d10de9716bc046 100644
+--- a/submodules/TelegramUI/Components/Chat/ChatEmptyNode/Sources/ChatEmptyNode.swift
++++ b/submodules/TelegramUI/Components/Chat/ChatEmptyNode/Sources/ChatEmptyNode.swift
+@@ -669,7 +669,7 @@ private final class ChatEmptyNodeCloudChatContent: ASDisplayNode, ChatEmptyNodeC
+                     
+                     self.businessLink = link
+                 case .hashTagSearch:
+-                    titleString = ""
++                    titleString = interfaceState.strings.Conversation_SearchNoResults
+                     strings = []
+                 case .welcomeMessages:
+                     iconName = "Chat/Empty Chat/GreetingShortcut"
 diff --git a/submodules/TelegramUI/Components/Chat/ChatInputTextNode/Sources/ChatRichTextInputNode.swift b/submodules/TelegramUI/Components/Chat/ChatInputTextNode/Sources/ChatRichTextInputNode.swift
 index 4a1b41b9fb56f9026e0134b3408a5bc92dfd4ae7..bd8013d30cb3666f054d9285a4c0f827664685c1 100644
 --- a/submodules/TelegramUI/Components/Chat/ChatInputTextNode/Sources/ChatRichTextInputNode.swift
@@ -2376,22 +2612,29 @@ index 4a1b41b9fb56f9026e0134b3408a5bc92dfd4ae7..bd8013d30cb3666f054d9285a4c0f827
          get { return self.textInputNodeImpl.textView.autocorrectionType }
          set { self.textInputNodeImpl.textView.autocorrectionType = newValue }
 diff --git a/submodules/TelegramUI/Components/Chat/ChatMessageAnimatedStickerItemNode/BUILD b/submodules/TelegramUI/Components/Chat/ChatMessageAnimatedStickerItemNode/BUILD
-index 22010ec13109f937bd198abad4b3eeb035b5e6ea..0ef561b0ececa522fb0315b264324d2b1da992db 100644
+index 22010ec13109f937bd198abad4b3eeb035b5e6ea..f7a4521002909b372ec694787d8b535517b82b03 100644
 --- a/submodules/TelegramUI/Components/Chat/ChatMessageAnimatedStickerItemNode/BUILD
 +++ b/submodules/TelegramUI/Components/Chat/ChatMessageAnimatedStickerItemNode/BUILD
-@@ -10,6 +10,7 @@ swift_library(
+@@ -10,6 +10,8 @@ swift_library(
          "-warnings-as-errors",
      ],
      deps = [
++        "//EcoGram/ChatContents:EcoChatContents",
 +        "//EcoGram/Preferences:EcoPreferences",
          "//submodules/TelegramUI/Components/StaticGlassBackground",
          "//submodules/AsyncDisplayKit",
          "//submodules/Display",
 diff --git a/submodules/TelegramUI/Components/Chat/ChatMessageAnimatedStickerItemNode/Sources/ChatMessageAnimatedStickerItemNode.swift b/submodules/TelegramUI/Components/Chat/ChatMessageAnimatedStickerItemNode/Sources/ChatMessageAnimatedStickerItemNode.swift
-index 6b2da6e4eda69150b73db60765c814f45abffb9d..9d8fdf8ddebe6f4b5b249e3f701b7155f628bf87 100644
+index 6b2da6e4eda69150b73db60765c814f45abffb9d..a57c26d2ae87988d311868da435625d2b0ef4c62 100644
 --- a/submodules/TelegramUI/Components/Chat/ChatMessageAnimatedStickerItemNode/Sources/ChatMessageAnimatedStickerItemNode.swift
 +++ b/submodules/TelegramUI/Components/Chat/ChatMessageAnimatedStickerItemNode/Sources/ChatMessageAnimatedStickerItemNode.swift
-@@ -48,6 +48,7 @@ import ChatMessageTransitionNode
+@@ -1,4 +1,5 @@
+ import Foundation
++import EcoChatContents
+ import UIKit
+ import AVFoundation
+ import AsyncDisplayKit
+@@ -48,6 +49,7 @@ import ChatMessageTransitionNode
  import ChatMessageSuggestedPostInfoNode
  import TelegramStringFormatting
  import StaticGlassBackground
@@ -2399,7 +2642,18 @@ index 6b2da6e4eda69150b73db60765c814f45abffb9d..9d8fdf8ddebe6f4b5b249e3f701b7155
  
  private let nameFont = Font.medium(14.0)
  private let inlineBotPrefixFont = Font.regular(14.0)
-@@ -1071,6 +1072,8 @@ public class ChatMessageAnimatedStickerItemNode: ChatMessageItemView {
+@@ -988,6 +990,10 @@ public class ChatMessageAnimatedStickerItemNode: ChatMessageItemView {
+                 hasAvatar = false
+             }
+             
++            if case let .customChatContents(contents) = item.associatedData.subject, let contents = contents as? EcoChatContents {
++                hasAvatar = incoming && item.message.author != nil && contents.ecoShowsSender(isGroupOrChannel: item.message.id.peerId.isGroupOrChannel)
++            }
++            
+             // Without bubbles a person's messages in a chat with them carry their avatar (see `ChatMessageItemImpl`): the row
+             // keeps the avatar column clear.
+             if item.bubbleStyle.isBubbleless, chatMessageBubblelessPrivateChatHasAvatar(style: item.bubbleStyle, isPreview: item.presentationData.isPreview, chatPeer: item.message.peers[item.message.id.peerId].flatMap({ EnginePeer($0) })) {
+@@ -1071,6 +1077,8 @@ public class ChatMessageAnimatedStickerItemNode: ChatMessageItemView {
              if let _ = telegramDice {
                  imageSize = displaySize
              } else if let telegramFile = telegramFile {
@@ -2408,7 +2662,7 @@ index 6b2da6e4eda69150b73db60765c814f45abffb9d..9d8fdf8ddebe6f4b5b249e3f701b7155
                  if let dimensions = telegramFile.dimensions {
                      imageSize = dimensions.cgSize.aspectFitted(displaySize)
                  } else if let thumbnailSize = telegramFile.previewRepresentations.first?.dimensions {
-@@ -1554,7 +1557,7 @@ public class ChatMessageAnimatedStickerItemNode: ChatMessageItemView {
+@@ -1554,7 +1562,7 @@ public class ChatMessageAnimatedStickerItemNode: ChatMessageItemView {
                  additionalTopHeight += chatMessageBubblelessStickerHeaderSpacing.above + bubblelessHeader.size.height + chatMessageBubblelessStickerHeaderSpacing.below
              }
              // Without bubbles the time is in the header (or the menu); it stays by the reactions when there are some.
@@ -2440,29 +2694,31 @@ index 9bd2c65b742cc7c4173acc0a65fe0289bf3951ea..dd59606d4b3c093d9d07e77a22c778c1
                                  dateText: dateText,
                                  type: statusType,
 diff --git a/submodules/TelegramUI/Components/Chat/ChatMessageBubbleItemNode/BUILD b/submodules/TelegramUI/Components/Chat/ChatMessageBubbleItemNode/BUILD
-index 860250c30b1007684b4bb56eee33417cdcb3a6ee..6804902807474c927781f0e88306df251b86b10c 100644
+index 860250c30b1007684b4bb56eee33417cdcb3a6ee..d0dd444b80954bf6233e88df76881cef40d612f8 100644
 --- a/submodules/TelegramUI/Components/Chat/ChatMessageBubbleItemNode/BUILD
 +++ b/submodules/TelegramUI/Components/Chat/ChatMessageBubbleItemNode/BUILD
-@@ -10,6 +10,8 @@ swift_library(
+@@ -10,6 +10,9 @@ swift_library(
          "-warnings-as-errors",
      ],
      deps = [
++        "//EcoGram/ChatContents:EcoChatContents",
 +        "//EcoGram/Badges:EcoBadges",
 +        "//EcoGram/Preferences:EcoPreferences",
          "//submodules/AsyncDisplayKit",
          "//submodules/Display",
          "//submodules/SSignalKit/SwiftSignalKit",
 diff --git a/submodules/TelegramUI/Components/Chat/ChatMessageBubbleItemNode/Sources/ChatMessageBubbleItemNode.swift b/submodules/TelegramUI/Components/Chat/ChatMessageBubbleItemNode/Sources/ChatMessageBubbleItemNode.swift
-index 6013f52575888b23cd4854b22a2275c8dd945021..1fecb5b0cf1beac351b14a62eae3deef02554373 100644
+index 6013f52575888b23cd4854b22a2275c8dd945021..1e6ec8e0f7867de097ea4213f95698fee0098583 100644
 --- a/submodules/TelegramUI/Components/Chat/ChatMessageBubbleItemNode/Sources/ChatMessageBubbleItemNode.swift
 +++ b/submodules/TelegramUI/Components/Chat/ChatMessageBubbleItemNode/Sources/ChatMessageBubbleItemNode.swift
-@@ -1,4 +1,5 @@
+@@ -1,4 +1,6 @@
  import Foundation
++import EcoChatContents
 +import EcoBadges
  import UIKit
  import AsyncDisplayKit
  import Display
-@@ -89,6 +90,7 @@ import TelegramAnimatedStickerNode
+@@ -89,6 +91,7 @@ import TelegramAnimatedStickerNode
  import AvatarNode
  import ChatMessageSuggestedPostInfoNode
  import PremiumAlertController
@@ -2470,7 +2726,7 @@ index 6013f52575888b23cd4854b22a2275c8dd945021..1fecb5b0cf1beac351b14a62eae3deef
  
  /// Without bubbles, the time after the author's name (and a post's views after it), as offsets from the end of the name.
  private struct BubblelessHeaderTime {
-@@ -608,6 +610,20 @@ private func mapVisibility(_ visibility: ListViewItemNodeVisibility, boundsSize:
+@@ -608,6 +611,20 @@ private func mapVisibility(_ visibility: ListViewItemNodeVisibility, boundsSize:
      }
  }
  
@@ -2491,7 +2747,7 @@ index 6013f52575888b23cd4854b22a2275c8dd945021..1fecb5b0cf1beac351b14a62eae3deef
  public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewItemNode {
      public class ContentContainer {
          public let contentMessageStableId: UInt32
-@@ -845,6 +861,8 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -845,6 +862,8 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
      private var ephemeralBadgeIconNode: UIImageView?
  
      private var credibilityIconView: ComponentHostView<Empty>?
@@ -2500,7 +2756,7 @@ index 6013f52575888b23cd4854b22a2275c8dd945021..1fecb5b0cf1beac351b14a62eae3deef
      private var credibilityIconComponent: EmojiStatusComponent?
      private var credibilityIconContent: EmojiStatusComponent.Content?
      private var credibilityButtonNode: HighlightTrackingButtonNode?
-@@ -1683,6 +1701,22 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -1683,6 +1702,22 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
          }
      }
      
@@ -2523,7 +2779,27 @@ index 6013f52575888b23cd4854b22a2275c8dd945021..1fecb5b0cf1beac351b14a62eae3deef
      override public func asyncLayout() -> (_ item: ChatMessageItem, _ params: ListViewItemLayoutParams, _ mergedTop: ChatMessageMerge, _ mergedBottom: ChatMessageMerge, _ dateHeaderAtBottom: ChatMessageHeaderSpec) -> (ListViewItemNodeLayout, (ListViewItemUpdateAnimation, ListViewItemApply, Bool) -> Void) {
          var currentContentClassesPropertiesAndLayouts: [(Message, AnyClass, Bool, Int?, (_ item: ChatMessageBubbleContentItem, _ layoutConstants: ChatMessageItemLayoutConstants, _ preparePosition: ChatMessageBubblePreparePosition, _ messageSelection: Bool?, _ constrainedSize: CGSize, _ avatarInset: CGFloat) -> (ChatMessageBubbleContentProperties, CGSize?, CGFloat, (CGSize, ChatMessageBubbleContentPosition) -> (CGFloat, (CGFloat) -> (CGSize, (ListViewItemUpdateAnimation, Bool, ListViewItemApply?) -> Void))))] = []
          for contentNode in self.contentNodes {
-@@ -1986,7 +2020,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -1950,6 +1985,10 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+                 effectiveAuthor = firstMessage.author
+                 
+                 var allowAuthor = incoming
++                var ecoShowsSender = false
++                if case let .customChatContents(contents) = item.associatedData.subject, let contents = contents as? EcoChatContents {
++                    ecoShowsSender = contents.ecoShowsSender(isGroupOrChannel: peerId.isGroupOrChannel)
++                }
+                 
+                 if let author = firstMessage.author, author is TelegramChannel, !incoming || item.presentationData.isPreview {
+                     allowAuthor = true
+@@ -1964,7 +2003,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+                     // Without bubbles every incoming run is headed by its author, in a chat with a person too.
+                     displayAuthorInfo = chatMessageBubblelessHeadsRow(isMergedWithPrevious: mergedTop.merged, isChannelPostWithoutProfiles: isBubblelessChannelPost, chatPeerId: peerId) && allowAuthor && effectiveAuthor != nil
+                 } else {
+-                    displayAuthorInfo = !mergedTop.merged && allowAuthor && peerId.isGroupOrChannel && effectiveAuthor != nil
++                    displayAuthorInfo = !mergedTop.merged && allowAuthor && (peerId.isGroupOrChannel || ecoShowsSender) && effectiveAuthor != nil
+                 }
+                 if let forwardInfo = firstMessage.forwardInfo, forwardInfo.psaType != nil {
+                     displayAuthorInfo = false
+@@ -1986,7 +2025,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
              if let channel = firstMessage.peers[firstMessage.id.peerId] as? TelegramChannel, case let .broadcast(info) = channel.info {
                  if isEphemeralMessage {
                      overrideEffectiveAuthor = true
@@ -2532,7 +2808,16 @@ index 6013f52575888b23cd4854b22a2275c8dd945021..1fecb5b0cf1beac351b14a62eae3deef
                      var allowAuthor = incoming
                      overrideEffectiveAuthor = true
                      
-@@ -2179,7 +2213,9 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -2086,7 +2125,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+         var needsShareButton = false
+         var needsSummarizeButton = false
+     
+-        if incoming, case let .customChatContents(contents) = item.associatedData.subject, case .hashTagSearch = contents.kind {
++        if case let .customChatContents(contents) = item.associatedData.subject, case .hashTagSearch = contents.kind, incoming || contents is EcoChatContents {
+             needsShareButton = true
+         } else if case .pinnedMessages = item.associatedData.subject {
+             needsShareButton = true
+@@ -2179,7 +2218,9 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
          }
          
          if isPreview {
@@ -2543,7 +2828,7 @@ index 6013f52575888b23cd4854b22a2275c8dd945021..1fecb5b0cf1beac351b14a62eae3deef
              needsSummarizeButton = false
          }
          let isAd = item.content.firstMessage.adAttribute != nil
-@@ -2251,6 +2287,12 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -2251,6 +2292,12 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
          
          tmpWidth -= deliveryFailedInset
  
@@ -2556,7 +2841,7 @@ index 6013f52575888b23cd4854b22a2275c8dd945021..1fecb5b0cf1beac351b14a62eae3deef
          var maximumContentWidth = floor(tmpWidth - layoutConstants.bubble.edgeInset * 3.0 - layoutConstants.bubble.contentInsets.left - layoutConstants.bubble.contentInsets.right - avatarInset)
          if (needsShareButton && !isSidePanelOpen) {
              maximumContentWidth -= 10.0
-@@ -2679,7 +2721,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -2679,7 +2726,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
          } else {
              bubbleReactions = ReactionsMessageAttribute(canViewList: false, isTags: false, reactions: [], recentPeers: [], topPeers: [])
          }
@@ -2565,7 +2850,7 @@ index 6013f52575888b23cd4854b22a2275c8dd945021..1fecb5b0cf1beac351b14a62eae3deef
              if incoming {
                  bottomNodeMergeStatus = .Left
              } else {
-@@ -2688,6 +2730,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -2688,6 +2735,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
          }
          
          var currentCredibilityIcon: (EmojiStatusComponent.Content, UIColor?)?
@@ -2573,7 +2858,7 @@ index 6013f52575888b23cd4854b22a2275c8dd945021..1fecb5b0cf1beac351b14a62eae3deef
          // The author's third-party verification icon, drawn left of the name. A channel's own posts carry no badges
          // beside its name (the chat header shows them), so it is the effective author's only.
          var authorVerificationIconFileId: Int64?
-@@ -2918,13 +2961,24 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -2918,13 +2966,24 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
          var mosaicStatusSizeAndApply: (CGSize, (ListViewItemUpdateAnimation) -> ChatMessageDateAndStatusNode)?
          
          if let mosaicRange = mosaicRange {
@@ -2601,7 +2886,7 @@ index 6013f52575888b23cd4854b22a2275c8dd945021..1fecb5b0cf1beac351b14a62eae3deef
              
              let framesAndPositions = innerFramesAndPositions.map { ($0.0.offsetBy(dx: layoutConstants.image.bubbleInsets.left, dy: layoutConstants.image.bubbleInsets.top), $0.1) }
              
-@@ -2973,7 +3027,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -2973,7 +3032,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                  }
                  
                  let dateFormat: MessageTimestampStatusFormat
@@ -2610,7 +2895,7 @@ index 6013f52575888b23cd4854b22a2275c8dd945021..1fecb5b0cf1beac351b14a62eae3deef
                      dateFormat = .full
                  } else if let subject = item.associatedData.subject, case let .messageOptions(_, _, info) = subject, case .forward = info {
                      dateFormat = .minimal
-@@ -3003,7 +3057,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -3003,7 +3062,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                  let statusSuggestedWidthAndContinue = mosaicStatusLayout(ChatMessageDateAndStatusNode.Arguments(
                      context: item.context,
                      presentationData: item.presentationData,
@@ -2619,7 +2904,7 @@ index 6013f52575888b23cd4854b22a2275c8dd945021..1fecb5b0cf1beac351b14a62eae3deef
                      impressionCount: !item.presentationData.isPreview ? viewCount : nil,
                      dateText: dateText,
                      type: statusType,
-@@ -3160,6 +3214,10 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -3160,6 +3219,10 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                          credibilityIconWidth += 20.0
                      }
                  }
@@ -2630,7 +2915,7 @@ index 6013f52575888b23cd4854b22a2275c8dd945021..1fecb5b0cf1beac351b14a62eae3deef
                  
                  let rankBadgeSizeAndApply = rankBadgeLayout(TextNodeLayoutArguments(attributedString: rankBadgeString, backgroundColor: nil, maximumNumberOfLines: 1, truncationType: .end, constrainedSize: CGSize(width: max(0, maximumNodeWidth - layoutConstants.text.bubbleInsets.left - layoutConstants.text.bubbleInsets.right), height: CGFloat.greatestFiniteMagnitude), alignment: .natural, cutout: nil, insets: UIEdgeInsets()))
                  if rankBadgeSizeAndApply.0.size.width > 0.0 {
-@@ -3220,7 +3278,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -3220,7 +3283,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                      // baseline. It is just the time: who signed a post and when a message was edited are at the top of
                      // its context menu. A post keeps its view count after it: an eye and a short number.
                      let dateFont = Font.regular(chatMessageBubblelessHeaderTimeFontSize(baseDisplaySize: item.presentationData.fontSize.baseDisplaySize))
@@ -2639,7 +2924,7 @@ index 6013f52575888b23cd4854b22a2275c8dd945021..1fecb5b0cf1beac351b14a62eae3deef
                      let dateLayout = bubblelessHeaderDateLayout ?? TextNode.asyncLayout(nil)
                      let dateSizeAndApply = dateLayout(TextNodeLayoutArguments(attributedString: NSAttributedString(string: timeText, font: dateFont, textColor: messageTheme.secondaryTextColor), backgroundColor: nil, maximumNumberOfLines: 1, truncationType: .end, constrainedSize: CGSize(width: max(0.0, maximumNodeWidth * 0.5), height: CGFloat.greatestFiniteMagnitude), alignment: .natural, cutout: nil, insets: UIEdgeInsets()))
                      var rankSpace: CGFloat = 0.0
-@@ -3691,7 +3749,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -3691,7 +3754,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
          }
          
          var reactionButtonsFinalize: ((CGFloat) -> (CGSize, (_ animation: ListViewItemUpdateAnimation) -> ChatMessageReactionButtonsNode))?
@@ -2648,7 +2933,7 @@ index 6013f52575888b23cd4854b22a2275c8dd945021..1fecb5b0cf1beac351b14a62eae3deef
              var centerAligned = false
              for media in item.message.media {
                  if let action = media as? TelegramMediaAction {
-@@ -3920,6 +3978,9 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -3920,6 +3983,9 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
              // edge; a call card (the one card with an action) is as wide as its line, and a giveaway keeps its own width.
              maxContentWidth = max(maxContentWidth, maximumContentWidth)
          }
@@ -2658,7 +2943,7 @@ index 6013f52575888b23cd4854b22a2275c8dd945021..1fecb5b0cf1beac351b14a62eae3deef
          
          var contentSize = CGSize(width: maxContentWidth, height: 0.0)
          var contentNodeFramesPropertiesAndApply: [(CGRect, ChatMessageBubbleContentProperties, Bool, (ListViewItemUpdateAnimation, Bool, ListViewItemApply?) -> Void)] = []
-@@ -4313,6 +4374,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -4313,6 +4379,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                  authorNameColor: authorNameColor,
                  layoutConstants: layoutConstants,
                  currentCredibilityIcon: currentCredibilityIcon,
@@ -2666,7 +2951,7 @@ index 6013f52575888b23cd4854b22a2275c8dd945021..1fecb5b0cf1beac351b14a62eae3deef
                  authorVerificationIcon: authorVerificationIcon,
                  rankBadgeNodeSizeApply: rankBadgeNodeSizeApply,
                  ephemeralBadgeNodeSizeApply: ephemeralBadgeNodeSizeApply,
-@@ -4343,7 +4405,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -4343,7 +4410,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                  mediaInfoOrigin: mediaInfoOrigin,
                  mediaInfoSizeAndApply: mediaInfoSizeApply,
                  needsSummarizeButton: needsSummarizeButton,
@@ -2675,7 +2960,7 @@ index 6013f52575888b23cd4854b22a2275c8dd945021..1fecb5b0cf1beac351b14a62eae3deef
                  shareButtonOffset: shareButtonOffset,
                  avatarOffset: avatarOffset,
                  hidesHeaders: hidesHeaders,
-@@ -4398,6 +4460,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -4398,6 +4465,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
          authorNameColor: UIColor?,
          layoutConstants: ChatMessageItemLayoutConstants,
          currentCredibilityIcon: (EmojiStatusComponent.Content, UIColor?)?,
@@ -2683,7 +2968,7 @@ index 6013f52575888b23cd4854b22a2275c8dd945021..1fecb5b0cf1beac351b14a62eae3deef
          authorVerificationIcon: EmojiStatusComponent.Content?,
          rankBadgeNodeSizeApply: (CGSize, () -> TextNode?, UIColor?),
          ephemeralBadgeNodeSizeApply: (CGSize, CGSize, () -> TextNode?),
-@@ -4624,6 +4687,10 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -4624,6 +4692,10 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
          var bubblelessLiftHeaderParts: [ChatMessageBubblelessLiftPart] = []
          var bubblelessLiftParts: [ChatMessageBubblelessLiftPart] = []
          var bubblelessLiftPartsByStableId: [UInt32: [ChatMessageBubblelessLiftPart]] = [:]
@@ -2694,7 +2979,7 @@ index 6013f52575888b23cd4854b22a2275c8dd945021..1fecb5b0cf1beac351b14a62eae3deef
          if let nameNode = nameNodeSizeApply.1() {
              strongSelf.nameNode = nameNode
              nameNode.displaysAsynchronously = !item.presentationData.isPreview && !item.presentationData.theme.theme.forceSync
-@@ -4634,6 +4701,9 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -4634,6 +4706,9 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
              var nameNodeFrame = CGRect(origin: CGPoint(x: contentOrigin.x + (bubblelessCardTopInset != nil ? 0.0 : layoutConstants.text.bubbleInsets.left), y: layoutConstants.bubble.contentInsets.top + nameNodeOriginY), size: nameNodeSizeApply.0)
              
              var nameNavigateButtonOffset: CGFloat = currentCredibilityIcon == nil ? 4.0 : 28.0
@@ -2704,7 +2989,7 @@ index 6013f52575888b23cd4854b22a2275c8dd945021..1fecb5b0cf1beac351b14a62eae3deef
              nameNavigateButtonOffset += 34.0
              
              if hasTitleAvatar {
-@@ -4928,9 +4998,9 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -4928,9 +5003,9 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                      containerSize: CGSize(width: 20.0, height: 20.0)
                  )
                  
@@ -2716,7 +3001,7 @@ index 6013f52575888b23cd4854b22a2275c8dd945021..1fecb5b0cf1beac351b14a62eae3deef
                  }
                  animation.animator.updateFrame(layer: credibilityIconView.layer, frame: credibilityIconFrame, completion: nil)
                  
-@@ -4979,6 +5049,17 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -4979,6 +5054,17 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                  strongSelf.credibilityHighlightNode?.removeFromSupernode()
                  strongSelf.credibilityHighlightNode = nil
              }
@@ -2734,7 +3019,7 @@ index 6013f52575888b23cd4854b22a2275c8dd945021..1fecb5b0cf1beac351b14a62eae3deef
              
              var boostCount: Int = 0
              if incoming {
-@@ -6683,7 +6764,9 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+@@ -6683,7 +6769,9 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
          switch recognizer.state {
          case .ended:
              if let (gesture, location) = recognizer.lastRecognizedGestureAndLocation, let item = self.item {
@@ -2745,7 +3030,7 @@ index 6013f52575888b23cd4854b22a2275c8dd945021..1fecb5b0cf1beac351b14a62eae3deef
                      if case .doubleTap = gesture {
                          self.mainContainerNode.cancelGesture()
                      }
-@@ -9354,3 +9437,29 @@ private func bubblelessPanePath(size: CGSize, radii: ChatMessageBubblelessCorner
+@@ -9354,3 +9442,29 @@ private func bubblelessPanePath(size: CGSize, radii: ChatMessageBubblelessCorner
      path.closeSubpath()
      return path
  }
@@ -3041,6 +3326,39 @@ index 611aa4e4a5c5c2954930ca167ff5927a96123cfb..f454e7b20d0a0212c1747b4b8f453ff4
                      dateFormat = .full
                  } else {
                      dateFormat = .regular
+diff --git a/submodules/TelegramUI/Components/Chat/ChatMessageInstantVideoItemNode/BUILD b/submodules/TelegramUI/Components/Chat/ChatMessageInstantVideoItemNode/BUILD
+index 1dd6a7760cd5eb052fd23d4c9ec9a3b922fc94a6..bd7ac93f2f63ecd474183d420beb3e150e2ebe0b 100644
+--- a/submodules/TelegramUI/Components/Chat/ChatMessageInstantVideoItemNode/BUILD
++++ b/submodules/TelegramUI/Components/Chat/ChatMessageInstantVideoItemNode/BUILD
+@@ -10,6 +10,7 @@ swift_library(
+         "-warnings-as-errors",
+     ],
+     deps = [
++        "//EcoGram/ChatContents:EcoChatContents",
+         "//submodules/AsyncDisplayKit",
+         "//submodules/Display",
+         "//submodules/SSignalKit/SwiftSignalKit",
+diff --git a/submodules/TelegramUI/Components/Chat/ChatMessageInstantVideoItemNode/Sources/ChatMessageInstantVideoItemNode.swift b/submodules/TelegramUI/Components/Chat/ChatMessageInstantVideoItemNode/Sources/ChatMessageInstantVideoItemNode.swift
+index 7012ff8fe9a012305fa444b85560db577632091f..73ce42b9a7014bbebebb4e8534a549681a5d827c 100644
+--- a/submodules/TelegramUI/Components/Chat/ChatMessageInstantVideoItemNode/Sources/ChatMessageInstantVideoItemNode.swift
++++ b/submodules/TelegramUI/Components/Chat/ChatMessageInstantVideoItemNode/Sources/ChatMessageInstantVideoItemNode.swift
+@@ -1,4 +1,5 @@
+ import Foundation
++import EcoChatContents
+ import UIKit
+ import AsyncDisplayKit
+ import Display
+@@ -329,6 +330,10 @@ public class ChatMessageInstantVideoItemNode: ChatMessageItemView, ASGestureReco
+                 }
+             }
+             
++            if case let .customChatContents(contents) = item.associatedData.subject, let contents = contents as? EcoChatContents {
++                hasAvatar = incoming && item.message.author != nil && contents.ecoShowsSender(isGroupOrChannel: messagePeerId.isGroupOrChannel)
++            }
++            
+             // Without bubbles a person's messages in a chat with them carry their avatar (see `ChatMessageItemImpl`): the row
+             // keeps the avatar column clear.
+             if item.bubbleStyle.isBubbleless, chatMessageBubblelessPrivateChatHasAvatar(style: item.bubbleStyle, isPreview: item.presentationData.isPreview, chatPeer: item.message.peers[item.message.id.peerId].flatMap({ EnginePeer($0) })) {
 diff --git a/submodules/TelegramUI/Components/Chat/ChatMessageInteractiveFileNode/Sources/ChatMessageInteractiveFileNode.swift b/submodules/TelegramUI/Components/Chat/ChatMessageInteractiveFileNode/Sources/ChatMessageInteractiveFileNode.swift
 index 879072447d329e0f34259a1ca15172eb67232b71..fb4a5a5b36f1c59b00359acb72ea16e7acacd5a0 100644
 --- a/submodules/TelegramUI/Components/Chat/ChatMessageInteractiveFileNode/Sources/ChatMessageInteractiveFileNode.swift
@@ -3201,6 +3519,38 @@ index 48c8b520de304988e4522d26153b90c1221b9717..c99a5da754ea732b444aebb26589da7b
                      }
                  }
                  self.extendedMediaOverlayNode = extendedMediaOverlayNode
+diff --git a/submodules/TelegramUI/Components/Chat/ChatMessageItemImpl/BUILD b/submodules/TelegramUI/Components/Chat/ChatMessageItemImpl/BUILD
+index 2997c5e45301b0e6ff3b34dc9d9df16afa6a382e..f4138a1fc9a69a7cf73e7cf98e83ea31f3b1b113 100644
+--- a/submodules/TelegramUI/Components/Chat/ChatMessageItemImpl/BUILD
++++ b/submodules/TelegramUI/Components/Chat/ChatMessageItemImpl/BUILD
+@@ -10,6 +10,7 @@ swift_library(
+         "-warnings-as-errors",
+     ],
+     deps = [
++        "//EcoGram/ChatContents:EcoChatContents",
+         "//submodules/TelegramUI/Components/StaticGlassBackground",
+         "//submodules/TelegramUI/Components/GlassBackgroundComponent",
+         "//submodules/AsyncDisplayKit",
+diff --git a/submodules/TelegramUI/Components/Chat/ChatMessageItemImpl/Sources/ChatMessageItemImpl.swift b/submodules/TelegramUI/Components/Chat/ChatMessageItemImpl/Sources/ChatMessageItemImpl.swift
+index 46d9a7f57007798edc7cd69ae6bd757a268144df..c836903a91bbf80e2d653548bb7f2a5124fb1af3 100644
+--- a/submodules/TelegramUI/Components/Chat/ChatMessageItemImpl/Sources/ChatMessageItemImpl.swift
++++ b/submodules/TelegramUI/Components/Chat/ChatMessageItemImpl/Sources/ChatMessageItemImpl.swift
+@@ -1,4 +1,5 @@
+ import Foundation
++import EcoChatContents
+ import UIKit
+ import AsyncDisplayKit
+ import Display
+@@ -168,6 +169,9 @@ public final class ChatMessageItemImpl: ChatMessageItem, CustomStringConvertible
+                     }
+                 }
+                 displayAuthorInfo = incoming && peerId.isGroupOrChannel && effectiveAuthor != nil
++                if case let .customChatContents(contents) = associatedData.subject, let contents = contents as? EcoChatContents {
++                    displayAuthorInfo = incoming && contents.ecoShowsSender(isGroupOrChannel: peerId.isGroupOrChannel) && effectiveAuthor != nil
++                }
+                 
+                 if let _ = content.firstMessage.guestChatAttribute {
+                     displayAuthorInfo = true
 diff --git a/submodules/TelegramUI/Components/Chat/ChatMessageItemView/Sources/ChatMessageItemView.swift b/submodules/TelegramUI/Components/Chat/ChatMessageItemView/Sources/ChatMessageItemView.swift
 index c445d7a114b94e7bb6db5daebd070e90076509f4..19cf72eeaf47601a8551a42b3f7abb35ee9cef02 100644
 --- a/submodules/TelegramUI/Components/Chat/ChatMessageItemView/Sources/ChatMessageItemView.swift
@@ -3596,22 +3946,29 @@ index a0baaec7ab7e769842ff37344b710c832ab65164..a43b79979937fd23c88acd3fce716151
              } else {
                  buttonFrame = CGRect(origin: CGPoint(x: offset, y: 0.0), size: buttonSize)
 diff --git a/submodules/TelegramUI/Components/Chat/ChatMessageStickerItemNode/BUILD b/submodules/TelegramUI/Components/Chat/ChatMessageStickerItemNode/BUILD
-index 9498ab749db74342ecb7f0134e4b35b2a60e8fc5..c846f852f416795f7cdadf702b8c8e951aeb869f 100644
+index 9498ab749db74342ecb7f0134e4b35b2a60e8fc5..06490fd4e6d1919a9a5d2293b6470d6e4d143f62 100644
 --- a/submodules/TelegramUI/Components/Chat/ChatMessageStickerItemNode/BUILD
 +++ b/submodules/TelegramUI/Components/Chat/ChatMessageStickerItemNode/BUILD
-@@ -10,6 +10,7 @@ swift_library(
+@@ -10,6 +10,8 @@ swift_library(
          "-warnings-as-errors",
      ],
      deps = [
++        "//EcoGram/ChatContents:EcoChatContents",
 +        "//EcoGram/Preferences:EcoPreferences",
          "//submodules/TelegramUI/Components/StaticGlassBackground",
          "//submodules/AsyncDisplayKit",
          "//submodules/Display",
 diff --git a/submodules/TelegramUI/Components/Chat/ChatMessageStickerItemNode/Sources/ChatMessageStickerItemNode.swift b/submodules/TelegramUI/Components/Chat/ChatMessageStickerItemNode/Sources/ChatMessageStickerItemNode.swift
-index 069165a255426c11eef99e7e690c1b7c022a3cc6..d6b33d2f5d37541b17873cceb6fd22bbd41be7c9 100644
+index 069165a255426c11eef99e7e690c1b7c022a3cc6..1a6fb9e5ce2a8c32672cd42c2e19bf4384a5cd74 100644
 --- a/submodules/TelegramUI/Components/Chat/ChatMessageStickerItemNode/Sources/ChatMessageStickerItemNode.swift
 +++ b/submodules/TelegramUI/Components/Chat/ChatMessageStickerItemNode/Sources/ChatMessageStickerItemNode.swift
-@@ -29,6 +29,7 @@ import ChatMessageReactionsFooterContentNode
+@@ -1,4 +1,5 @@
+ import Foundation
++import EcoChatContents
+ import UIKit
+ import AsyncDisplayKit
+ import Display
+@@ -29,6 +30,7 @@ import ChatMessageReactionsFooterContentNode
  import ChatSwipeToReplyRecognizer
  import ChatMessageSuggestedPostInfoNode
  import StaticGlassBackground
@@ -3619,7 +3976,7 @@ index 069165a255426c11eef99e7e690c1b7c022a3cc6..d6b33d2f5d37541b17873cceb6fd22bb
  
  private let nameFont = Font.medium(14.0)
  private let inlineBotPrefixFont = Font.regular(14.0)
-@@ -440,7 +441,8 @@ public class ChatMessageStickerItemNode: ChatMessageItemView {
+@@ -440,7 +442,8 @@ public class ChatMessageStickerItemNode: ChatMessageItemView {
      }
      
      override public func asyncLayout() -> (_ item: ChatMessageItem, _ params: ListViewItemLayoutParams, _ mergedTop: ChatMessageMerge, _ mergedBottom: ChatMessageMerge, _ dateHeaderAtBottom: ChatMessageHeaderSpec) -> (ListViewItemNodeLayout, (ListViewItemUpdateAnimation, ListViewItemApply, Bool) -> Void) {
@@ -3629,7 +3986,18 @@ index 069165a255426c11eef99e7e690c1b7c022a3cc6..d6b33d2f5d37541b17873cceb6fd22bb
          let telegramFile = self.telegramFile
          let layoutConstants = self.layoutConstants
          let imageLayout = self.imageNode.asyncLayout()
-@@ -674,7 +676,7 @@ public class ChatMessageStickerItemNode: ChatMessageItemView {
+@@ -534,6 +537,10 @@ public class ChatMessageStickerItemNode: ChatMessageItemView {
+                 hasAvatar = false
+             }
+             
++            if case let .customChatContents(contents) = item.associatedData.subject, let contents = contents as? EcoChatContents {
++                hasAvatar = incoming && item.message.author != nil && contents.ecoShowsSender(isGroupOrChannel: item.message.id.peerId.isGroupOrChannel)
++            }
++            
+             // Without bubbles a person's messages in a chat with them carry their avatar (see `ChatMessageItemImpl`): the row
+             // keeps the avatar column clear.
+             if item.bubbleStyle.isBubbleless, chatMessageBubblelessPrivateChatHasAvatar(style: item.bubbleStyle, isPreview: item.presentationData.isPreview, chatPeer: item.message.peers[item.message.id.peerId].flatMap({ EnginePeer($0) })) {
+@@ -674,7 +681,7 @@ public class ChatMessageStickerItemNode: ChatMessageItemView {
              }
              
              let dateFormat: MessageTimestampStatusFormat
@@ -3638,7 +4006,7 @@ index 069165a255426c11eef99e7e690c1b7c022a3cc6..d6b33d2f5d37541b17873cceb6fd22bb
                  dateFormat = .full
              } else {
                  dateFormat = .regular
-@@ -1027,7 +1029,7 @@ public class ChatMessageStickerItemNode: ChatMessageItemView {
+@@ -1027,7 +1034,7 @@ public class ChatMessageStickerItemNode: ChatMessageItemView {
                  additionalTopHeight += chatMessageBubblelessStickerHeaderSpacing.above + bubblelessHeader.size.height + chatMessageBubblelessStickerHeaderSpacing.below
              }
              // Without bubbles the time is in the header (or the menu); it stays by the reactions when there are some.
@@ -4328,6 +4696,258 @@ index 2e1ee6eb8b848b7d7165ab9f31ca9561cabbf182..6c505e457cbf863c05275178ff8c709b
              |> deliverOnMainQueue).startStrict(next: { [weak self] rawStoryArchiveSubscriptions in
                  guard let self else {
                      return
+diff --git a/submodules/TelegramUI/Components/ChatMediaEditorScreen/BUILD b/submodules/TelegramUI/Components/ChatMediaEditorScreen/BUILD
+index 205b193e637b7d697eb29c5dc5a34b27269ef2e5..b2c15111251e985315c157c4a956acf15de82955 100644
+--- a/submodules/TelegramUI/Components/ChatMediaEditorScreen/BUILD
++++ b/submodules/TelegramUI/Components/ChatMediaEditorScreen/BUILD
+@@ -12,6 +12,8 @@ swift_library(
+         "-warnings-as-errors",
+     ],
+     deps = [
++        "//EcoGram/Strings:EcoStrings",
++        "//submodules/AppBundle:AppBundle",
+         "//submodules/SSignalKit/SwiftSignalKit",
+         "//submodules/TelegramCore",
+         "//submodules/AccountContext",
+diff --git a/submodules/TelegramUI/Components/ChatMediaEditorScreen/Sources/ChatMediaEditorScreen.swift b/submodules/TelegramUI/Components/ChatMediaEditorScreen/Sources/ChatMediaEditorScreen.swift
+index b107599a0e18bca539df6850da8d7bcca70db33c..a6abd908a79280081b3981c589d8010c74e1fa87 100644
+--- a/submodules/TelegramUI/Components/ChatMediaEditorScreen/Sources/ChatMediaEditorScreen.swift
++++ b/submodules/TelegramUI/Components/ChatMediaEditorScreen/Sources/ChatMediaEditorScreen.swift
+@@ -247,6 +247,7 @@ public final class ChatMediaEditorScreen: ViewController, ChatMediaGalleryContro
+         weak var timerTooltipController: TooltipScreen?
+         weak var muteTooltipController: TooltipScreen?
+         var muteButton: UIButton?
++        var ecoRoundVideoButton: UIButton?
+         var coverModel: ChatMediaEditorCoverModel?
+         var coverButton: ChatMediaEditorCoverButton?
+         var coverEditView: ChatMediaEditorCoverEditView?
+diff --git a/submodules/TelegramUI/Components/ChatMediaEditorScreen/Sources/ChatMediaEditorScreenCover.swift b/submodules/TelegramUI/Components/ChatMediaEditorScreen/Sources/ChatMediaEditorScreenCover.swift
+index c0b4980f0f4731c02b95b648410ee455a200db76..f8e322491f925959879dc383a7bd86cbd16b9cbd 100644
+--- a/submodules/TelegramUI/Components/ChatMediaEditorScreen/Sources/ChatMediaEditorScreenCover.swift
++++ b/submodules/TelegramUI/Components/ChatMediaEditorScreen/Sources/ChatMediaEditorScreenCover.swift
+@@ -27,7 +27,7 @@ extension ChatMediaEditorScreen.Node {
+     }
+ 
+     var isCoverButtonVisible: Bool {
+-        guard self.coverModel != nil, let gallery = self.controller?.gallery else {
++        guard self.coverModel != nil, let gallery = self.controller?.gallery, !self.mediaEditor.values.ecoIsRoundVideo else {
+             return false
+         }
+         return chatMediaEditorCoverButtonIsVisible(hasCoverButton: gallery.hasCoverButton, isVideo: self.subject.isVideo, isAnimation: self.pageModel.currentItem.isAnimation, duration: self.subject.duration)
+diff --git a/submodules/TelegramUI/Components/ChatMediaEditorScreen/Sources/ChatMediaEditorScreenCrop.swift b/submodules/TelegramUI/Components/ChatMediaEditorScreen/Sources/ChatMediaEditorScreenCrop.swift
+index 2c98d6b4e5e0837c0717eafebbd55ecf466f29ec..34c6ff89d07a49e4690203a3c03efab839024900 100644
+--- a/submodules/TelegramUI/Components/ChatMediaEditorScreen/Sources/ChatMediaEditorScreenCrop.swift
++++ b/submodules/TelegramUI/Components/ChatMediaEditorScreen/Sources/ChatMediaEditorScreenCrop.swift
+@@ -253,7 +253,7 @@ extension ChatMediaEditorScreen.Node {
+     }
+ 
+     var previewMediaSize: CGSize {
+-        return chatMediaEditorPreviewMediaSize(values: self.mediaEditor.values)
++        return mediaCropDisplayedSize(self.ecoPreviewCropState)
+     }
+ 
+     var hasCropChanges: Bool {
+@@ -266,7 +266,8 @@ extension ChatMediaEditorScreen.Node {
+     }
+ 
+     func updatePreviewContent(size: CGSize, transition: ContainedViewLayoutTransition) {
+-        let state = chatMediaEditorCropState(values: self.mediaEditor.values)
++        let state = self.ecoPreviewCropState
++        transition.updateCornerRadius(layer: self.previewContainerView.layer, cornerRadius: self.ecoPreviewCornerRadius(size: size))
+         let placement = chatMediaEditorCropPreviewPlacement(state: state, frameSize: size)
+         let mediaSize = CGSize(width: state.originalSize.width * placement.scale, height: state.originalSize.height * placement.scale)
+ 
+diff --git a/submodules/TelegramUI/Components/ChatMediaEditorScreen/Sources/ChatMediaEditorScreenMute.swift b/submodules/TelegramUI/Components/ChatMediaEditorScreen/Sources/ChatMediaEditorScreenMute.swift
+index d2e8b705ee3638d219aee6ee524ac5cd3758a5f1..c6bf45446267ab7618d7f1240e6157bce1c3d222 100644
+--- a/submodules/TelegramUI/Components/ChatMediaEditorScreen/Sources/ChatMediaEditorScreenMute.swift
++++ b/submodules/TelegramUI/Components/ChatMediaEditorScreen/Sources/ChatMediaEditorScreenMute.swift
+@@ -46,6 +46,7 @@ extension ChatMediaEditorScreen.Node {
+         guard self.isMuteButtonVisible else {
+             self.muteButton?.removeFromSuperview()
+             self.muteButton = nil
++            self.ecoRemoveRoundVideoButton()
+             self.dismissMuteTooltip()
+             return
+         }
+@@ -70,6 +71,7 @@ extension ChatMediaEditorScreen.Node {
+         let isHidden = !self.isVideoScrubberShown || self.activeTool != nil || self.isInterfaceHiddenBySwipe || self.isEditingCaption || (layout.inputHeight ?? 0.0) > 0.0 || self.isSending
+         transition.updateAlpha(layer: button.layer, alpha: isHidden ? 0.0 : 1.0)
+         button.isUserInteractionEnabled = !isHidden
++        self.ecoUpdateRoundVideoButton(muteButton: button, transition: transition)
+         if isHidden {
+             self.dismissMuteTooltip()
+         }
+@@ -87,6 +89,9 @@ extension ChatMediaEditorScreen.Node {
+             return
+         }
+         let muted = !self.mediaEditor.values.videoIsMuted
++        if muted {
++            self.ecoSetIsRoundVideo(false)
++        }
+         self.mediaEditor.setVideoIsMuted(muted)
+         if muted {
+             self.mediaEditor.play()
+diff --git a/submodules/TelegramUI/Components/ChatMediaEditorScreen/Sources/ChatMediaEditorScreenQuality.swift b/submodules/TelegramUI/Components/ChatMediaEditorScreen/Sources/ChatMediaEditorScreenQuality.swift
+index d7728fdb37e2d0bd4b9462d818ee7a7c2ae5b63b..341bb1fe92d89a1bbfea36ec57d0e1305035d8cb 100644
+--- a/submodules/TelegramUI/Components/ChatMediaEditorScreen/Sources/ChatMediaEditorScreenQuality.swift
++++ b/submodules/TelegramUI/Components/ChatMediaEditorScreen/Sources/ChatMediaEditorScreenQuality.swift
+@@ -113,7 +113,7 @@ public func chatMediaEditorCommitVideoQuality(values: MediaEditorValues, preset:
+ }
+ 
+ public func chatMediaEditorVideoQualityIsEnabled(values: MediaEditorValues) -> Bool {
+-    return !values.videoIsMuted
++    return !values.videoIsMuted && !values.ecoIsRoundVideo
+ }
+ 
+ public func chatMediaEditorShowsQualityTab(isGallery: Bool, hasCaptionModel: Bool, isAnimation: Bool) -> Bool {
+diff --git a/submodules/TelegramUI/Components/ChatMediaEditorScreen/Sources/ChatMediaEditorScreenVideo.swift b/submodules/TelegramUI/Components/ChatMediaEditorScreen/Sources/ChatMediaEditorScreenVideo.swift
+index 95405e54c7d1476e0a82a40b25aba85e15053914..4e672426061988e94376ca464176c681c8b3b54e 100644
+--- a/submodules/TelegramUI/Components/ChatMediaEditorScreen/Sources/ChatMediaEditorScreenVideo.swift
++++ b/submodules/TelegramUI/Components/ChatMediaEditorScreen/Sources/ChatMediaEditorScreenVideo.swift
+@@ -100,7 +100,7 @@ extension ChatMediaEditorScreen.Node {
+                 generationTimestamp: playerState.generationTimestamp,
+                 position: playerState.position,
+                 minDuration: chatMediaEditorScrubberMinDuration,
+-                maxDuration: max(chatMediaEditorScrubberMinDuration, mainTrack.duration),
++                maxDuration: max(chatMediaEditorScrubberMinDuration, self.mediaEditor.values.ecoIsRoundVideo ? min(ecoRoundVideoMaxDuration, mainTrack.duration) : mainTrack.duration),
+                 isPlaying: playerState.isPlaying,
+                 tracks: [MediaScrubberComponent.Track(mainTrack)],
+                 isCollage: false,
+diff --git a/submodules/TelegramUI/Components/ChatMediaEditorScreen/Sources/EcoRoundVideoButton.swift b/submodules/TelegramUI/Components/ChatMediaEditorScreen/Sources/EcoRoundVideoButton.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..4a49197c68555ac6f9d07b4248b14cdfffdb0134
+--- /dev/null
++++ b/submodules/TelegramUI/Components/ChatMediaEditorScreen/Sources/EcoRoundVideoButton.swift
+@@ -0,0 +1,129 @@
++import Foundation
++import UIKit
++import Display
++import AppBundle
++import LegacyComponents
++import MediaEditor
++import MediaCropComponent
++import ChatMediaSend
++import TooltipUI
++import EcoStrings
++
++// The round video button next to the sound button, after Swiftgram's.
++
++/// The preview of a round video: the user's crop reduced to a square, without touching the crop itself.
++private func ecoRoundVideoCropState(values: MediaEditorValues) -> MediaCropState {
++    var state = chatMediaEditorCropState(values: values)
++    let side = min(state.cropRect.width, state.cropRect.height)
++    state.cropRect = CGRect(x: state.cropRect.midX - side / 2.0, y: state.cropRect.midY - side / 2.0, width: side, height: side)
++    return state
++}
++
++extension ChatMediaEditorScreen.Node {
++    private var ecoShowsRoundPreview: Bool {
++        return self.subject.isVideo && self.activeTool == nil && self.mediaEditor.values.ecoIsRoundVideo
++    }
++
++    var ecoPreviewCropState: MediaCropState {
++        let values = self.mediaEditor.values
++        return self.ecoShowsRoundPreview ? ecoRoundVideoCropState(values: values) : chatMediaEditorCropState(values: values)
++    }
++
++    func ecoPreviewCornerRadius(size: CGSize) -> CGFloat {
++        return self.ecoShowsRoundPreview ? min(size.width, size.height) / 2.0 : 0.0
++    }
++
++    func ecoUpdateRoundVideoButton(muteButton: UIButton, transition: ContainedViewLayoutTransition) {
++        guard self.tabPolicy == .standard else {
++            self.ecoRemoveRoundVideoButton()
++            return
++        }
++        let frame = muteButton.frame.offsetBy(dx: chatMediaEditorMuteButtonSize + 8.0, dy: 0.0)
++        let button: UIButton
++        if let current = self.ecoRoundVideoButton {
++            button = current
++            transition.updateFrame(view: button, frame: frame)
++        } else {
++            button = UIButton(type: .custom)
++            button.setBackgroundImage(muteButton.backgroundImage(for: .normal), for: .normal)
++            button.addTarget(self, action: #selector(self.ecoRoundVideoButtonPressed), for: .touchUpInside)
++            button.frame = frame
++            self.ecoRoundVideoButton = button
++            self.view.insertSubview(button, aboveSubview: self.pagerView)
++        }
++        let isOn = self.mediaEditor.values.ecoIsRoundVideo
++        let color: UIColor = isOn ? TGPhotoEditorInterfaceAssets.accentColor() : .white
++        button.setImage(generateTintedImage(image: UIImage(bundleImageName: "Chat/Input/Text/IconVideo"), color: color), for: .normal)
++        let presentationStrings = self.context.sharedContext.currentPresentationData.with { $0 }.strings
++        button.accessibilityLabel = EcoStrings(languageCode: presentationStrings.baseLanguageCode).get(.roundVideoSend)
++        button.accessibilityTraits = isOn ? [.button, .selected] : .button
++        transition.updateAlpha(layer: button.layer, alpha: muteButton.isUserInteractionEnabled ? 1.0 : 0.0)
++        button.isUserInteractionEnabled = muteButton.isUserInteractionEnabled
++    }
++
++    func ecoRemoveRoundVideoButton() {
++        self.ecoRoundVideoButton?.removeFromSuperview()
++        self.ecoRoundVideoButton = nil
++    }
++
++    @objc private func ecoRoundVideoButtonPressed() {
++        guard self.isMuteButtonVisible, self.activeTool == nil, !self.isSending, !self.isInvalidated else {
++            return
++        }
++        let isRound = !self.mediaEditor.values.ecoIsRoundVideo
++        self.ecoSetIsRoundVideo(isRound)
++        self.dismissMuteTooltip()
++        if isRound {
++            self.ecoPresentRoundVideoTooltip()
++        }
++        self.requestLayout(transition: .animated(duration: 0.2, curve: .easeInOut))
++    }
++
++    func ecoSetIsRoundVideo(_ isRound: Bool) {
++        let values = self.mediaEditor.values
++        guard values.ecoIsRoundVideo != isRound else {
++            return
++        }
++        self.toolStartValues = values
++        if isRound {
++            self.mediaEditor.values = values.withUpdatedQualityPreset(.videoMessage)
++            if values.videoIsMuted {
++                self.mediaEditor.setVideoIsMuted(false)
++            }
++            let duration = self.mediaEditor.originalDuration ?? self.mediaEditor.duration ?? 0.0
++            let range = values.videoTrimRange ?? (0.0 ..< max(0.0, duration))
++            if range.upperBound - range.lowerBound > ecoRoundVideoMaxDuration {
++                self.mediaEditor.setVideoTrimRange(range.lowerBound ..< range.lowerBound + ecoRoundVideoMaxDuration, apply: true)
++                self.mediaEditor.seek(range.lowerBound, andPlay: true)
++            }
++        } else {
++            let preset = chatMediaEditorInitialVideoQualityPreset(preferred: chatMediaEditorPreferredVideoQualityPreset(), dimensions: values.originalDimensions.cgSize)
++            self.mediaEditor.values = values.withUpdatedQualityPreset(preset)
++        }
++        self.selectionEditCommitted()
++    }
++
++    private func ecoPresentRoundVideoTooltip() {
++        guard let controller = self.controller, let button = self.ecoRoundVideoButton, !controller.isDismissing, self.view.window != nil else {
++            return
++        }
++        let strings = self.context.sharedContext.currentPresentationData.with { $0 }.strings
++        let tooltipController = TooltipScreen(
++            account: self.context.account,
++            sharedContext: self.context.sharedContext,
++            text: .plain(text: EcoStrings(languageCode: strings.baseLanguageCode).get(.roundVideoHint)),
++            balancedTextLayout: true,
++            style: .customBlur(UIColor(rgb: 0x18181a), 0.0),
++            arrowStyle: .small,
++            location: .point(button.convert(button.bounds, to: nil), .bottom),
++            displayDuration: .default,
++            inset: chatMediaEditorMuteButtonLeftInset,
++            cornerRadius: 10.0,
++            shouldDismissOnTouch: { _, _ in
++                return .dismiss(consume: false)
++            }
++        )
++        self.muteTooltipController = tooltipController
++        self.context.sharedContext.presentGlobalController(tooltipController, nil)
++    }
++}
 diff --git a/submodules/TelegramUI/Components/ChatMediaSend/BUILD b/submodules/TelegramUI/Components/ChatMediaSend/BUILD
 index 68c52955c7e9ddfbd4f2c69ea287f8277a1f8c48..9524bde992624704235e431e384d023d1589a263 100644
 --- a/submodules/TelegramUI/Components/ChatMediaSend/BUILD
@@ -4340,8 +4960,51 @@ index 68c52955c7e9ddfbd4f2c69ea287f8277a1f8c48..9524bde992624704235e431e384d023d
          "//submodules/TelegramUI/Components/MediaEditor",
          "//submodules/TelegramUI/Components/Resources/FetchVideoMediaResource",
          "//submodules/LocalMediaResources",
+diff --git a/submodules/TelegramUI/Components/ChatMediaSend/Sources/ChatMediaSendItem.swift b/submodules/TelegramUI/Components/ChatMediaSend/Sources/ChatMediaSendItem.swift
+index 89ae155da8c258e12768283be1b784baa6f2b163..6eb23aadc04b65adb36967fb457bdcf5c0684b43 100644
+--- a/submodules/TelegramUI/Components/ChatMediaSend/Sources/ChatMediaSendItem.swift
++++ b/submodules/TelegramUI/Components/ChatMediaSend/Sources/ChatMediaSendItem.swift
+@@ -28,6 +28,7 @@ public struct ChatMediaSendItem {
+     var preparedLivePhoto: ChatMediaSendPreparedLivePhoto?
+     var preparedAnimatedPhoto: ChatMediaSendPreparedAnimatedPhoto?
+     var rendersCameraRollStill = false
++    var rendersHdStill = false
+ 
+     public init(uniqueId: String, source: Source, values: MediaEditorValues? = nil, renderedImage: UIImage? = nil, thumbnail: UIImage? = nil, coverImage: UIImage? = nil, stickers: [TelegramMediaFile] = [], options: ChatMediaSendItemOptions, fileName: String? = nil) {
+         self.uniqueId = uniqueId
+diff --git a/submodules/TelegramUI/Components/ChatMediaSend/Sources/ChatMediaSendLivePhoto.swift b/submodules/TelegramUI/Components/ChatMediaSend/Sources/ChatMediaSendLivePhoto.swift
+index 7349252c19b2c896bb80c3c43e312098c9abb7e8..b96f137a1559d297f94e07b2b535757304f82248 100644
+--- a/submodules/TelegramUI/Components/ChatMediaSend/Sources/ChatMediaSendLivePhoto.swift
++++ b/submodules/TelegramUI/Components/ChatMediaSend/Sources/ChatMediaSendLivePhoto.swift
+@@ -99,7 +99,7 @@ public final class ChatMediaSendLivePhotoPreparer: ChatMediaSendLivePhotoPrepari
+         }
+         let imageEvents: Signal<ChatMediaSendRenderEvent, NoError>
+         if item.values != nil {
+-            imageEvents = renderer.renderPhoto(item: item, forceHd: item.rendersCameraRollStill)
++            imageEvents = renderer.renderPhoto(item: item, forceHd: item.rendersCameraRollStill || item.rendersHdStill)
+         } else {
+             imageEvents = chatMediaSendFullAssetImage(identifier: identifier)
+         }
+@@ -265,7 +265,7 @@ func chatMediaSendLivePhotoVideoFile(resource: TelegramMediaResource, values: Me
+     return TelegramMediaFile(fileId: EngineMedia.Id(namespace: Namespaces.Media.LocalFile, id: Int64.random(in: Int64.min ... Int64.max)), partialReference: nil, resource: resource, previewRepresentations: [], videoThumbnails: [], videoCover: nil, immediateThumbnailData: nil, mimeType: "video/mp4", size: nil, attributes: fileAttributes, alternativeRepresentations: [])
+ }
+ 
+-func chatMediaSendLivePhotoMedia(item: ChatMediaSendItem, pixelSize: CGSize, mode: ChatMediaSendLivePhotoMode, storeResourceData: (EngineMediaResource.Id, Data) -> Void) -> EngineRawMedia? {
++func chatMediaSendLivePhotoMedia(item: ChatMediaSendItem, pixelSize: CGSize, mode: ChatMediaSendLivePhotoMode, forceHd: Bool, storeResourceData: (EngineMediaResource.Id, Data) -> Void) -> EngineRawMedia? {
+     guard let prepared = item.preparedLivePhoto, mode != .off else {
+         return nil
+     }
+@@ -277,7 +277,7 @@ func chatMediaSendLivePhotoMedia(item: ChatMediaSendItem, pixelSize: CGSize, mod
+     if mode == .live {
+         let nominalDimensions = item.values.map(chatMediaEditorCroppedNominalDimensions(values:)) ?? PixelDimensions(pixelSize)
+         let videoFile = chatMediaSendLivePhotoVideoFile(resource: resource, values: values, duration: prepared.video.duration)
+-        return chatMediaSendRenderedImageMedia(image: prepared.image, nominalDimensions: nominalDimensions, thumbnail: prepared.image, stickerFiles: item.stickers, forceHd: false, livePhotoVideo: videoFile, storeResourceData: storeResourceData)
++        return chatMediaSendRenderedImageMedia(image: prepared.image, nominalDimensions: nominalDimensions, thumbnail: prepared.image, stickerFiles: item.stickers, forceHd: forceHd, livePhotoVideo: videoFile, storeResourceData: storeResourceData)
+     } else {
+         return chatMediaSendEditedVideoFile(resource: resource, values: values, duration: prepared.video.duration, fileName: "video.mp4", thumbnail: prepared.image, cover: prepared.image, stickerFiles: item.stickers, storeResourceData: storeResourceData)
+     }
 diff --git a/submodules/TelegramUI/Components/ChatMediaSend/Sources/ChatMediaSendMessages.swift b/submodules/TelegramUI/Components/ChatMediaSend/Sources/ChatMediaSendMessages.swift
-index 939eb57fc77f3ffb9f4607c3fb76a8a6af0e52a2..d6fa12fc32359797243e60acdf232de51a62ec29 100644
+index 939eb57fc77f3ffb9f4607c3fb76a8a6af0e52a2..53fe280b478b84c6d4421ee8f6ab1fe6d30b8280 100644
 --- a/submodules/TelegramUI/Components/ChatMediaSend/Sources/ChatMediaSendMessages.swift
 +++ b/submodules/TelegramUI/Components/ChatMediaSend/Sources/ChatMediaSendMessages.swift
 @@ -8,6 +8,7 @@ import TextFormat
@@ -4361,6 +5024,135 @@ index 939eb57fc77f3ffb9f4607c3fb76a8a6af0e52a2..d6fa12fc32359797243e60acdf232de5
          return nil
      }
      let _ = try? scaledImageData.write(to: URL(fileURLWithPath: tempFilePath))
+@@ -162,15 +163,17 @@ func chatMediaSendLegacyConversionPreset(_ preset: MediaQualityPreset?) -> TGMed
+         return TGMediaVideoConversionPresetCompressedVeryHigh
+     case .animation:
+         return TGMediaVideoConversionPresetAnimation
++    case .videoMessage:
++        return TGMediaVideoConversionPresetVideoMessage
+     default:
+         return TGMediaVideoConversionPresetCompressedMedium
+     }
+ }
+ 
+-private func chatMediaSendVideoFile(resource: TelegramMediaResource, dimensions: PixelDimensions, duration: Double, estimatedSize: UInt, fileName: String, previewRepresentations: [TelegramMediaImageRepresentation], videoCover: TelegramMediaImage?, stickerFiles: [TelegramMediaFile], isAnimated: Bool = false) -> TelegramMediaFile {
++private func chatMediaSendVideoFile(resource: TelegramMediaResource, dimensions: PixelDimensions, duration: Double, estimatedSize: UInt, fileName: String, previewRepresentations: [TelegramMediaImageRepresentation], videoCover: TelegramMediaImage?, stickerFiles: [TelegramMediaFile], isAnimated: Bool = false, isRound: Bool = false) -> TelegramMediaFile {
+     var fileAttributes: [TelegramMediaFileAttribute] = []
+     fileAttributes.append(.FileName(fileName: fileName))
+-    fileAttributes.append(.Video(duration: duration, size: dimensions, flags: [.supportsStreaming], preloadSize: nil, coverTime: nil, videoCodec: nil))
++    fileAttributes.append(.Video(duration: duration, size: dimensions, flags: isRound ? [.instantRoundVideo] : [.supportsStreaming], preloadSize: nil, coverTime: nil, videoCodec: nil))
+     if isAnimated {
+         fileAttributes.append(.Animated)
+     }
+@@ -184,6 +187,8 @@ private func chatMediaSendVideoFile(resource: TelegramMediaResource, dimensions:
+ }
+ 
+ func chatMediaSendEditedVideoFile(resource: TelegramMediaResource, values: MediaEditorValues, duration: Double, fileName: String, thumbnail: UIImage?, cover: UIImage?, stickerFiles: [TelegramMediaFile], storeResourceData: (EngineMediaResource.Id, Data) -> Void) -> TelegramMediaFile {
++    let isRound = values.ecoIsRoundVideo
++    let thumbnail = isRound ? thumbnail.map(ecoRoundVideoThumbnail) : thumbnail
+     let finalDuration = chatMediaEditorVideoDuration(values: values, duration: duration)
+     let finalDimensions = chatMediaEditorVideoFileDimensions(values: values, duration: duration)
+ 
+@@ -193,10 +198,10 @@ func chatMediaSendEditedVideoFile(resource: TelegramMediaResource, values: Media
+             previewRepresentations.append(representation)
+         }
+     }
+-    let videoCover = cover.flatMap { chatMediaSendVideoCover($0, storeResourceData: storeResourceData) }
++    let videoCover = (isRound ? nil : cover).flatMap { chatMediaSendVideoCover($0, storeResourceData: storeResourceData) }
+ 
+     let estimatedSize = TGMediaVideoConverter.estimatedSize(for: chatMediaSendLegacyConversionPreset(values.qualityPreset), duration: finalDuration, hasAudio: !values.videoIsMuted)
+-    return chatMediaSendVideoFile(resource: resource, dimensions: finalDimensions, duration: finalDuration, estimatedSize: estimatedSize, fileName: fileName, previewRepresentations: previewRepresentations, videoCover: videoCover, stickerFiles: stickerFiles, isAnimated: values.videoIsMuted)
++    return chatMediaSendVideoFile(resource: resource, dimensions: finalDimensions, duration: finalDuration, estimatedSize: estimatedSize, fileName: fileName, previewRepresentations: previewRepresentations, videoCover: videoCover, stickerFiles: stickerFiles, isAnimated: values.videoIsMuted, isRound: isRound)
+ }
+ 
+ func chatMediaSendUneditedVideoConversionPreset(dimensions: CGSize) -> TGMediaVideoConversionPreset {
+@@ -234,9 +239,11 @@ func chatMediaSendUneditedVideoFile(resource: TelegramMediaResource, dimensions:
+     return chatMediaSendVideoFile(resource: resource, dimensions: PixelDimensions(finalDimensions), duration: duration, estimatedSize: estimatedSize, fileName: fileName, previewRepresentations: previewRepresentations, videoCover: videoCover, stickerFiles: stickerFiles)
+ }
+ 
+-func chatMediaSendVideoSendValues(_ values: MediaEditorValues) -> MediaEditorValues {
++func chatMediaSendVideoSendValues(_ values: MediaEditorValues, duration: Double) -> MediaEditorValues {
+     if values.videoIsMuted {
+         return values.withUpdatedQualityPreset(.animation)
++    } else if values.ecoIsRoundVideo {
++        return ecoRoundVideoSendValues(values, duration: duration)
+     } else {
+         return values
+     }
+@@ -277,7 +284,7 @@ private func chatMediaSendItemMedia(item: ChatMediaSendItem, forceHd: Bool, stor
+     case let .libraryAsset(identifier, pixelSize, isVideo, duration):
+         if isVideo {
+             let fileName = chatMediaSendLibraryFileName(item.fileName)
+-            if let values = item.values.map(chatMediaSendVideoSendValues) {
++            if let values = item.values.map({ chatMediaSendVideoSendValues($0, duration: duration) }) {
+                 guard let adjustments = chatMediaEditorVideoAdjustments(values: values) else {
+                     return nil
+                 }
+@@ -320,7 +327,7 @@ private func chatMediaSendItemMedia(item: ChatMediaSendItem, forceHd: Bool, stor
+         }
+         return (media, item.stickers)
+     case let .tempVideo(path, dimensions, duration):
+-        if let values = item.values.map(chatMediaSendVideoSendValues) {
++        if let values = item.values.map({ chatMediaSendVideoSendValues($0, duration: duration) }) {
+             guard let adjustments = chatMediaEditorVideoAdjustments(values: values) else {
+                 return nil
+             }
+@@ -341,7 +348,7 @@ private func chatMediaSendItemMedia(item: ChatMediaSendItem, forceHd: Bool, stor
+         let resource = LocalFileVideoMediaResource(randomId: Int64.random(in: Int64.min ... Int64.max), path: converted.path, adjustments: adjustments)
+         return (chatMediaSendEditedVideoFile(resource: resource, values: values, duration: converted.duration, fileName: "video.mp4", thumbnail: item.thumbnail, cover: nil, stickerFiles: item.stickers, storeResourceData: storeResourceData), item.stickers)
+     case let .livePhoto(_, pixelSize, mode):
+-        guard let media = chatMediaSendLivePhotoMedia(item: item, pixelSize: pixelSize, mode: mode, storeResourceData: storeResourceData) else {
++        guard let media = chatMediaSendLivePhotoMedia(item: item, pixelSize: pixelSize, mode: mode, forceHd: forceHd, storeResourceData: storeResourceData) else {
+             return nil
+         }
+         return (media, item.stickers)
+@@ -373,7 +380,11 @@ func chatMediaSendBuildMessagesReportingSkipped(items: [ChatMediaSendItem], plan
+         guard planned.index >= 0 && planned.index < items.count else {
+             continue
+         }
+-        let item = items[planned.index]
++        var item = items[planned.index]
++        if planned.price != nil, let values = item.values, values.ecoIsRoundVideo {
++            // Paid media can't be round, so it goes out as an ordinary video.
++            item.values = values.withUpdatedQualityPreset(.compressedHigh)
++        }
+         guard let (media, stickerFiles) = chatMediaSendItemMedia(item: item, forceHd: forceHd && item.options.allowsHd, storeResourceData: storeResourceData) else {
+             skippedIndices.append(planned.index)
+             continue
+@@ -391,6 +402,8 @@ func chatMediaSendBuildMessagesReportingSkipped(items: [ChatMediaSendItem], plan
+             } else {
+                 paidMessage = PaidMessage(price: price, text: caption.text, entities: caption.entities, media: [media])
+             }
++        } else if item.values?.ecoIsRoundVideo == true, !caption.text.isEmpty {
++            messages.append(contentsOf: ecoRoundVideoMessages(media: media, caption: caption, stickerFiles: stickerFiles, timer: planned.timer, spoiler: planned.spoiler, uniqueId: item.uniqueId))
+         } else {
+             messages.append(chatMediaSendMessage(media: media, caption: caption, stickerFiles: stickerFiles, timer: planned.timer, spoiler: planned.spoiler, groupingKey: planned.groupingKey, uniqueId: item.uniqueId))
+         }
+diff --git a/submodules/TelegramUI/Components/ChatMediaSend/Sources/ChatMediaSendPlan.swift b/submodules/TelegramUI/Components/ChatMediaSend/Sources/ChatMediaSendPlan.swift
+index 3d9e915cf043d41093eb4167a08ec125ef0291b7..2ac016904764c559bc825bcd5ec8d34b71ac4cfb 100644
+--- a/submodules/TelegramUI/Components/ChatMediaSend/Sources/ChatMediaSendPlan.swift
++++ b/submodules/TelegramUI/Components/ChatMediaSend/Sources/ChatMediaSendPlan.swift
+@@ -26,7 +26,7 @@ public struct ChatMediaSendItemOptions: Equatable {
+     }
+ 
+     public var allowsHd: Bool {
+-        return !self.isAnimation && !self.hasAnimatedPainting && !self.livePhotoLoopOrBounce && !self.isLivePhoto
++        return !self.isAnimation && !self.hasAnimatedPainting && !self.livePhotoLoopOrBounce
+     }
+ }
+ 
+diff --git a/submodules/TelegramUI/Components/ChatMediaSend/Sources/ChatMediaSendRender.swift b/submodules/TelegramUI/Components/ChatMediaSend/Sources/ChatMediaSendRender.swift
+index dae033d53acacb1d6b96c10ffb8ab9f13f91b621..22cb104856738befea74c244aba9f231db586b1e 100644
+--- a/submodules/TelegramUI/Components/ChatMediaSend/Sources/ChatMediaSendRender.swift
++++ b/submodules/TelegramUI/Components/ChatMediaSend/Sources/ChatMediaSendRender.swift
+@@ -409,6 +409,7 @@ func chatMediaSendMessages(items: [ChatMediaSendItem], global: ChatMediaSendGlob
+     var items = items
+     for index in liveIndices {
+         items[index].rendersCameraRollStill = chatMediaSendItemSavesToCameraRoll(items[index], global: global)
++        items[index].rendersHdStill = global.forceHd && items[index].options.allowsHd
+     }
+     let preparedItems = items
+     let conversions: [Signal<ChatMediaSendConvertedGif?, NoError>] = gifIndices.map { index in
 diff --git a/submodules/TelegramUI/Components/ChatMediaSend/Sources/ChatMediaSendSingleItem.swift b/submodules/TelegramUI/Components/ChatMediaSend/Sources/ChatMediaSendSingleItem.swift
 index 7aef49d1a49dac9d624fd33d46d823282cf6e584..3f4082471663ecaf1690f64c364644a32c1b0f5e 100644
 --- a/submodules/TelegramUI/Components/ChatMediaSend/Sources/ChatMediaSendSingleItem.swift
@@ -4384,6 +5176,82 @@ index 7aef49d1a49dac9d624fd33d46d823282cf6e584..3f4082471663ecaf1690f64c364644a3
  
  public func chatMediaEditorImageMaxSide(forceHd: Bool) -> CGFloat {
      return forceHd ? 2560.0 : 1280.0
+diff --git a/submodules/TelegramUI/Components/ChatMediaSend/Sources/EcoRoundVideo.swift b/submodules/TelegramUI/Components/ChatMediaSend/Sources/EcoRoundVideo.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..cb89a5db2e41e7998ceb6d9ddb0bc64908d2038f
+--- /dev/null
++++ b/submodules/TelegramUI/Components/ChatMediaSend/Sources/EcoRoundVideo.swift
+@@ -0,0 +1,57 @@
++import Foundation
++import UIKit
++import MediaEditor
++import TelegramCore
++import AccountContext
++import LegacyMediaPickerUI
++
++// Sending a gallery video as a round video message. The idea and the send rules come from Swiftgram
++// (https://github.com/Swiftgram/Telegram-iOS, GPL-2.0).
++
++public let ecoRoundVideoMaxDuration: Double = 60.0
++
++public extension MediaEditorValues {
++    /// Telegram's video message preset marks a gallery video that goes out round.
++    var ecoIsRoundVideo: Bool {
++        return self.qualityPreset == .videoMessage
++    }
++}
++
++/// The user's crop reduced to a square around its centre, and the trim to a minute.
++func ecoRoundVideoSendValues(_ values: MediaEditorValues, duration: Double) -> MediaEditorValues {
++    let crop = values.cropRect ?? CGRect(origin: .zero, size: values.originalDimensions.cgSize)
++    let side = min(crop.width, crop.height)
++    let square = CGRect(x: crop.midX - side / 2.0, y: crop.midY - side / 2.0, width: side, height: side)
++    var result = values.withUpdatedCrop(rect: square, rotation: values.cropRotation, orientation: values.cropOrientation, mirroring: values.cropMirroring, perspective: values.cropPerspective)
++    let start = max(0.0, values.videoTrimRange?.lowerBound ?? 0.0)
++    let end = min(values.videoTrimRange?.upperBound ?? duration, start + ecoRoundVideoMaxDuration)
++    if end > start {
++        result = result.withUpdatedVideoTrimRange(start ..< end)
++    }
++    return result
++}
++
++func ecoRoundVideoThumbnail(_ image: UIImage) -> UIImage {
++    let side = min(image.size.width, image.size.height)
++    guard side > 0.0 else {
++        return image
++    }
++    let targetSide = min(320.0, side)
++    let scale = targetSide / side
++    return UIGraphicsImageRenderer(size: CGSize(width: targetSide, height: targetSide)).image { _ in
++        image.draw(in: CGRect(x: (side - image.size.width) * scale / 2.0, y: (side - image.size.height) * scale / 2.0, width: image.size.width * scale, height: image.size.height * scale))
++    }
++}
++
++/// A video message has no bubble to hold a caption, so its text is a message of its own. It goes first: the video
++/// takes longer to upload, and the two would swap places once sent.
++func ecoRoundVideoMessages(media: EngineRawMedia, caption: ChatMediaSendCaption, stickerFiles: [TelegramMediaFile], timer: Int32?, spoiler: Bool, uniqueId: String) -> [LegacyAssetPickerEnqueueMessage] {
++    let video = chatMediaSendMessage(media: media, caption: ChatMediaSendCaption(text: "", entities: [], bubbleUpEmojiOrStickersets: []), stickerFiles: stickerFiles, timer: timer, spoiler: spoiler, groupingKey: nil, uniqueId: uniqueId)
++    let attributes: [EngineMessage.Attribute] = caption.entities.isEmpty ? [] : [TextEntitiesMessageAttribute(entities: caption.entities)]
++    let text = LegacyAssetPickerEnqueueMessage(
++        message: .message(text: caption.text, attributes: attributes, inlineStickers: [:], mediaReference: nil, threadId: nil, replyToMessageId: nil, replyToStoryId: nil, localGroupingKey: nil, correlationId: nil, bubbleUpEmojiOrStickersets: caption.bubbleUpEmojiOrStickersets),
++        uniqueId: nil,
++        isFile: false
++    )
++    return [text, video]
++}
+diff --git a/submodules/TelegramUI/Components/ChatMediaSend/Sources/MediaPickerChatMediaSendMapping.swift b/submodules/TelegramUI/Components/ChatMediaSend/Sources/MediaPickerChatMediaSendMapping.swift
+index 914b663d3c855a5f2e7e04f428e9341fd7e9c712..9c0289d837cba783a30f4a087c1374eaf21795d2 100644
+--- a/submodules/TelegramUI/Components/ChatMediaSend/Sources/MediaPickerChatMediaSendMapping.swift
++++ b/submodules/TelegramUI/Components/ChatMediaSend/Sources/MediaPickerChatMediaSendMapping.swift
+@@ -198,7 +198,7 @@ public func mediaPickerChatMediaSendItems(selection: MediaPickerChatMediaSendSel
+             hasAnimatedPainting: hasAnimatedPainting,
+             livePhotoLoopOrBounce: livePhotoMode.isLoopOrBounce,
+             isLivePhoto: livePhotoMode == .live,
+-            isMuted: isVideoSource && (values?.videoIsMuted ?? false),
++            isMuted: isVideoSource && (values.map { $0.videoIsMuted || $0.ecoIsRoundVideo } ?? false),
+             excludedFromGrouping: isGifSource
+         )
+ 
 diff --git a/submodules/TelegramUI/Components/ChatTitleView/BUILD b/submodules/TelegramUI/Components/ChatTitleView/BUILD
 index 939b7f07e45487f3d5e0a4ecfb7874988f97de25..770862b8f05ccc43179a864cbc94c8d558273e6f 100644
 --- a/submodules/TelegramUI/Components/ChatTitleView/BUILD
@@ -7301,18 +8169,19 @@ index 51ea8df48173b5d055124954a6daafd2b450f026..5f53b1f407a8450f1ed9034ba05a2282
              self?.chatDisplayNode.historyNode.beginFeedVisitAction(.openLink(.inApp), messageId: messageId)
          }
 diff --git a/submodules/TelegramUI/Sources/ChatControllerContentData.swift b/submodules/TelegramUI/Sources/ChatControllerContentData.swift
-index bbfbf59cd0f34ccaaaee7db2bc31c28be2dde973..22353b4dd71c5ce18895f44be6ed59d02d9b32b4 100644
+index bbfbf59cd0f34ccaaaee7db2bc31c28be2dde973..a382219e56755f65233feb8ab674e36f2928f70e 100644
 --- a/submodules/TelegramUI/Sources/ChatControllerContentData.swift
 +++ b/submodules/TelegramUI/Sources/ChatControllerContentData.swift
-@@ -16,6 +16,7 @@ import TelegramUIPreferences
+@@ -16,6 +16,8 @@ import TelegramUIPreferences
  import TranslateUI
  import TelegramNotices
  import PeerInfoData
 +import EcoPreferences
++import EcoStorage
  
  extension ChatControllerImpl {
      final class ContentData {
-@@ -1118,7 +1119,7 @@ extension ChatControllerImpl {
+@@ -1118,7 +1120,7 @@ extension ChatControllerImpl {
                          } else {
                              isRegularChat = true
                          }
@@ -7321,7 +8190,7 @@ index bbfbf59cd0f34ccaaaee7db2bc31c28be2dde973..22353b4dd71c5ce18895f44be6ed59d0
                              if let index = customChatNavigationStack.firstIndex(of: peerId), index != customChatNavigationStack.count - 1 {
                                  let nextPeerId = customChatNavigationStack[index + 1]
                                  strongSelf.nextChannelToReadDisposable = (combineLatest(queue: .mainQueue(),
-@@ -1162,7 +1163,7 @@ extension ChatControllerImpl {
+@@ -1162,7 +1164,7 @@ extension ChatControllerImpl {
                                      }
                                  })
                              }
@@ -7330,7 +8199,7 @@ index bbfbf59cd0f34ccaaaee7db2bc31c28be2dde973..22353b4dd71c5ce18895f44be6ed59d0
                              //TODO:loc optimize
                              let accountPeerId = context.account.peerId
                              strongSelf.nextChannelToReadDisposable = (combineLatest(queue: .mainQueue(),
-@@ -1816,7 +1817,7 @@ extension ChatControllerImpl {
+@@ -1816,7 +1818,7 @@ extension ChatControllerImpl {
                          strongSelf.state.alwaysShowGiftButton = alwaysShowGiftButton
                          strongSelf.state.disallowedGifts = disallowedGifts
                          
@@ -7339,7 +8208,18 @@ index bbfbf59cd0f34ccaaaee7db2bc31c28be2dde973..22353b4dd71c5ce18895f44be6ed59d0
                              strongSelf.nextChannelToReadDisposable = (combineLatest(queue: .mainQueue(),
                              context.engine.peers.getNextUnreadForumTopic(peerId: channel.id, topicId: Int32(clamping: replyThreadId)),
                                  ApplicationSpecificNotice.getNextChatSuggestionTip(accountManager: context.sharedContext.accountManager)
-@@ -2235,10 +2236,13 @@ extension ChatControllerImpl {
+@@ -1867,7 +1869,9 @@ extension ChatControllerImpl {
+                 if case let .customChatContents(customChatContents) = initialSubject {
+                     switch customChatContents.kind {
+                     case .hashTagSearch:
+-                        break
++                        if let contents = customChatContents as? EcoKeptChatContents {
++                            self.state.chatTitleContent = .custom(title: [ChatTitleContent.TitleTextItem(id: AnyHashable(0), content: .text(contents.title))], subtitle: contents.subtitle, isEnabled: false)
++                        }
+                     case let .quickReplyMessageInput(shortcut, shortcutType):
+                         switch shortcutType {
+                         case .generic:
+@@ -2235,10 +2239,13 @@ extension ChatControllerImpl {
                          if counterAndTimestamp.0 >= 3 {
                              maybeSuggestPremium = true
                          }
@@ -7368,6 +8248,61 @@ index ea9b3ab668867a02f2bade8296db21b88cdae45c..481d3bf6594029ff8f2f5bf3e7411d97
          if self.historyNodeContainer.isSecret != isSecret {
              #if DEBUG
              self.historyNodeContainer.isSecret = false
+diff --git a/submodules/TelegramUI/Sources/ChatControllerOpenAttachmentMenu.swift b/submodules/TelegramUI/Sources/ChatControllerOpenAttachmentMenu.swift
+index 594020846426cc870a3713947cd68fd6683aeb99..554e1f50de9c80a4f5d6d93975ee7ea1c5c8af6c 100644
+--- a/submodules/TelegramUI/Sources/ChatControllerOpenAttachmentMenu.swift
++++ b/submodules/TelegramUI/Sources/ChatControllerOpenAttachmentMenu.swift
+@@ -570,13 +570,17 @@ extension ChatControllerImpl {
+                         let presentDocumentScanner: (() -> Void)? = isEditingMessage ? nil : { [weak self] in
+                             self?.presentDocumentScanner()
+                         }
+-                        let controller = strongSelf.context.sharedContext.makeAttachmentFileController(context: strongSelf.context, updatedPresentationData: strongSelf.updatedPresentationData, audio: false, bannedSendMedia: bannedSendFiles, presentGallery: { [weak self, weak attachmentController] in
++                        let ecoPresentVoiceFiles: (() -> Void)? = strongSelf.ecoCanSendVoice ? { [weak self, weak attachmentController] in
++                            attachmentController?.dismiss(animated: true)
++                            self?.ecoPresentVoiceSourcePicker()
++                        } : nil
++                        let controller = makeAttachmentFileControllerImpl(context: strongSelf.context, updatedPresentationData: strongSelf.updatedPresentationData, mode: .recent, bannedSendMedia: bannedSendFiles, presentGallery: { [weak self, weak attachmentController] in
+                             attachmentController?.dismiss(animated: true)
+                             self?.presentFileGallery(editingMessage: isEditingMessage)
+                         }, presentFiles: { [weak self, weak attachmentController] in
+                             attachmentController?.dismiss(animated: true)
+                             self?.presentICloudFileGallery(editingMessage: isEditingMessage)
+-                        }, presentDocumentScanner: presentDocumentScanner, send: { [weak self, weak attachmentController] mediaReferences, silentPosting, scheduleTime, caption in
++                        }, presentDocumentScanner: presentDocumentScanner, ecoPresentVoiceFiles: isEditingMessage ? nil : ecoPresentVoiceFiles, send: { [weak self, weak attachmentController] mediaReferences, silentPosting, scheduleTime, caption in
+                             guard let self else {
+                                 return
+                             }
+@@ -674,11 +678,15 @@ extension ChatControllerImpl {
+                             controller.prepareForReuse()
+                             return true
+                         }
+-                        let controller = strongSelf.context.sharedContext.makeAttachmentFileController(context: strongSelf.context, updatedPresentationData: strongSelf.updatedPresentationData, audio: true, bannedSendMedia: bannedSendFiles, presentGallery: {
++                        let ecoPresentVoiceFiles: (() -> Void)? = strongSelf.ecoCanSendVoice ? { [weak self, weak attachmentController] in
++                            attachmentController?.dismiss(animated: true)
++                            self?.ecoPresentVoiceSourcePicker()
++                        } : nil
++                        let controller = makeAttachmentFileControllerImpl(context: strongSelf.context, updatedPresentationData: strongSelf.updatedPresentationData, mode: .audio(.chat), bannedSendMedia: bannedSendFiles, presentGallery: {
+                         }, presentFiles: { [weak self, weak attachmentController] in
+                             attachmentController?.dismiss(animated: true)
+                             self?.presentICloudFileGallery(documentTypes: ["public.mp3", "public.mpeg-4-audio", "public.aac-audio", "org.xiph.flac"])
+-                        }, presentDocumentScanner: nil, send: { [weak self] mediaReferences, silentPosting, scheduleTime, caption in
++                        }, presentDocumentScanner: nil, ecoPresentVoiceFiles: ecoPresentVoiceFiles, send: { [weak self] mediaReferences, silentPosting, scheduleTime, caption in
+                             guard let self else {
+                                 return
+                             }
+diff --git a/submodules/TelegramUI/Sources/ChatControllerUpdateSearch.swift b/submodules/TelegramUI/Sources/ChatControllerUpdateSearch.swift
+index 925b489de3de092e06fc6c5e977bc3f1a0ddb228..b715ff2762aec1e34b39945d81bb448bd7ad114e 100644
+--- a/submodules/TelegramUI/Sources/ChatControllerUpdateSearch.swift
++++ b/submodules/TelegramUI/Sources/ChatControllerUpdateSearch.swift
+@@ -8,7 +8,7 @@ import TelegramCore
+ extension ChatControllerImpl {    
+     func updateSearch(_ interfaceState: ChatPresentationInterfaceState) -> ChatPresentationInterfaceState? {
+         guard let peerId = self.chatLocation.peerId else {
+-            return nil
++            return self.ecoUpdateKeptSearch(interfaceState)
+         }
+         
+         let limit: Int32 = 100
 diff --git a/submodules/TelegramUI/Sources/ChatHistoryListNode.swift b/submodules/TelegramUI/Sources/ChatHistoryListNode.swift
 index 8ca5944c5ee6151c9c04f36dd308a5e86eeae41a..a2517ab72af7557266e2cf63738c78c2f3a4b12c 100644
 --- a/submodules/TelegramUI/Sources/ChatHistoryListNode.swift
@@ -7389,6 +8324,29 @@ index 8ca5944c5ee6151c9c04f36dd308a5e86eeae41a..a2517ab72af7557266e2cf63738c78c2
      private var dustEffectLayer: DustEffectLayer?
      
      var frozenMessageForScrollingReset: EngineMessage.Id?
+diff --git a/submodules/TelegramUI/Sources/ChatInterfaceInputContextPanels.swift b/submodules/TelegramUI/Sources/ChatInterfaceInputContextPanels.swift
+index e39c5634468ee98bf8ae46f77798ee2e62e85cf0..b76d0a663cd3484a4101644e10fa6fc2798df8ba 100644
+--- a/submodules/TelegramUI/Sources/ChatInterfaceInputContextPanels.swift
++++ b/submodules/TelegramUI/Sources/ChatInterfaceInputContextPanels.swift
+@@ -1,4 +1,5 @@
+ import Foundation
++import EcoStorage
+ import UIKit
+ import TelegramCore
+ import AccountContext
+@@ -277,7 +278,11 @@ func inputContextPanelForChatPresentationIntefaceState(_ chatPresentationInterfa
+ }
+ 
+ func chatOverlayContextPanelForChatPresentationIntefaceState(_ chatPresentationInterfaceState: ChatPresentationInterfaceState, context: AccountContext, currentPanel: ChatInputContextPanelNode?, interfaceInteraction: ChatPanelInterfaceInteraction?, chatPresentationContext: ChatPresentationContext) -> ChatInputContextPanelNode? {
+-    guard let searchQuerySuggestionResult = chatPresentationInterfaceState.searchQuerySuggestionResult, let _ = chatPresentationInterfaceState.renderedPeer?.peer else {
++    var ecoIsKept = false
++    if case let .customChatContents(contents) = chatPresentationInterfaceState.subject {
++        ecoIsKept = contents is EcoKeptChatContents
++    }
++    guard let searchQuerySuggestionResult = chatPresentationInterfaceState.searchQuerySuggestionResult, ecoIsKept || chatPresentationInterfaceState.renderedPeer?.peer != nil else {
+         return nil
+     }
+     
 diff --git a/submodules/TelegramUI/Sources/ChatInterfaceInputContexts.swift b/submodules/TelegramUI/Sources/ChatInterfaceInputContexts.swift
 index 90e5bf1c3bf1826fc74d426c7d7099ccefd7ddaf..f4abf8e6d2c96afa3854029f84af720b1fbbfc96 100644
 --- a/submodules/TelegramUI/Sources/ChatInterfaceInputContexts.swift
@@ -7486,6 +8444,30 @@ index 43adb0dd86aca259958daf4f835bc24383ff683d..9f4c137c7a458e91756ea7d851de5be2
          var reactionCount = 0
          for reaction in mergedMessageReactionsAndPeers(accountPeerId: context.account.peerId, accountPeer: nil, message: message).reactions {
              reactionCount += Int(reaction.count)
+diff --git a/submodules/TelegramUI/Sources/ChatInterfaceStateContextQueries.swift b/submodules/TelegramUI/Sources/ChatInterfaceStateContextQueries.swift
+index 2c6c9d51d4cccaea3962a59d745715dfd2e17a06..eff4d0abe6c072ee5c961541e5783039f6677778 100644
+--- a/submodules/TelegramUI/Sources/ChatInterfaceStateContextQueries.swift
++++ b/submodules/TelegramUI/Sources/ChatInterfaceStateContextQueries.swift
+@@ -1,4 +1,5 @@
+ import Foundation
++import EcoStorage
+ import UIKit
+ import SwiftSignalKit
+ import TelegramCore
+@@ -477,7 +478,12 @@ func searchQuerySuggestionResultStateForChatInterfacePresentationState(_ chatPre
+         } else {
+             switch inputQuery {
+                 case let .mention(query, _):
+-                    if let peer = chatPresentationInterfaceState.renderedPeer?.peer {
++                    if case let .customChatContents(customChatContents) = chatPresentationInterfaceState.subject, let contents = customChatContents as? EcoKeptChatContents {
++                        return (inputQuery, contents.senders(query: query)
++                        |> map { senders -> (ChatPresentationInputQueryResult?) -> ChatPresentationInputQueryResult? in
++                            return { _ in return .mentions(senders) }
++                        })
++                    } else if let peer = chatPresentationInterfaceState.renderedPeer?.peer {
+                         var signal: Signal<(ChatPresentationInputQueryResult?) -> ChatPresentationInputQueryResult?, NoError> = .complete()
+                         if let currentQuery = currentQuery {
+                             switch currentQuery {
 diff --git a/submodules/TelegramUI/Sources/ChatInterfaceStateInputPanels.swift b/submodules/TelegramUI/Sources/ChatInterfaceStateInputPanels.swift
 index b30b04c797def9e7b516eab6e7dc06908ed668c8..7d160c9f331d4f64e1daddada86c166c0cb7c506 100644
 --- a/submodules/TelegramUI/Sources/ChatInterfaceStateInputPanels.swift
@@ -7507,6 +8489,34 @@ index b30b04c797def9e7b516eab6e7dc06908ed668c8..7d160c9f331d4f64e1daddada86c166c
                  } else if !channel.hasPermission(.sendSomething) || !isMember {
                      if let currentPanel = (currentPanel as? ChatChannelSubscriberInputPanelNode) ?? (currentSecondaryPanel as? ChatChannelSubscriberInputPanelNode) {
                          return (currentPanel, nil)
+diff --git a/submodules/TelegramUI/Sources/ChatInterfaceStateNavigationButtons.swift b/submodules/TelegramUI/Sources/ChatInterfaceStateNavigationButtons.swift
+index b4d8e3f9706733e74b771d9f3521e00311da8c8c..7ad77f291729ee1c9e8df61e4dfafd8d79028c01 100644
+--- a/submodules/TelegramUI/Sources/ChatInterfaceStateNavigationButtons.swift
++++ b/submodules/TelegramUI/Sources/ChatInterfaceStateNavigationButtons.swift
+@@ -1,4 +1,5 @@
+ import Foundation
++import EcoStorage
+ import UIKit
+ import AsyncDisplayKit
+ import Display
+@@ -183,7 +184,16 @@ func rightNavigationButtonForChatInterfaceState(context: AccountContext, present
+     if case let .customChatContents(customChatContents) = presentationInterfaceState.subject {
+         switch customChatContents.kind {
+         case .hashTagSearch:
+-            return nil
++            guard customChatContents is EcoKeptChatContents else {
++                return nil
++            }
++            if case .search(false) = currentButton?.action {
++                return currentButton
++            } else {
++                let buttonItem = UIBarButtonItem(image: PresentationResourcesRootController.navigationCompactSearchIcon(presentationInterfaceState.theme), style: .plain, target: target, action: selector)
++                buttonItem.accessibilityLabel = strings.Conversation_Search
++                return ChatNavigationButton(action: .search(hasTags: false), buttonItem: buttonItem)
++            }
+         case let .quickReplyMessageInput(_, shortcutType):
+             switch shortcutType {
+             case .generic:
 diff --git a/submodules/TelegramUI/Sources/ChatPinnedMessageTitlePanelNode.swift b/submodules/TelegramUI/Sources/ChatPinnedMessageTitlePanelNode.swift
 index 697bc72501b1758b17044050e54ae8e8ef79727a..13550f52f6559bb8dc398be321c0911af862d16f 100644
 --- a/submodules/TelegramUI/Sources/ChatPinnedMessageTitlePanelNode.swift
@@ -7520,6 +8530,409 @@ index 697bc72501b1758b17044050e54ae8e8ef79727a..13550f52f6559bb8dc398be321c0911a
          
          self.contextContainer.isGestureEnabled = !isReplyThread && !isSkeleton
          
+diff --git a/submodules/TelegramUI/Sources/ChatTagSearchInputPanelNode.swift b/submodules/TelegramUI/Sources/ChatTagSearchInputPanelNode.swift
+index 816e4eee01950d01ecef2e89de2fcde046000b93..aac8ba0124b9be51f8b92351591631478afbe3ed 100644
+--- a/submodules/TelegramUI/Sources/ChatTagSearchInputPanelNode.swift
++++ b/submodules/TelegramUI/Sources/ChatTagSearchInputPanelNode.swift
+@@ -1,4 +1,5 @@
+ import Foundation
++import EcoStorage
+ import UIKit
+ import AsyncDisplayKit
+ import Display
+@@ -208,10 +209,17 @@ final class ChatTagSearchInputPanelNode: ChatInputPanelNode {
+         }
+         
+         
++        var ecoKeptContents: EcoKeptChatContents?
++        if case let .customChatContents(contents) = params.interfaceState.subject {
++            ecoKeptContents = contents as? EcoKeptChatContents
++        }
++        
+         var canSearchMembers = false
+         if let search = params.interfaceState.search {
+             if case .everything = search.domain {
+-                if let _ = params.interfaceState.renderedPeer?.peer as? TelegramGroup {
++                if let ecoKeptContents {
++                    canSearchMembers = ecoKeptContents.canSearchSenders
++                } else if let _ = params.interfaceState.renderedPeer?.peer as? TelegramGroup {
+                     canSearchMembers = true
+                 } else if let peer = params.interfaceState.renderedPeer?.peer as? TelegramChannel, case .group = peer.info, !peer.isMonoForum {
+                     canSearchMembers = true
+@@ -286,6 +294,10 @@ final class ChatTagSearchInputPanelNode: ChatInputPanelNode {
+             canChangeListMode = false
+         }
+         
++        if ecoKeptContents != nil {
++            canChangeListMode = false
++        }
++        
+         let height: CGFloat
+         if case .regular = params.metrics.widthClass {
+             height = 40.0
+@@ -364,7 +376,8 @@ final class ChatTagSearchInputPanelNode: ChatInputPanelNode {
+         var membersButtonFrameValue: CGRect?
+         var resultsTextFrameValue: CGRect?
+         
+-        if !self.alwaysShowTotalMessagesCount && self.externalSearchResultsCount == nil {
++        let displayCalendar = !self.alwaysShowTotalMessagesCount && self.externalSearchResultsCount == nil && ecoKeptContents == nil
++        if displayCalendar {
+             nextLeftX -= 4.0
+             let calendarButtonSize = self.calendarButton.update(
+                 transition: .immediate,
+@@ -509,7 +522,7 @@ final class ChatTagSearchInputPanelNode: ChatInputPanelNode {
+                 containerSize: CGSize(width: 200.0, height: 100.0)
+             )
+             var resultsTextFrame = CGRect(origin: CGPoint(x: nextLeftX - 3.0, y: floor((size.height - resultsTextSize.height) * 0.5)), size: resultsTextSize)
+-            if !displaySearchMembers && !(!self.alwaysShowTotalMessagesCount && self.externalSearchResultsCount == nil) {
++            if !displaySearchMembers && !displayCalendar {
+                 resultsTextFrame.origin.x += 8.0
+             }
+             resultsTextFrameValue = resultsTextFrame
+diff --git a/submodules/TelegramUI/Sources/EcoKeptSearch.swift b/submodules/TelegramUI/Sources/EcoKeptSearch.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..cf492cd70446ed32ee03d1a9cc8c12aeefb153c2
+--- /dev/null
++++ b/submodules/TelegramUI/Sources/EcoKeptSearch.swift
+@@ -0,0 +1,42 @@
++import Foundation
++import TelegramCore
++import AccountContext
++import ChatPresentationInterfaceState
++import EcoStorage
++
++extension ChatControllerImpl {
++    /// Search over what ecoGram saved: it filters the screen itself, and nothing goes to the server.
++    func ecoUpdateKeptSearch(_ interfaceState: ChatPresentationInterfaceState) -> ChatPresentationInterfaceState? {
++        guard case let .customChatContents(customChatContents) = interfaceState.subject, let contents = customChatContents as? EcoKeptChatContents else {
++            return nil
++        }
++        let domain = interfaceState.search?.domain ?? .everything
++        var query = (interfaceState.search?.query ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
++        var senderId: EnginePeer.Id?
++        switch domain {
++        case .members:
++            // A name is being typed, and the list of people above the panel answers it.
++            query = ""
++        case let .member(peer):
++            senderId = peer.id
++        case .everything, .tag:
++            break
++        }
++        contents.search(query: query, senderId: senderId, resultsUpdated: { [weak self, query] indices, totalCount in
++            guard let self else {
++                return
++            }
++            self.updateChatPresentationInterfaceState(animated: true, interactive: true, { current in
++                guard let search = current.search, search.domain == domain, search.query.trimmingCharacters(in: .whitespacesAndNewlines) == query else {
++                    return current
++                }
++                return current.updatedSearch(search.withUpdatedResultsState(ChatSearchResultsState(messageIndices: indices, currentId: indices.last?.id, state: .ecoLocal, totalCount: totalCount, completed: false)))
++            })
++            self.updateItemNodesSearchTextHighlightStates()
++        })
++        if query.isEmpty, senderId == nil, let search = interfaceState.search, search.resultsState != nil {
++            return interfaceState.updatedSearch(search.withUpdatedResultsState(nil))
++        }
++        return nil
++    }
++}
+diff --git a/submodules/TelegramUI/Sources/EcoVoiceFromFile.swift b/submodules/TelegramUI/Sources/EcoVoiceFromFile.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..f859f34e86f05b0287e056a801b5b701ed1b0985
+--- /dev/null
++++ b/submodules/TelegramUI/Sources/EcoVoiceFromFile.swift
+@@ -0,0 +1,290 @@
++import Foundation
++import UIKit
++import AVFoundation
++import PhotosUI
++import UniformTypeIdentifiers
++import Display
++import SwiftSignalKit
++import TelegramCore
++import AccountContext
++import ChatInterfaceState
++import ChatPresentationInterfaceState
++import PresentationDataUtils
++import OverlayStatusController
++import LegacyMediaPickerUI
++import OpusBinding
++import AudioWaveform
++import EcoStrings
++
++private struct EcoVoiceFile {
++    let data: Data
++    let duration: Double
++    let waveform: AudioWaveform
++}
++
++private let ecoVoiceSampleRate = 48000
++/// 20 ms of 16-bit mono sound, the packet the voice recorder writes.
++private let ecoVoicePacketSize = ecoVoiceSampleRate / 50 * 2
++private let ecoVoicePeakPacketCount = 5
++
++/// Turns the sound of any audio or video the system can read into a voice message, off the main thread.
++private func ecoEncodeVoiceFile(url: URL) -> Signal<EcoVoiceFile?, NoError> {
++    return Signal { subscriber in
++        let isCancelled = Atomic<Bool>(value: false)
++        Queue.concurrentDefaultQueue().async {
++            let result = ecoEncodeVoice(url: url, isCancelled: { isCancelled.with { $0 } })
++            subscriber.putNext(result)
++            subscriber.putCompletion()
++        }
++        return ActionDisposable {
++            let _ = isCancelled.swap(true)
++        }
++    }
++}
++
++private func ecoEncodeVoice(url: URL, isCancelled: () -> Bool) -> EcoVoiceFile? {
++    let asset = AVURLAsset(url: url)
++    let tracks = asset.tracks(withMediaType: .audio)
++    guard !tracks.isEmpty, let reader = try? AVAssetReader(asset: asset) else {
++        return nil
++    }
++    let output = AVAssetReaderAudioMixOutput(audioTracks: tracks, audioSettings: [
++        AVFormatIDKey: kAudioFormatLinearPCM,
++        AVSampleRateKey: ecoVoiceSampleRate,
++        AVNumberOfChannelsKey: 1,
++        AVLinearPCMBitDepthKey: 16,
++        AVLinearPCMIsFloatKey: false,
++        AVLinearPCMIsBigEndianKey: false,
++        AVLinearPCMIsNonInterleaved: false
++    ])
++    guard reader.canAdd(output) else {
++        return nil
++    }
++    reader.add(output)
++    guard reader.startReading() else {
++        return nil
++    }
++
++    let dataItem = TGDataItem()
++    let writer = TGOggOpusWriter()
++    guard writer.begin(with: dataItem) else {
++        return nil
++    }
++
++    var peaks: [Int32] = []
++    var peak: Int32 = 0
++    var packetCount = 0
++    func write(_ packet: Data) -> Bool {
++        var packet = packet
++        return packet.withUnsafeMutableBytes { bytes -> Bool in
++            for sample in bytes.bindMemory(to: Int16.self) {
++                peak = max(peak, abs(Int32(sample)))
++            }
++            packetCount += 1
++            if packetCount % ecoVoicePeakPacketCount == 0 {
++                peaks.append(peak)
++                peak = 0
++            }
++            return writer.writeFrame(bytes.bindMemory(to: UInt8.self).baseAddress, frameByteCount: UInt(bytes.count))
++        }
++    }
++
++    var pending = Data()
++    while let sampleBuffer = output.copyNextSampleBuffer() {
++        if isCancelled() {
++            reader.cancelReading()
++            return nil
++        }
++        guard let blockBuffer = CMSampleBufferGetDataBuffer(sampleBuffer) else {
++            continue
++        }
++        let length = CMBlockBufferGetDataLength(blockBuffer)
++        guard length > 0 else {
++            continue
++        }
++        var chunk = Data(count: length)
++        let status = chunk.withUnsafeMutableBytes { bytes -> OSStatus in
++            guard let baseAddress = bytes.baseAddress else {
++                return kCMBlockBufferBadPointerParameterErr
++            }
++            return CMBlockBufferCopyDataBytes(blockBuffer, atOffset: 0, dataLength: length, destination: baseAddress)
++        }
++        guard status == kCMBlockBufferNoErr else {
++            return nil
++        }
++        pending.append(chunk)
++
++        var offset = 0
++        while pending.count - offset >= ecoVoicePacketSize {
++            guard write(pending.subdata(in: offset ..< offset + ecoVoicePacketSize)) else {
++                return nil
++            }
++            offset += ecoVoicePacketSize
++        }
++        pending = pending.subdata(in: offset ..< pending.count)
++    }
++    guard reader.status == .completed else {
++        return nil
++    }
++    if !pending.isEmpty, !write(pending) {
++        return nil
++    }
++    if peak != 0 || peaks.isEmpty {
++        peaks.append(peak)
++    }
++    guard writer.writeFrame(nil, frameByteCount: 0), let data = dataItem.data() else {
++        return nil
++    }
++    return EcoVoiceFile(data: data, duration: writer.encodedDuration(), waveform: ecoVoiceWaveform(peaks: peaks))
++}
++
++/// A hundred bars, scaled the way the voice recorder scales them.
++private func ecoVoiceWaveform(peaks: [Int32]) -> AudioWaveform {
++    let barCount = 100
++    var bars = [Int64](repeating: 0, count: barCount)
++    for bar in 0 ..< barCount {
++        let start = bar * peaks.count / barCount
++        let end = max(start + 1, (bar + 1) * peaks.count / barCount)
++        bars[bar] = Int64(peaks[start ..< min(end, peaks.count)].max() ?? 0)
++    }
++    let ceiling = max(2500, bars.reduce(0, +) * 18 / 10 / Int64(barCount))
++    let samples = bars.map { Int16(min($0, ceiling) * 31 / ceiling) }
++    return AudioWaveform(samples: samples.withUnsafeBytes { Data($0) }, peak: 31)
++}
++
++private var ecoVideoPickerDelegateKey: UInt8 = 0
++
++private final class EcoVideoPickerDelegate: NSObject, PHPickerViewControllerDelegate {
++    private let completion: (NSItemProvider) -> Void
++
++    init(completion: @escaping (NSItemProvider) -> Void) {
++        self.completion = completion
++    }
++
++    func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {
++        picker.dismiss(animated: true)
++        if let result = results.first {
++            self.completion(result.itemProvider)
++        }
++    }
++}
++
++/// The picked video, copied to a file that is deleted when the signal is disposed of. Photos may have to download it first.
++private func ecoVideoFile(provider: NSItemProvider) -> Signal<URL?, NoError> {
++    return Signal { subscriber in
++        let copyUrl = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("eco-voice-\(UUID().uuidString).mov")
++        let progress = provider.loadFileRepresentation(forTypeIdentifier: UTType.movie.identifier, completionHandler: { url, _ in
++            // Photos deletes its own file as soon as this returns.
++            var result: URL?
++            if let url, (try? FileManager.default.copyItem(at: url, to: copyUrl)) != nil {
++                result = copyUrl
++            }
++            subscriber.putNext(result)
++        })
++        return ActionDisposable {
++            progress.cancel()
++            try? FileManager.default.removeItem(at: copyUrl)
++        }
++    }
++}
++
++extension ChatControllerImpl {
++    var ecoCanSendVoice: Bool {
++        guard self.chatLocation.peerId != nil, self.presentationInterfaceState.voiceMessagesAvailable else {
++            return false
++        }
++        let peer = self.presentationInterfaceState.renderedPeer?.peer
++        if let channel = peer as? TelegramChannel {
++            return channel.hasBannedPermission(.banSendVoice) == nil
++        } else if let group = peer as? TelegramGroup {
++            return !group.hasBannedPermission(.banSendVoice)
++        } else {
++            return true
++        }
++    }
++
++    /// Asks where to take the sound from: a video in the gallery, or an audio or video file.
++    func ecoPresentVoiceSourcePicker() {
++        let strings = self.presentationData.strings
++        let actionSheet = ActionSheetController(presentationData: self.presentationData)
++        let item: (String, @escaping (ChatControllerImpl) -> Void) -> ActionSheetItem = { title, action in
++            return ActionSheetButtonItem(title: title, color: .accent, action: { [weak self, weak actionSheet] in
++                actionSheet?.dismissAnimated()
++                if let self {
++                    action(self)
++                }
++            })
++        }
++        actionSheet.setItemGroups([
++            ActionSheetItemGroup(items: [
++                item(strings.Attachment_SelectFromGallery, { $0.ecoPresentVoiceGalleryPicker() }),
++                item(strings.Attachment_SelectFromFiles, { $0.ecoPresentVoiceFilePicker() })
++            ]),
++            ActionSheetItemGroup(items: [
++                ActionSheetButtonItem(title: strings.Common_Cancel, color: .accent, font: .bold, action: { [weak actionSheet] in
++                    actionSheet?.dismissAnimated()
++                })
++            ])
++        ])
++        self.present(actionSheet, in: .window(.root))
++    }
++
++    private func ecoPresentVoiceFilePicker() {
++        self.present(legacyICloudFilePicker(theme: self.presentationData.theme, mode: .import, documentTypes: ["public.audio", "public.movie"], completion: { [weak self] urls in
++            if let self, let url = urls.first {
++                self.ecoUseAsVoiceMessage(url: .single(url))
++            }
++        }), in: .window(.root))
++    }
++
++    private func ecoPresentVoiceGalleryPicker() {
++        guard let rootViewController = self.context.sharedContext.mainWindow?.viewController?.view.window?.rootViewController else {
++            return
++        }
++        var configuration = PHPickerConfiguration()
++        configuration.filter = .videos
++        configuration.preferredAssetRepresentationMode = .current
++        let picker = PHPickerViewController(configuration: configuration)
++        let delegate = EcoVideoPickerDelegate(completion: { [weak self] provider in
++            self?.ecoUseAsVoiceMessage(url: ecoVideoFile(provider: provider))
++        })
++        picker.delegate = delegate
++        // The picker keeps its delegate weakly.
++        objc_setAssociatedObject(picker, &ecoVideoPickerDelegateKey, delegate, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
++        rootViewController.present(picker, animated: true)
++    }
++
++    /// Leaves the file in the input panel as a recorded voice message, to be played, trimmed and sent.
++    private func ecoUseAsVoiceMessage(url: Signal<URL?, NoError>) {
++        let disposable = self.enqueueMediaMessageDisposable
++        let statusController = OverlayStatusController(theme: self.presentationData.theme, type: .loading(cancelled: { [weak disposable] in
++            disposable?.set(nil)
++        }))
++        self.present(statusController, in: .window(.root))
++
++        disposable.set((url
++        |> mapToSignal { url -> Signal<EcoVoiceFile?, NoError> in
++            return url.flatMap(ecoEncodeVoiceFile) ?? .single(nil)
++        }
++        |> take(1)
++        |> deliverOnMainQueue).startStrict(next: { [weak self, weak statusController] file in
++            statusController?.dismiss()
++            guard let self else {
++                return
++            }
++            guard let file, file.duration >= 0.5 else {
++                let strings = self.presentationData.strings
++                self.present(textAlertController(context: self.context, title: nil, text: EcoStrings(languageCode: strings.baseLanguageCode).get(.voiceFileFailed), actions: [TextAlertAction(type: .defaultAction, title: strings.Common_OK, action: {})]), in: .window(.root))
++                return
++            }
++            let resource = LocalFileMediaResource(fileId: Int64.random(in: Int64.min ... Int64.max), size: Int64(file.data.count))
++            self.context.engine.resources.storeResourceData(id: EngineMediaResource.Id(resource.id), data: file.data)
++            // This encoder state makes the recorder append to the finished file, so recording can go on after it.
++            let draft = ChatInterfaceMediaDraftState.Audio(resource: resource, fileSize: Int32(clamping: file.data.count), duration: file.duration, waveform: file.waveform, trimRange: nil, resumeData: Data("{\"bytes_written\":\(file.data.count)}".utf8))
++            self.updateChatPresentationInterfaceState(animated: true, interactive: true, {
++                $0.updatedInterfaceState { $0.withUpdatedMediaDraftState(.audio(draft)) }
++            })
++            self.updateDownButtonVisibility()
++        }))
++    }
++}
 diff --git a/submodules/TelegramUI/Sources/OpenChatMessage.swift b/submodules/TelegramUI/Sources/OpenChatMessage.swift
 index 325213867a80ddb366ea4c053f55b8eb90ca4096..085c949647a67b933484c4d3ece3961677d7f0d0 100644
 --- a/submodules/TelegramUI/Sources/OpenChatMessage.swift

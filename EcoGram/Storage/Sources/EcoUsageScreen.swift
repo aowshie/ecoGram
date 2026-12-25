@@ -75,6 +75,11 @@ final class EcoUsageScreenComponent: Component {
         let keepSizeDescriptionView = ComponentView<Empty>()
         let launchSection = ComponentView<Empty>()
         let launchDescriptionView = ComponentView<Empty>()
+        let keptTitleView = ComponentView<Empty>()
+        let keptSectionContainerView: UIView
+        var keptItemViews: [AyuKeptCategory: ComponentView<Empty>] = [:]
+        var keptIcons: [AyuKeptCategory: UIImage] = [:]
+        var keptIconsTheme: PresentationTheme?
         let chatsTitleView = ComponentView<Empty>()
         let chatsSectionContainerView: UIView
         var chatItemViews: [EnginePeer.Id: ComponentView<Empty>] = [:]
@@ -99,11 +104,13 @@ final class EcoUsageScreenComponent: Component {
         var stats: AyuKeptStorage?
         var totalSize: Int64 = 0
         var peerItems: [EcoUsagePeerItem] = []
+        var keptCounts: [AyuKeptCategory: Int] = [:]
         var deselectedCategories = Set<AyuKeptCategory>()
         var isSelectingPeers = false
         var selectedPeers = Set<EnginePeer.Id>()
 
         private var statsDisposable: Disposable?
+        private var keptCountsDisposable: Disposable?
         let reloadDisposable = MetaDisposable()
         let clearDisposable = MetaDisposable()
         private var settingsObserver: NSObjectProtocol?
@@ -135,6 +142,9 @@ final class EcoUsageScreenComponent: Component {
             self.keepDurationSectionContainerView = UIView()
             self.keepDurationSectionContainerView.clipsToBounds = true
             self.keepDurationSectionContainerView.layer.cornerRadius = 26.0
+            self.keptSectionContainerView = UIView()
+            self.keptSectionContainerView.clipsToBounds = true
+            self.keptSectionContainerView.layer.cornerRadius = 26.0
             self.chatsSectionContainerView = UIView()
             self.chatsSectionContainerView.clipsToBounds = true
             self.chatsSectionContainerView.layer.cornerRadius = 26.0
@@ -156,6 +166,7 @@ final class EcoUsageScreenComponent: Component {
 
             self.scrollView.addSubview(self.scrollContainerView)
             self.scrollContainerView.addSubview(self.keepDurationSectionContainerView)
+            self.scrollContainerView.addSubview(self.keptSectionContainerView)
             self.scrollContainerView.addSubview(self.chatsSectionContainerView)
             self.scrollView.layer.addSublayer(self.headerProgressBackgroundLayer)
             self.scrollView.layer.addSublayer(self.headerProgressForegroundLayer)
@@ -171,6 +182,7 @@ final class EcoUsageScreenComponent: Component {
 
         deinit {
             self.statsDisposable?.dispose()
+            self.keptCountsDisposable?.dispose()
             self.reloadDisposable.dispose()
             self.clearDisposable.dispose()
             self.keepScreenActiveDisposable?.dispose()
@@ -358,6 +370,16 @@ final class EcoUsageScreenComponent: Component {
                     self.component?.ready.set(.single(true))
                 } else if !self.isClearing {
                     self.state?.updated(transition: ComponentTransition(animation: .curve(duration: 0.4, curve: .spring)))
+                }
+            })
+            self.keptCountsDisposable = (component.context.engine.messages.ayuKeptCounts(peerId: component.peer?.id)
+            |> deliverOnMainQueue).start(next: { [weak self] counts in
+                guard let self else {
+                    return
+                }
+                self.keptCounts = counts
+                if self.stats != nil && !self.isClearing {
+                    self.state?.updated(transition: .immediate)
                 }
             })
             self.settingsObserver = NotificationCenter.default.addObserver(forName: AyuSettings.didChange, object: nil, queue: .main, using: { [weak self] _ in

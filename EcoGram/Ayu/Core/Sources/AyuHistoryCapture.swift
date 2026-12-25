@@ -118,8 +118,15 @@ enum AyuHistoryCapture {
         guard let message = transaction.getMessage(id), !message.ayuIsDeleted, !message.text.isEmpty, message.text != updated.text, self.isEligible(message: message, transaction: transaction) else {
             return
         }
-        if !AyuSettings.shared.saveChannelEdits, let channel = transaction.getPeer(id.peerId) as? TelegramChannel, case .broadcast = channel.info {
-            return
+        let peer = transaction.getPeer(id.peerId)
+        if let channel = peer as? TelegramChannel, case .broadcast = channel.info {
+            guard AyuSettings.shared.saveChannelEdits else {
+                return
+            }
+        } else if peer is TelegramGroup || peer is TelegramChannel {
+            guard AyuSettings.shared.savesEdits(inGroup: id.peerId.toInt64()) else {
+                return
+            }
         }
         let store = AyuHistoryStore.store(mediaBoxBasePath: mediaBox.basePath)
         store.append([AyuHistoryRecord(kind: .edited, peerId: id.peerId.toInt64(), messageId: id.id, sentAt: message.timestamp, savedAt: edited.date, text: message.text, replacementText: updated.text)])

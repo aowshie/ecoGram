@@ -14,6 +14,8 @@ public struct EcoStrings {
         case historySaveDeleted
         case historySaveSelfDestructing
         case historySaveEdited
+        case historySaveGroupEdits
+        case historyGroupEditsFooter
         case historySaveChannelEdits
         case historySaveBots
         case historyMediaLimit
@@ -41,6 +43,11 @@ public struct EcoStrings {
         case usageLaunchFooter
         case usageChatDescription
         case usageChatsFooter
+        case usageBrowse
+        case roundVideoSend
+        case roundVideoHint
+        case voiceFromFile
+        case voiceFileFailed
         case badgesHeader
         case badgesShow
         case ayuBadgesFooter
@@ -136,6 +143,8 @@ public struct EcoStrings {
         .historySaveDeleted: ("Save Deleted Messages", "Сохранять удалённые", "削除されたメッセージを保存"),
         .historySaveSelfDestructing: ("Save Self-Destructing Messages", "Сохранять самоудаляющиеся", "自動削除メッセージを保存"),
         .historySaveEdited: ("Save Edit History", "Сохранять историю изменений", "編集履歴を保存"),
+        .historySaveGroupEdits: ("Edits in Groups", "Правки в группах", "グループの編集"),
+        .historyGroupEditsFooter: ("Groups in this list follow their own setting, whatever is chosen above.", "У групп из этого списка своя настройка, что бы ни было выбрано выше.", "このリストのグループには、上の設定に関係なく個別の設定が適用されます。"),
         .historySaveChannelEdits: ("Edits in Channels", "Правки в каналах", "チャンネルの編集"),
         .historySaveBots: ("Include Bots", "Включая ботов", "ボットも含める"),
         .historyMediaLimit: ("Keep Media up To", "Сохранять медиа до", "メディアの保存上限"),
@@ -163,6 +172,11 @@ public struct EcoStrings {
         .usageLaunchFooter: ("Each time ecoGram is fully closed and opened again, it clears everything it saved: deleted messages, their media, disappearing media and edit history.", "Каждый раз, когда ecoGram полностью закрывают и открывают снова, он очищает всё сохранённое: удалённые сообщения, их медиа, исчезающие медиа и историю правок.", "ecoGramを完全に終了して再び開くたびに、保存したすべてのデータ（削除されたメッセージ、そのメディア、消えるメディア、編集履歴）を消去します。"),
         .usageChatDescription: ("This chat takes up **%@%** of what ecoGram saved.", "Этот чат занимает **%@%** от сохранённого ecoGram.", "このチャットはecoGramが保存したデータの**%@%**を占めています。"),
         .usageChatsFooter: ("Tap a chat to see what ecoGram saved from it and clear it.", "Нажмите на чат, чтобы посмотреть, что ecoGram сохранил из него, и очистить это.", "チャットをタップすると、ecoGramがそこから保存したデータを確認して消去できます。"),
+        .usageBrowse: ("Saved", "Сохранённое", "保存済み"),
+        .roundVideoSend: ("Send as video message", "Отправить видеосообщением", "ビデオメッセージとして送信"),
+        .roundVideoHint: ("The video will be sent as a video message, up to a minute long.", "Видео отправится кружком, не длиннее минуты.", "動画は最長1分のビデオメッセージとして送信されます。"),
+        .voiceFromFile: ("Voice Message from File", "Голосовое из файла", "ファイルからボイスメッセージ"),
+        .voiceFileFailed: ("Couldn't get any sound from this file.", "Не удалось получить звук из этого файла.", "このファイルから音声を取得できませんでした。"),
         .badgesHeader: ("BADGES", "ЗНАЧКИ", "バッジ"),
         .badgesShow: ("AyuGram Badges", "Значки AyuGram", "AyuGramバッジ"),
         .ayuBadgesFooter: ("Shows the badges of AyuGram developers and supporters next to their names. Badge order and ecoGram badges are in [ecoGram Settings].", "Показывает значки разработчиков и поддержавших AyuGram рядом с именем. Порядок значков и значки ecoGram — в [настройках ecoGram].", "AyuGramの開発者と支援者のバッジを名前の横に表示します。バッジの順番とecoGramのバッジは[ecoGramの設定]で変更できます。"),
@@ -275,6 +289,26 @@ public struct EcoStrings {
 
     public func format(_ key: Key, _ value: String) -> String {
         return self.get(key).replacingOccurrences(of: "%@", with: value)
+    }
+
+    /// "12 messages", in the language's plural form.
+    public func messageCount(_ count: Int) -> String {
+        switch self.languageCode {
+        case "ru":
+            let mod10 = count % 10
+            let mod100 = count % 100
+            if mod10 == 1 && mod100 != 11 {
+                return "\(count) сообщение"
+            } else if (2 ... 4).contains(mod10) && !(12 ... 14).contains(mod100) {
+                return "\(count) сообщения"
+            } else {
+                return "\(count) сообщений"
+            }
+        case "ja":
+            return "\(count)件のメッセージ"
+        default:
+            return count == 1 ? "1 message" : "\(count) messages"
+        }
     }
 
     public func selfDestructLabel(timeout: Int32) -> String {
