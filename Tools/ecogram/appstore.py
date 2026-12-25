@@ -23,6 +23,9 @@ EXTENSIONS = ("Share", "NotificationContent", "NotificationService", "Widget", "
 # Lets the notification service extension drop service pushes (read history, deleted messages) by handing iOS empty
 # content. The extension takes its entitlements from its profile, so the profile must carry it.
 FILTERING_ENTITLEMENT = "com.apple.developer.usernotifications.filtering"
+# Lets iOS draw message notifications with the sender's avatar and the app icon in its corner. The app asks for it only
+# when its profile carries it, as signing fails otherwise.
+COMMUNICATION_ENTITLEMENT = "com.apple.developer.usernotifications.communication"
 
 
 def _env(name: str) -> str:
@@ -103,6 +106,17 @@ def _check_notification_filtering(profile: Path) -> None:
             f"{profile.stem} profile lacks {FILTERING_ENTITLEMENT}: turn on Notification Service Extension Filtering "
             "for that App ID under Additional Capabilities in the developer portal, then regenerate its App Store profile"
         )
+
+
+def allows_communication_notifications(signing: Path) -> bool:
+    profile = signing / "profiles" / f"{branding().bundle_id}.mobileprovision"
+    allowed = _profile_entitlements(profile).get(COMMUNICATION_ENTITLEMENT) is True
+    if not allowed:
+        print(
+            f"::warning::{profile.stem} profile lacks {COMMUNICATION_ENTITLEMENT}, notifications come without avatars: turn on "
+            "Communication Notifications for that App ID in the developer portal, then regenerate its App Store profile"
+        )
+    return allowed
 
 
 def _import_certificate(certs: Path) -> None:

@@ -129,9 +129,10 @@ def run_build(tree: Path, output: Path, configuration: str, signing: Path | None
         number = _build_number()
         build_name = _build_name()
     output.mkdir(parents=True, exist_ok=True)
+    avatars = appstore and appstore_api.allows_communication_notifications(signing)
     configuration_file = _write_configuration(tree, appstore=appstore)
     try:
-        with bazel.signed_build(tree) if appstore else bazel.unsigned_build(tree):
+        with bazel.signed_build(tree, communication_notifications=avatars) if appstore else bazel.unsigned_build(tree):
             make = [sys.executable, "-u", "build-system/Make/Make.py", f"--bazel={bazel.locate(tree, versions)}"]
             if cache := os.environ.get("ECOGRAM_BAZEL_CACHE"):
                 make.append(f"--cacheDir={cache}")

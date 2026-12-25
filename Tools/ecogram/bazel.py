@@ -32,6 +32,10 @@ UNSIGNED_GUARD = PROFILE_GUARD.replace(
     "platform.is_device:", 'platform.is_device and "disable_legacy_signing" not in features:'
 )
 
+# Telegram asks for communication notifications only under its own bundle ids.
+COMMUNICATION_GUARD = "official_communication_notifications_fragment if telegram_bundle_id in official_bundle_ids else"
+COMMUNICATION_ON = "official_communication_notifications_fragment if True else"
+
 
 @contextmanager
 def unsigned_build(tree: Path, extra_rc: str = "") -> Iterator[None]:
@@ -51,15 +55,22 @@ def unsigned_build(tree: Path, extra_rc: str = "") -> Iterator[None]:
 
 
 @contextmanager
-def signed_build(tree: Path) -> Iterator[None]:
+def signed_build(tree: Path, communication_notifications: bool = False) -> Iterator[None]:
     """The same build settings as unsigned_build, with provisioning profiles and signing left on."""
     rc = tree / ".bazelrc"
-    original_rc = rc.read_bytes()
+    app = tree / "Telegram/BUILD"
+    original_rc, original_app = rc.read_bytes(), app.read_bytes()
+    app_text = original_app.decode("utf-8")
+    if communication_notifications and COMMUNICATION_GUARD not in app_text:
+        raise RuntimeError("Telegram's communication notifications guard changed upstream, update Tools/ecogram/bazel.py")
     signed_rc = "\n".join(line for line in UNSIGNED_RC.splitlines() if line not in UNSIGNED_ONLY_RC)
     try:
+        if communication_notifications:
+            app.write_text(app_text.replace(COMMUNICATION_GUARD, COMMUNICATION_ON), encoding="utf-8")
         rc.write_bytes(original_rc + b"\n" + signed_rc.encode() + b"\n")
         yield
     finally:
+        app.write_bytes(original_app)
         rc.write_bytes(original_rc)
 
 
