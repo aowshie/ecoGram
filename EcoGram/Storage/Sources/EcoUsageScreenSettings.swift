@@ -169,7 +169,7 @@ extension EcoUsageScreenComponent.View {
         let presentationData = component.context.sharedContext.currentPresentationData.with { $0 }
         let strings = EcoStrings(languageCode: presentationData.strings.baseLanguageCode)
         let clearTitle = categories == self.existingCategories ? strings.get(.usageClearAll) : presentationData.strings.StorageManagement_ClearSelected
-        self.confirmClear(title: clearTitle, categories: categories, peerIds: component.peer.map { Set([$0.id]) }, clearedSize: stats.clearedSize(categories: categories))
+        self.confirmClear(title: clearTitle, categories: categories, peerIds: component.chatId.map { Set([$0]) }, clearedSize: stats.clearedSize(categories: categories))
     }
 
     func requestClearPeers() {
@@ -221,7 +221,7 @@ extension EcoUsageScreenComponent.View {
         guard let component = self.component else {
             return
         }
-        self.reloadDisposable.set((ecoUsageData(context: component.context, storage: component.context.engine.messages.ayuKeptStorage(), peerId: component.peer?.id)
+        self.reloadDisposable.set((ecoUsageData(context: component.context, storage: component.context.engine.messages.ayuKeptStorage(), peerId: component.chatId)
         |> deliverOnMainQueue).start(next: { [weak self] data in
             guard let self else {
                 return

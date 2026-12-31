@@ -1059,7 +1059,7 @@ index aa42d160a340ac330759640401491693c1596e93..3882aa67d2b5e3703c12ed12f7781d1b
                  self.backgroundNode.layer.animate(from: backgroundColor, to: UIColor(white: 0.0, alpha: 0.0).cgColor, keyPath: "backgroundColor", timingFunction: CAMediaTimingFunctionName.linear.rawValue, duration: 0.2, removeOnCompletion: false)
              }
 diff --git a/submodules/GalleryUI/Sources/Items/ChatImageGalleryItem.swift b/submodules/GalleryUI/Sources/Items/ChatImageGalleryItem.swift
-index fb35fc975c54c86110c0c95d1a8652a7eb36b09d..c71d8272095629e88555b3e7461a7dac30410a65 100644
+index fb35fc975c54c86110c0c95d1a8652a7eb36b09d..c9f9a848b7797f84928d2382079e60b7710719fa 100644
 --- a/submodules/GalleryUI/Sources/Items/ChatImageGalleryItem.swift
 +++ b/submodules/GalleryUI/Sources/Items/ChatImageGalleryItem.swift
 @@ -363,7 +363,7 @@ final class ChatImageGalleryItemNode: ZoomableContentGalleryItemNode {
@@ -1076,7 +1076,7 @@ index fb35fc975c54c86110c0c95d1a8652a7eb36b09d..c71d8272095629e88555b3e7461a7dac
          self.peerIsCopyProtected = peerIsCopyProtected
          self.isSecret = isSecret
 -        self.imageNode.captureProtected = message.id.peerId.namespace == Namespaces.Peer.SecretChat || message.isCopyProtected() || peerIsCopyProtected || isSecret || message.paidContent != nil
-+        self.imageNode.captureProtected = message.id.peerId.namespace == Namespaces.Peer.SecretChat || ecoCaptureProtection(message.isCopyProtected() || peerIsCopyProtected) || isSecret || message.paidContent != nil
++        self.imageNode.captureProtected = ecoCaptureProtection(message.id.peerId.namespace == Namespaces.Peer.SecretChat || message.isCopyProtected() || peerIsCopyProtected) || isSecret || message.paidContent != nil
          self.updateFooter(animated: false)
          
          var title: String?
@@ -1140,6 +1140,19 @@ index 57ba58cb9078bf5774110a735b13a09b3f684210..e48d064b7f760e2fc97edb30e27c0c99
                      let context = strongSelf.context
                      var videoReference: AnyMediaReference?
                      if let video = image.video {
+diff --git a/submodules/GalleryUI/Sources/SecretMediaPreviewController.swift b/submodules/GalleryUI/Sources/SecretMediaPreviewController.swift
+index 33e36ec31e32353f124790692e78cc318e1486d3..360667e40ffc02840b0831bf6f6490d06e5330e1 100644
+--- a/submodules/GalleryUI/Sources/SecretMediaPreviewController.swift
++++ b/submodules/GalleryUI/Sources/SecretMediaPreviewController.swift
+@@ -502,7 +502,7 @@ public final class SecretMediaPreviewController: ViewController {
+     private func applyMessageView() {
+         var message: Message?
+         if let messageView = self.messageView, let m = messageView.message {
+-            message = m
++            message = m.ayuIsDeleted ? nil : m
+             for media in m.media {
+                 if media is TelegramMediaExpiredContent {
+                     message = nil
 diff --git a/submodules/ImageCompression/Sources/ImageCompression.swift b/submodules/ImageCompression/Sources/ImageCompression.swift
 index 36aacab26f3eb10ab1f14afdab2d158f96f0621b..3890162d549cb14bc3f7b61163a280ad25eae0e5 100644
 --- a/submodules/ImageCompression/Sources/ImageCompression.swift
@@ -7945,7 +7958,7 @@ index bacb57f896e28794fef4e58b8f6855cb38784717..2059e2116995026a0f757cbf980247dd
          
          if let search = self.focusOnSearchAfterAppearance {
 diff --git a/submodules/TelegramUI/Sources/Chat/ChatControllerOpenMessageContextMenu.swift b/submodules/TelegramUI/Sources/Chat/ChatControllerOpenMessageContextMenu.swift
-index fe873b27d659376f4d24fec316805f714ea34d7f..9db46dc3ec0b04985f19f4604dff512ec2ea24ba 100644
+index fe873b27d659376f4d24fec316805f714ea34d7f..98a317ee7fba851b5a930097728f59e698efc584 100644
 --- a/submodules/TelegramUI/Sources/Chat/ChatControllerOpenMessageContextMenu.swift
 +++ b/submodules/TelegramUI/Sources/Chat/ChatControllerOpenMessageContextMenu.swift
 @@ -91,9 +91,9 @@ extension ChatControllerImpl {
@@ -7965,7 +7978,7 @@ index fe873b27d659376f4d24fec316805f714ea34d7f..9db46dc3ec0b04985f19f4604dff512e
                  }
                  
 -                let isSecret = self.presentationInterfaceState.copyProtectionEnabled || self.presentationInterfaceState.myCopyProtectionEnabled || self.chatLocation.peerId?.namespace == Namespaces.Peer.SecretChat
-+                let isSecret = ecoCaptureProtection(self.presentationInterfaceState.copyProtectionEnabled || self.presentationInterfaceState.myCopyProtectionEnabled) || self.chatLocation.peerId?.namespace == Namespaces.Peer.SecretChat
++                let isSecret = ecoCaptureProtection(self.presentationInterfaceState.copyProtectionEnabled || self.presentationInterfaceState.myCopyProtectionEnabled || self.chatLocation.peerId?.namespace == Namespaces.Peer.SecretChat)
                  let controller = makeContextController(presentationData: self.presentationData, source: source, items: .single(actions), recognizer: recognizer, gesture: gesture, disableScreenshots: isSecret, hideReactionPanelTail: hideReactionPanelTail)
                  controller.dismissed = { [weak self] in
                      self?.canReadHistory.set(true)
@@ -8146,7 +8159,7 @@ index 0000000000000000000000000000000000000000..a61fd002fdb9c448eff0e3b436350443
 +    ]
 +}
 diff --git a/submodules/TelegramUI/Sources/ChatController.swift b/submodules/TelegramUI/Sources/ChatController.swift
-index 51ea8df48173b5d055124954a6daafd2b450f026..5f53b1f407a8450f1ed9034ba05a2282363f59a1 100644
+index 51ea8df48173b5d055124954a6daafd2b450f026..d92387b5b093e52ae49fd67926caf013c834fc8d 100644
 --- a/submodules/TelegramUI/Sources/ChatController.swift
 +++ b/submodules/TelegramUI/Sources/ChatController.swift
 @@ -2483,7 +2483,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
@@ -8154,7 +8167,7 @@ index 51ea8df48173b5d055124954a6daafd2b450f026..5f53b1f407a8450f1ed9034ba05a2282
              }
  
 -            let isSecret = strongSelf.presentationInterfaceState.copyProtectionEnabled || strongSelf.chatLocation.peerId?.namespace == Namespaces.Peer.SecretChat
-+            let isSecret = ecoCaptureProtection(strongSelf.presentationInterfaceState.copyProtectionEnabled) || strongSelf.chatLocation.peerId?.namespace == Namespaces.Peer.SecretChat
++            let isSecret = ecoCaptureProtection(strongSelf.presentationInterfaceState.copyProtectionEnabled || strongSelf.chatLocation.peerId?.namespace == Namespaces.Peer.SecretChat)
              let pinchController = makePinchController(sourceNode: sourceNode, disableScreenshots: isSecret, getContentAreaInScreenSpace: {
                  guard let strongSelf = self else {
                      return CGRect()
@@ -8236,7 +8249,7 @@ index bbfbf59cd0f34ccaaaee7db2bc31c28be2dde973..a382219e56755f65233feb8ab674e36f
                                  } else {
                                      return nil
 diff --git a/submodules/TelegramUI/Sources/ChatControllerNode.swift b/submodules/TelegramUI/Sources/ChatControllerNode.swift
-index ea9b3ab668867a02f2bade8296db21b88cdae45c..481d3bf6594029ff8f2f5bf3e7411d970a786157 100644
+index ea9b3ab668867a02f2bade8296db21b88cdae45c..6fbf6b41e6e47f72178d6e67ed6ee2d9560ad473 100644
 --- a/submodules/TelegramUI/Sources/ChatControllerNode.swift
 +++ b/submodules/TelegramUI/Sources/ChatControllerNode.swift
 @@ -1571,7 +1571,7 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
@@ -8244,7 +8257,7 @@ index ea9b3ab668867a02f2bade8296db21b88cdae45c..481d3bf6594029ff8f2f5bf3e7411d97
          }
          
 -        let isSecret = self.chatPresentationInterfaceState.copyProtectionEnabled || self.chatLocation.peerId?.namespace == Namespaces.Peer.SecretChat || self.chatLocation.peerId?.isVerificationCodes == true
-+        let isSecret = ecoCaptureProtection(self.chatPresentationInterfaceState.copyProtectionEnabled) || self.chatLocation.peerId?.namespace == Namespaces.Peer.SecretChat || self.chatLocation.peerId?.isVerificationCodes == true
++        let isSecret = ecoCaptureProtection(self.chatPresentationInterfaceState.copyProtectionEnabled || self.chatLocation.peerId?.namespace == Namespaces.Peer.SecretChat) || self.chatLocation.peerId?.isVerificationCodes == true
          if self.historyNodeContainer.isSecret != isSecret {
              #if DEBUG
              self.historyNodeContainer.isSecret = false

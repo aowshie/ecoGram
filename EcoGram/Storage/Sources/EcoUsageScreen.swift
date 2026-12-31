@@ -17,6 +17,8 @@ import AyuSettings
 import EcoStrings
 
 struct EcoUsagePeerItem: Equatable {
+    let id: EnginePeer.Id
+    /// In a secret chat, the person it is with.
     let peer: EnginePeer
     let size: Int64
 }
@@ -25,17 +27,19 @@ final class EcoUsageScreenComponent: Component {
     typealias EnvironmentType = ViewControllerComponentContainer.Environment
 
     let context: AccountContext
+    let chatId: EnginePeer.Id?
     let peer: EnginePeer?
     let ready: Promise<Bool>
 
-    init(context: AccountContext, peer: EnginePeer?, ready: Promise<Bool>) {
+    init(context: AccountContext, chatId: EnginePeer.Id?, peer: EnginePeer?, ready: Promise<Bool>) {
         self.context = context
+        self.chatId = chatId
         self.peer = peer
         self.ready = ready
     }
 
     static func ==(lhs: EcoUsageScreenComponent, rhs: EcoUsageScreenComponent) -> Bool {
-        return lhs.context === rhs.context && lhs.peer == rhs.peer
+        return lhs.context === rhs.context && lhs.chatId == rhs.chatId && lhs.peer == rhs.peer
     }
 
     final class AnimationHint {
@@ -358,7 +362,7 @@ final class EcoUsageScreenComponent: Component {
             guard self.statsDisposable == nil else {
                 return
             }
-            self.statsDisposable = (ecoUsageData(context: component.context, storage: component.context.engine.messages.ayuKeptStorageUpdates(), peerId: component.peer?.id)
+            self.statsDisposable = (ecoUsageData(context: component.context, storage: component.context.engine.messages.ayuKeptStorageUpdates(), peerId: component.chatId)
             |> deliverOnMainQueue).start(next: { [weak self] data in
                 guard let self else {
                     return
@@ -372,7 +376,7 @@ final class EcoUsageScreenComponent: Component {
                     self.state?.updated(transition: ComponentTransition(animation: .curve(duration: 0.4, curve: .spring)))
                 }
             })
-            self.keptCountsDisposable = (component.context.engine.messages.ayuKeptCounts(peerId: component.peer?.id)
+            self.keptCountsDisposable = (component.context.engine.messages.ayuKeptCounts(peerId: component.chatId)
             |> deliverOnMainQueue).start(next: { [weak self] counts in
                 guard let self else {
                     return
@@ -457,9 +461,9 @@ public final class EcoUsageScreen: ViewControllerComponentContainer {
         return self.readyValue
     }
 
-    public init(context: AccountContext, peer: EnginePeer? = nil) {
+    public init(context: AccountContext, chatId: EnginePeer.Id? = nil, peer: EnginePeer? = nil) {
         let componentReady = Promise<Bool>()
-        super.init(context: context, component: EcoUsageScreenComponent(context: context, peer: peer, ready: componentReady), navigationBarAppearance: .transparent)
+        super.init(context: context, component: EcoUsageScreenComponent(context: context, chatId: chatId ?? peer?.id, peer: peer, ready: componentReady), navigationBarAppearance: .transparent)
         self.readyValue.set(componentReady.get() |> timeout(0.3, queue: .mainQueue(), alternate: .single(true)))
     }
 

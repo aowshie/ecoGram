@@ -24,20 +24,20 @@ func ecoUsageData(context: AccountContext, storage: Signal<AyuKeptStorage, NoErr
             return .single(EcoUsageData(storage: storage.peer(peerId), total: storage.total, peers: []))
         }
         let peerIds = Array(storage.peers.keys)
-        return context.engine.data.get(EngineDataMap(peerIds.map(TelegramEngine.EngineData.Item.Peer.Peer.init(id:))))
+        return context.engine.data.get(EngineDataMap(peerIds.map(TelegramEngine.EngineData.Item.Peer.RenderedPeer.init(id:))))
         |> map { peers -> EcoUsageData in
             let items = peerIds.compactMap { peerId -> EcoUsagePeerItem? in
-                guard let peer = peers[peerId] ?? nil else {
+                guard let peer = (peers[peerId] ?? nil)?.chatMainPeer else {
                     return nil
                 }
                 let size = storage.peers[peerId]?.values.reduce(0, +) ?? 0
-                return EcoUsagePeerItem(peer: peer, size: size)
+                return EcoUsagePeerItem(id: peerId, peer: peer, size: size)
             }
             let sorted = items.sorted { lhs, rhs in
                 if lhs.size != rhs.size {
                     return lhs.size > rhs.size
                 }
-                return lhs.peer.id < rhs.peer.id
+                return lhs.id < rhs.id
             }
             return EcoUsageData(storage: storage, total: storage.total, peers: sorted)
         }
@@ -49,7 +49,7 @@ extension EcoUsageScreenComponent.View {
         self.stats = data.storage
         self.totalSize = data.total
         self.peerItems = data.peers
-        let peerIds = Set(data.peers.map(\.peer.id))
+        let peerIds = Set(data.peers.map(\.id))
         self.selectedPeers = self.selectedPeers.intersection(peerIds)
         if peerIds.isEmpty {
             self.isSelectingPeers = false
@@ -183,7 +183,7 @@ extension EcoUsageScreenComponent.View {
     }
 
     func updateChats(component: EcoUsageScreenComponent, environment: ViewControllerComponentContainer.Environment, strings: EcoStrings, layout: EcoUsageLayout, contentHeight: CGFloat, transition: ComponentTransition) -> CGFloat {
-        let visiblePeerIds = Set(self.peerItems.map(\.peer.id))
+        let visiblePeerIds = Set(self.peerItems.map(\.id))
         for (peerId, itemView) in self.chatItemViews where !visiblePeerIds.contains(peerId) {
             itemView.view?.removeFromSuperview()
             self.chatItemViews.removeValue(forKey: peerId)
@@ -206,15 +206,16 @@ extension EcoUsageScreenComponent.View {
         for (index, item) in self.peerItems.enumerated() {
             let itemView: ComponentView<Empty>
             var itemTransition = transition
-            if let current = self.chatItemViews[item.peer.id] {
+            if let current = self.chatItemViews[item.id] {
                 itemView = current
             } else {
                 itemTransition = .immediate
                 itemView = ComponentView()
-                self.chatItemViews[item.peer.id] = itemView
+                self.chatItemViews[item.id] = itemView
             }
-            let title = item.peer.id == component.context.account.peerId ? environment.strings.DialogList_SavedMessages : item.peer.displayTitle(strings: environment.strings, displayOrder: .firstLast)
-            let selectionState: EcoUsagePeerItemComponent.SelectionState = self.isSelectingPeers ? .editing(isSelected: self.selectedPeers.contains(item.peer.id)) : .none
+            let name = item.peer.id == component.context.account.peerId ? environment.strings.DialogList_SavedMessages : item.peer.displayTitle(strings: environment.strings, displayOrder: .firstLast)
+            let title = item.id.namespace == Namespaces.Peer.SecretChat ? "\(name) 🔒" : name
+            let selectionState: EcoUsagePeerItemComponent.SelectionState = self.isSelectingPeers ? .editing(isSelected: self.selectedPeers.contains(item.id)) : .none
             let itemSize = itemView.update(
                 transition: itemTransition,
                 component: AnyComponent(EcoUsagePeerItemComponent(
@@ -225,8 +226,8 @@ extension EcoUsageScreenComponent.View {
                     label: dataSizeString(Int(item.size), formatting: formatting),
                     selectionState: selectionState,
                     hasNext: index != self.peerItems.count - 1,
-                    action: { [weak self] peer in
-                        self?.peerPressed(peer)
+                    action: { [weak self] _ in
+                        self?.peerPressed(item)
                     }
                 )),
                 environment: {},
@@ -249,19 +250,19 @@ extension EcoUsageScreenComponent.View {
         return contentHeight
     }
 
-    private func peerPressed(_ peer: EnginePeer) {
+    private func peerPressed(_ item: EcoUsagePeerItem) {
         guard let component = self.component else {
             return
         }
         if self.isSelectingPeers {
-            if self.selectedPeers.contains(peer.id) {
-                self.selectedPeers.remove(peer.id)
+            if self.selectedPeers.contains(item.id) {
+                self.selectedPeers.remove(item.id)
             } else {
-                self.selectedPeers.insert(peer.id)
+                self.selectedPeers.insert(item.id)
             }
             self.state?.updated(transition: ComponentTransition(animation: .curve(duration: 0.4, curve: .spring)))
         } else {
-            self.controller?()?.push(EcoUsageScreen(context: component.context, peer: peer))
+            self.controller?()?.push(EcoUsageScreen(context: component.context, chatId: item.id, peer: item.peer))
         }
     }
 }

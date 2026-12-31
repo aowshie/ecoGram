@@ -48,7 +48,12 @@ public extension Message {
         })
     }
 
+    var ayuKeepsSelfDestructing: Bool {
+        return AyuSettings.shared.keepsSelfDestructingMedia && self.flags.contains(.Incoming)
+    }
+
+    /// Secret chats keep Telegram's own viewer and timer until the message expires.
     var ayuRevealsSelfDestructingMedia: Bool {
-        return AyuSettings.shared.keepsSelfDestructingMedia && self.flags.contains(.Incoming) && self.id.peerId.namespace != Namespaces.Peer.SecretChat
+        return self.ayuKeepsSelfDestructing && self.id.peerId.namespace != Namespaces.Peer.SecretChat
     }
 }

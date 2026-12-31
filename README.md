@@ -27,7 +27,7 @@ Every setting lives in one ecoGram screen, grouped by category, each showing how
 AyuGram
 
 - Ghost Mode is marked as removed in Settings. This branch contains no Ghost Mode implementation.
-- Deleted messages stay in the chat, marked as deleted
+- Deleted messages stay in the chat, marked as deleted, in secret chats too
 - Edit history of edited messages, for channels optional, for groups with exceptions
 - One-time and self-destructing photos and videos are kept and can be reopened
 

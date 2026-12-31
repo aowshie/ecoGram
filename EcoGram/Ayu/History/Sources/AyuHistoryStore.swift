@@ -190,8 +190,8 @@ public final class AyuHistoryStore {
         }
     }
 
-    public func forget(peerId: Int64, messageIds: Set<Int32>?, completion: @escaping (_ isChanged: Bool) -> Void) {
-        if let messageIds, messageIds.isEmpty {
+    public func forget(peerId: Int64, recordIds: Set<String>?, completion: @escaping (_ isChanged: Bool) -> Void) {
+        if let recordIds, recordIds.isEmpty {
             completion(false)
             return
         }
@@ -202,7 +202,7 @@ public final class AyuHistoryStore {
                 guard let records = self.readRecords(url: url) else {
                     continue
                 }
-                let kept = messageIds.map { messageIds in records.filter { !messageIds.contains($0.messageId) } } ?? []
+                let kept = recordIds.map { recordIds in records.filter { !recordIds.contains($0.id) } } ?? []
                 if !kept.isEmpty && kept.count == records.count {
                     continue
                 }

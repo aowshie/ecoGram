@@ -117,16 +117,13 @@ public extension TelegramEngine.Messages {
 
 extension AyuHistoryCapture {
     static func forgetCleared(transaction: Transaction, mediaBox: MediaBox, peerId: PeerId, threadId: Int64?, timestamps: ClosedRange<Int32>?, maxId: Int32?) {
-        guard peerId.namespace != Namespaces.Peer.SecretChat else {
-            return
-        }
         let store = AyuHistoryStore.store(mediaBoxBasePath: mediaBox.basePath)
         let peerIdValue = peerId.toInt64()
         let isPartial = threadId != nil || timestamps != nil || maxId != nil
-        var messageIds = Set<Int32>()
+        var recordIds = Set<String>()
         var entries: [AyuMediaEntry] = []
         for record in store.records(peerId: peerIdValue) {
-            let message = transaction.getMessage(MessageId(peerId: peerId, namespace: Namespaces.Message.Cloud, id: record.messageId))
+            let message = transaction.getMessage(record.ayuMessageId)
             if let threadId, message?.threadId != threadId {
                 continue
             }
@@ -136,15 +133,15 @@ extension AyuHistoryCapture {
             if let maxId, record.messageId > maxId {
                 continue
             }
-            messageIds.insert(record.messageId)
+            recordIds.insert(record.id)
             if let message, record.kind != .edited {
                 entries.append(contentsOf: ayuKeptMediaEntries(message, kind: ayuMediaKind(record: record.kind)))
             }
         }
-        if isPartial && messageIds.isEmpty {
+        if isPartial && recordIds.isEmpty {
             return
         }
-        store.forget(peerId: peerIdValue, messageIds: isPartial ? messageIds : nil, completion: { isChanged in
+        store.forget(peerId: peerIdValue, recordIds: isPartial ? recordIds : nil, completion: { isChanged in
             store.removeMedia(kinds: [], entries: entries, completion: { removed, remaining in
                 let resourceIds = Set(removed.map(\.resourceId)).subtracting(remaining.map(\.resourceId)).map { MediaResourceId($0) }
                 let notify = {
@@ -220,7 +217,7 @@ private func ayuComputeKeptStorage(postbox: Postbox) -> Signal<AyuKeptStorage, N
             for stored in records {
                 let record = stored.record
                 let peerId = PeerId(record.peerId)
-                guard let message = transaction.getMessage(MessageId(peerId: peerId, namespace: Namespaces.Message.Cloud, id: record.messageId)) else {
+                guard let message = transaction.getMessage(record.ayuMessageId) else {
                     continue
                 }
                 for entry in ayuKeptMediaEntries(message, kind: ayuMediaKind(record: record.kind)) {
@@ -341,7 +338,7 @@ private func ayuReleaseChunk(transaction: Transaction, mediaBox: MediaBox, chunk
     var releasedIds: [MessageId] = []
     for stored in chunk {
         let record = stored.record
-        let id = MessageId(peerId: PeerId(record.peerId), namespace: Namespaces.Message.Cloud, id: record.messageId)
+        let id = record.ayuMessageId
         let message = transaction.getMessage(id)
         if record.kind == .deleted && plan.stripsMedia {
             guard let message, message.ayuIsDeleted, message.media.contains(where: ayuIsKeptMedia) else {

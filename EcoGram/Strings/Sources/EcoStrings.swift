@@ -215,7 +215,7 @@ public struct EcoStrings {
         .appearanceTitle: ("Appearance", "Оформление", "外観"),
         .spyTitle: ("Spy Essentials", "Шпион", "スパイ"),
         .spyScreenshots: ("Screenshots", "Скриншоты", "スクリーンショット"),
-        .spyScreenshotsFooter: ("Works in chats and channels that restrict saving content.", "Работает в чатах и каналах с запретом копирования.", "コンテンツの保存が制限されたチャットやチャンネルで動作します。"),
+        .spyScreenshotsFooter: ("Works in chats and channels that restrict saving content. Screenshots also work in secret chats, but Telegram still tells the other person about them.", "Работает в чатах и каналах с запретом копирования. Скриншоты работают и в секретных чатах, но Telegram всё равно сообщит о них собеседнику.", "コンテンツの保存が制限されたチャットやチャンネルで動作します。スクリーンショットはシークレットチャットでも撮れますが、相手には通知されます。"),
         .protectedChats: ("Protected Chats", "Защищённые чаты", "保護されたチャット"),
         .protectedCopy: ("Copy Text", "Копирование текста", "テキストのコピー"),
         .protectedSaving: ("Save Media", "Сохранение медиа", "メディアの保存"),

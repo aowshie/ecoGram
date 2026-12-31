@@ -103,7 +103,7 @@ enum AyuHistoryCapture {
                 continue
             }
             let kind: AyuMediaKind = expires ? .expired : .deleted
-            records.append(AyuHistoryRecord(kind: expires ? .expired : .deleted, peerId: id.peerId.toInt64(), messageId: id.id, sentAt: message.timestamp, savedAt: now, text: message.text, replacementText: nil))
+            records.append(AyuHistoryRecord(kind: expires ? .expired : .deleted, peerId: id.peerId.toInt64(), messageId: id.id, messageNamespace: id.namespace == Namespaces.Message.Cloud ? nil : id.namespace, sentAt: message.timestamp, savedAt: now, text: message.text, replacementText: nil))
             mediaEntries.append(contentsOf: media.flatMap { ayuKeptMediaEntries($0, kind: kind) })
         }
         store.append(records)
@@ -133,7 +133,13 @@ enum AyuHistoryCapture {
     }
 
     static func keepSelfDestructing(transaction: Transaction, mediaBox: MediaBox, message: Message, isRemove: Bool) -> Bool {
-        guard message.ayuRevealsSelfDestructingMedia, message.id.namespace == Namespaces.Message.Cloud else {
+        guard message.ayuKeepsSelfDestructing else {
+            return false
+        }
+        if message.id.peerId.namespace == Namespaces.Peer.SecretChat {
+            return self.deleteSecretMessages(transaction: transaction, mediaBox: mediaBox, ids: [message.id], isExpired: true)
+        }
+        guard message.id.namespace == Namespaces.Message.Cloud else {
             return false
         }
         if isRemove {
@@ -166,6 +172,42 @@ enum AyuHistoryCapture {
         }
         _internal_deleteMessages(transaction: transaction, mediaBox: mediaBox, ids: [id])
         retention.restore(transaction: transaction)
+    }
+
+    /// Deletes messages of a secret chat that the other side deleted or that expired, except for what is kept. Returns
+    /// whether anything is kept.
+    @discardableResult
+    static func deleteSecretMessages(transaction: Transaction, mediaBox: MediaBox, ids: [MessageId], isExpired: Bool = false) -> Bool {
+        let retention = self.retain(transaction: transaction, mediaBox: mediaBox, ids: ids, isExpired: isExpired)
+        let deletedIds = ids.filter { retention.isDeletable($0) }
+        // Deleting a secret chat's message also erases its files, so the kept ones are left out here.
+        var resourceIds: [MediaResourceId] = []
+        for id in deletedIds {
+            for media in transaction.getMessage(id)?.effectiveMedia ?? [] where !retention.protects(media) {
+                addMessageMediaResourceIdsToRemove(media: media, resourceIds: &resourceIds)
+            }
+        }
+        if !resourceIds.isEmpty {
+            let _ = mediaBox.removeCachedResources(Array(Set(resourceIds)), force: true).startStandalone()
+        }
+        _internal_deleteMessages(transaction: transaction, mediaBox: mediaBox, ids: deletedIds, deleteMedia: false)
+        retention.restore(transaction: transaction)
+        return !retention.retained.isEmpty || !retention.keptIds.isEmpty
+    }
+
+    /// The other side cleared or deleted the secret chat. Returns whether anything is kept.
+    @discardableResult
+    static func clearSecretHistory(transaction: Transaction, mediaBox: MediaBox, peerId: PeerId) -> Bool {
+        var ids: [MessageId] = []
+        transaction.withAllMessages(peerId: peerId, { message in
+            ids.append(message.id)
+            return true
+        })
+        if self.deleteSecretMessages(transaction: transaction, mediaBox: mediaBox, ids: ids) {
+            return true
+        }
+        _internal_clearHistory(transaction: transaction, mediaBox: mediaBox, peerId: peerId, threadId: nil, namespaces: .all)
+        return false
     }
 
     static func keepsCleared(transaction: Transaction, mediaBox: MediaBox, id: MessageId, updated: StoreMessage) -> Bool {
@@ -225,7 +267,11 @@ enum AyuHistoryCapture {
     }
 
     private static func isEligible(message: Message, transaction: Transaction) -> Bool {
-        if message.id.namespace != Namespaces.Message.Cloud || message.id.peerId.namespace == Namespaces.Peer.SecretChat {
+        if message.id.peerId.namespace == Namespaces.Peer.SecretChat {
+            guard message.id.namespace == Namespaces.Message.SecretIncoming || message.id.namespace == Namespaces.Message.Local else {
+                return false
+            }
+        } else if message.id.namespace != Namespaces.Message.Cloud {
             return false
         }
         if message.media.contains(where: { $0 is TelegramMediaAction }) {

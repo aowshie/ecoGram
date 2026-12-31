@@ -63,6 +63,24 @@ index 554b7bf6009e6f921c603b27e6956ba93f077a09..0bfd2371a44e3d68a1a5f502a6fa9018
                              consumableContent = (true, false)
                          }
                          
+diff --git a/submodules/TelegramCore/Sources/SecretChats/UpdateSecretChat.swift b/submodules/TelegramCore/Sources/SecretChats/UpdateSecretChat.swift
+index 9116859a31a1aceace37fc21213882fce817d20e..e681da3e6b58f315b81ebe23e683a695293bed18 100644
+--- a/submodules/TelegramCore/Sources/SecretChats/UpdateSecretChat.swift
++++ b/submodules/TelegramCore/Sources/SecretChats/UpdateSecretChat.swift
+@@ -87,9 +87,10 @@ func updateSecretChat(encryptionProvider: EncryptionProvider, accountPeerId: Pee
+                 
+                 if isRemoved {
+                     let peerId = currentPeer.id
+-                    _internal_clearHistory(transaction: transaction, mediaBox: mediaBox, peerId: peerId, threadId: nil, namespaces: .all)
+-                    transaction.updatePeerChatListInclusion(peerId, inclusion: .notIncluded)
+-                    transaction.removeOrderedItemListItem(collectionId: Namespaces.OrderedItemList.RecentlySearchedPeerIds, itemId: RecentPeerItemId(peerId).rawValue)
++                    if !AyuHistoryCapture.clearSecretHistory(transaction: transaction, mediaBox: mediaBox, peerId: peerId) {
++                        transaction.updatePeerChatListInclusion(peerId, inclusion: .notIncluded)
++                        transaction.removeOrderedItemListItem(collectionId: Namespaces.OrderedItemList.RecentlySearchedPeerIds, itemId: RecentPeerItemId(peerId).rawValue)
++                    }
+                 }
+             } else {
+                 Logger.shared.log("State", "got encryptedChatDiscarded, but peer doesn't exist")
 diff --git a/submodules/TelegramCore/Sources/State/HistoryFillReconciliation.swift b/submodules/TelegramCore/Sources/State/HistoryFillReconciliation.swift
 index d808db17e929b4b772e306e711475bcc3029166e..facf42afcedb668b7b65ca64549149acdab26044 100644
 --- a/submodules/TelegramCore/Sources/State/HistoryFillReconciliation.swift
@@ -112,6 +130,23 @@ index 580977cf6a089d6722c243d0b87e838038fe9a7c..80db3d7bfe2e15cb7849e4002ba82192
                          if message.id.peerId.namespace == Namespaces.Peer.SecretChat || isRemove {
                              _internal_deleteMessages(transaction: transaction, mediaBox: postbox.mediaBox, ids: [entry.messageId])
                          } else {
+diff --git a/submodules/TelegramCore/Sources/State/ProcessSecretChatIncomingDecryptedOperations.swift b/submodules/TelegramCore/Sources/State/ProcessSecretChatIncomingDecryptedOperations.swift
+index ad9e443fef01254fac50d498351649afa5ac85b8..543d1786a4f7a64c58514cf0c94f66c5c433c573 100644
+--- a/submodules/TelegramCore/Sources/State/ProcessSecretChatIncomingDecryptedOperations.swift
++++ b/submodules/TelegramCore/Sources/State/ProcessSecretChatIncomingDecryptedOperations.swift
+@@ -301,10 +301,10 @@ func processSecretChatIncomingDecryptedOperations(encryptionProvider: Encryption
+                                                 }
+                                             }
+                                         }
+-                                        _internal_deleteMessages(transaction: transaction, mediaBox: mediaBox, ids: filteredMessageIds)
++                                        AyuHistoryCapture.deleteSecretMessages(transaction: transaction, mediaBox: mediaBox, ids: filteredMessageIds)
+                                     }
+                                 case .clearHistory:
+-                                    _internal_clearHistory(transaction: transaction, mediaBox: mediaBox, peerId: peerId, threadId: nil, namespaces: .all)
++                                    AyuHistoryCapture.clearSecretHistory(transaction: transaction, mediaBox: mediaBox, peerId: peerId)
+                                 case let .markMessagesContentAsConsumed(globallyUniqueIds):
+                                     var messageIds: [MessageId] = []
+                                     for id in globallyUniqueIds {
 diff --git a/submodules/TelegramCore/Sources/State/StoredMessageConfirmation.swift b/submodules/TelegramCore/Sources/State/StoredMessageConfirmation.swift
 index 4f072ed1996e935665e91b14e1c26535a2c1e9e9..3c2f42137e7e4a5cd5756280eaf179af7555808b 100644
 --- a/submodules/TelegramCore/Sources/State/StoredMessageConfirmation.swift

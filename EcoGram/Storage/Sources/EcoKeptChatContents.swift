@@ -48,7 +48,7 @@ public final class EcoKeptChatContents: ChatCustomContentsProtocol, EcoChatConte
                 let entries = kept.messages.map { message in
                     return EngineRawMessageHistoryEntry(message: message, isRead: false, location: nil, monthLocation: nil, attributes: EngineRawMutableMessageHistoryEntryAttributes(authorIsContact: false))
                 }
-                let view = EngineRawMessageHistoryView(tag: nil, namespaces: .just(Set([Namespaces.Message.Cloud])), entries: entries, holeEarlier: kept.hasEarlier, holeLater: false, isLoading: false)
+                let view = EngineRawMessageHistoryView(tag: nil, namespaces: .just(Set([Namespaces.Message.Cloud, Namespaces.Message.Local, Namespaces.Message.SecretIncoming])), entries: entries, holeEarlier: kept.hasEarlier, holeLater: false, isLoading: false)
                 self.currentView = view
                 self.stream.putNext((view, updateType))
                 updateType = .Generic

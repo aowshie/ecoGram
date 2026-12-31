@@ -107,7 +107,7 @@ extension EcoUsageScreenComponent.View {
         } else {
             subtitle = strings.messageCount(self.keptCounts[category] ?? 0)
         }
-        let contents = EcoKeptChatContents(context: context, peerId: component.peer?.id, category: category, title: category.title(strings: strings), subtitle: subtitle)
+        let contents = EcoKeptChatContents(context: context, peerId: component.chatId, category: category, title: category.title(strings: strings), subtitle: subtitle)
         self.controller?()?.push(context.sharedContext.makeChatController(context: context, chatLocation: .customChatContents, subject: .customChatContents(contents: contents), botStart: nil, mode: .standard(.default), params: nil))
     }
 }

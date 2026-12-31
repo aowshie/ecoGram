@@ -98,11 +98,13 @@ private extension Message {
     }
 }
 
-private extension AyuHistoryRecord {
+extension AyuHistoryRecord {
     var ayuMessageId: MessageId {
-        return MessageId(peerId: PeerId(self.peerId), namespace: Namespaces.Message.Cloud, id: self.messageId)
+        return MessageId(peerId: PeerId(self.peerId), namespace: self.messageNamespace ?? Namespaces.Message.Cloud, id: self.messageId)
     }
+}
 
+private extension AyuHistoryRecord {
     func ayuBelongs(to category: AyuKeptCategory, message: Message) -> Bool {
         switch category {
         case .messages:
