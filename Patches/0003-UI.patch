@@ -1217,7 +1217,7 @@ diff --git a/submodules/LegacyComponents/Sources/TGMediaAssetsController.m b/sub
 index 81432ff6815e0e51c23d175d5da06f763808e11c..654895f23d5eab7fe8c05df88bc9769cd4313eee 100644
 --- a/submodules/LegacyComponents/Sources/TGMediaAssetsController.m
 +++ b/submodules/LegacyComponents/Sources/TGMediaAssetsController.m
-@@ -1308,6 +1308,8 @@ + (NSArray *)resultSignalsForSelectionContext:(TGMediaSelectionContext *)selecti
+@@ -1308,6 +1308,8 @@ static TGVideoEditAdjustments *TGMediaAssetsPatchedLivePhotoAdjustments(PGPhotoE
                                      }
                                  } else {
                                      dict[@"livePhoto"] = @true;
@@ -1230,7 +1230,7 @@ diff --git a/submodules/LegacyComponents/Sources/TGMediaEditingContext.m b/submo
 index 3f81865ab6719f5bbbf53d2c6ab51cc31055d6bf..4ecb79ab336b2ea58cd930aa16e8ccc600bf4a0b 100644
 --- a/submodules/LegacyComponents/Sources/TGMediaEditingContext.m
 +++ b/submodules/LegacyComponents/Sources/TGMediaEditingContext.m
-@@ -229,6 +229,7 @@ - (instancetype)init
+@@ -229,6 +229,7 @@
          _cropPipe = [[SPipe alloc] init];
          _captionAbovePipe = [[SPipe alloc] init];
          _highQualityPhotoPipe = [[SPipe alloc] init];
@@ -1242,7 +1242,7 @@ diff --git a/submodules/LegacyComponents/Sources/TGVideoMessageCaptureController
 index e255fd4a0767b09dc9633b139a1cb8f85dfe76c3..8ead331f878e1084520b2a3b270dffc7a7a3798c 100644
 --- a/submodules/LegacyComponents/Sources/TGVideoMessageCaptureController.m
 +++ b/submodules/LegacyComponents/Sources/TGVideoMessageCaptureController.m
-@@ -178,7 +178,7 @@ - (instancetype)initWithContext:(id<LegacyComponentsContext>)context forStory:(b
+@@ -178,7 +178,7 @@ typedef enum
          _queue = [[SQueue alloc] init];
          
          _previousDuration = 0.0;
@@ -1251,7 +1251,7 @@ index e255fd4a0767b09dc9633b139a1cb8f85dfe76c3..8ead331f878e1084520b2a3b270dffc7
          
          self.isImportant = true;
          _controlsFrame = controlsFrame;
-@@ -1068,7 +1068,7 @@ - (void)finishWithURL:(NSURL *)url dimensions:(CGSize)dimensions duration:(NSTim
+@@ -1068,7 +1068,7 @@ typedef enum
      CGFloat minSize = MIN(thumbnailImage.size.width, thumbnailImage.size.height);
      CGFloat maxSize = MAX(thumbnailImage.size.width, thumbnailImage.size.height);
      
@@ -1431,7 +1431,7 @@ diff --git a/submodules/MozjpegBinding/Sources/MozjpegBinding.mm b/submodules/Mo
 index 92bf294f119d7ab83d3aae197acaeb6f5118c02c..7536f14c1925447910f1bc89bf1242ef6aeabd95 100644
 --- a/submodules/MozjpegBinding/Sources/MozjpegBinding.mm
 +++ b/submodules/MozjpegBinding/Sources/MozjpegBinding.mm
-@@ -422,7 +422,7 @@ static inline float JXLGetDistance(int32_t quality) {
+@@ -422,7 +422,7 @@ NSData * _Nullable compressJPEGData(UIImage * _Nonnull sourceImage) {
      return result;
  }
  #else
@@ -1440,7 +1440,7 @@ index 92bf294f119d7ab83d3aae197acaeb6f5118c02c..7536f14c1925447910f1bc89bf1242ef
      FILE *outfile = fopen([tempFilePath UTF8String], "w");
      if (!outfile) {
          return nil;
-@@ -484,7 +484,7 @@ static inline float JXLGetDistance(int32_t quality) {
+@@ -484,7 +484,7 @@ NSData * _Nullable compressJPEGData(UIImage * _Nonnull sourceImage, NSString * _
      cinfo.arith_code = FALSE;
      cinfo.dct_method = JDCT_ISLOW;
      cinfo.optimize_coding = TRUE;
@@ -1449,7 +1449,7 @@ index 92bf294f119d7ab83d3aae197acaeb6f5118c02c..7536f14c1925447910f1bc89bf1242ef
      jpeg_simple_progression(&cinfo);
      jpeg_start_compress(&cinfo, 1);
      
-@@ -507,6 +507,10 @@ static inline float JXLGetDistance(int32_t quality) {
+@@ -507,6 +507,10 @@ NSData * _Nullable compressJPEGData(UIImage * _Nonnull sourceImage, NSString * _
      
      return result;
  }
@@ -1725,7 +1725,7 @@ index b8c181cf531d02bacf45dc7e11a30693dbb43865..38195d56699595e4a17cbc125da9240d
  {
      NSMutableArray *itemSignals = [[NSMutableArray alloc] init];
      NSMutableArray *providers = [[NSMutableArray alloc] init];
-@@ -59,7 +59,7 @@ @implementation TGItemProviderSignals
+@@ -59,7 +59,7 @@
          else if ([provider hasItemConformingToTypeIdentifier:UTTypeGIF.identifier])
              dataSignal = [self signalForDataItemProvider:provider];
          else if ([provider hasItemConformingToTypeIdentifier:UTTypeImage.identifier])
@@ -1750,7 +1750,7 @@ index b8c181cf531d02bacf45dc7e11a30693dbb43865..38195d56699595e4a17cbc125da9240d
          NSDictionary *imageOptions = @{
              NSItemProviderPreferredImageSizeKey: [NSValue valueWithCGSize:maxSize]
          };
-@@ -235,10 +235,10 @@ + (MTSignal *)signalForImageItemProvider:(NSItemProvider *)itemProvider
+@@ -235,10 +235,10 @@ __unused static CGSize TGFitSize(CGSize size, CGSize maxSize) {
                              NSString *tempPath = [NSTemporaryDirectory() stringByAppendingPathComponent:[[NSString alloc] initWithFormat:@"img%d", (int)arc4random()]];
                              CFURLRef tempUrl = (__bridge CFURLRef)[NSURL fileURLWithPath:tempPath];
                              CGImageDestinationRef destination = CGImageDestinationCreateWithURL(tempUrl, (__bridge CFStringRef)UTTypeJPEG.identifier, 1, NULL);
@@ -2087,10 +2087,10 @@ index 1dba02a70438a5269bbbedea477efe922254ad8c..cb22bfcf66596734c5980014655d7e2e
                      return download.uploadPart(fileId: part.fileId, index: part.index, data: part.data, asBigPart: part.bigPart, bigTotalParts: part.bigTotalParts, useCompression: useCompression, onFloodWaitError: onFloodWaitError)
 diff --git a/submodules/TelegramCore/Sources/TelegramEngine/Messages/EcoChatHistoryDays.swift b/submodules/TelegramCore/Sources/TelegramEngine/Messages/EcoChatHistoryDays.swift
 new file mode 100644
-index 0000000000000000000000000000000000000000..59fd924fea5e5b0ba43aac70f2b081adeee5f37c
+index 0000000000000000000000000000000000000000..82a8f5b6e50cc2ee486098a136539e4fc3ca31e2
 --- /dev/null
 +++ b/submodules/TelegramCore/Sources/TelegramEngine/Messages/EcoChatHistoryDays.swift
-@@ -0,0 +1,58 @@
+@@ -0,0 +1,83 @@
 +import Foundation
 +import Postbox
 +import SwiftSignalKit
@@ -2106,21 +2106,33 @@ index 0000000000000000000000000000000000000000..59fd924fea5e5b0ba43aac70f2b081ad
 +    public let isService: Bool
 +}
 +
++public struct EcoHistoryPage: Equatable {
++    public let messages: [EcoHistoryMessage]
++    /// The lowest id on the page, of a deleted message's empty stand-in too; nil when the page is empty, and only then
++    /// is there nothing older: a page may hold fewer messages than asked for in the middle of a chat.
++    public let oldestId: Int32?
++
++    public init(messages: [EcoHistoryMessage], oldestId: Int32?) {
++        self.messages = messages
++        self.oldestId = oldestId
++    }
++}
++
 +public extension TelegramEngine.Messages {
 +    /// A page of a cloud chat's history from the server, newest first, without storing it: messages older than
 +    /// `offsetDate` (0 for the newest) or with ids below `offsetId` (0 for no bound). nil when the request failed, so a
 +    /// failure is never taken for an empty history.
-+    func ecoHistoryPage(peerId: EnginePeer.Id, offsetId: Int32, offsetDate: Int32, limit: Int32) -> Signal<[EcoHistoryMessage]?, NoError> {
++    func ecoHistoryPage(peerId: EnginePeer.Id, offsetId: Int32, offsetDate: Int32, limit: Int32) -> Signal<EcoHistoryPage?, NoError> {
 +        let account = self.account
 +        return account.postbox.transaction { transaction -> Api.InputPeer? in
 +            return transaction.getPeer(peerId).flatMap(apiInputPeer)
 +        }
-+        |> mapToSignal { inputPeer -> Signal<[EcoHistoryMessage]?, NoError> in
++        |> mapToSignal { inputPeer -> Signal<EcoHistoryPage?, NoError> in
 +            guard let inputPeer else {
 +                return .single(nil)
 +            }
 +            return account.network.request(Api.functions.messages.getHistory(peer: inputPeer, offsetId: offsetId, offsetDate: offsetDate, addOffset: 0, limit: limit, maxId: 0, minId: 0, hash: 0))
-+            |> map { result -> [EcoHistoryMessage]? in
++            |> map { result -> EcoHistoryPage? in
 +                let messages: [Api.Message]
 +                switch result {
 +                case let .messages(data):
@@ -2130,9 +2142,21 @@ index 0000000000000000000000000000000000000000..59fd924fea5e5b0ba43aac70f2b081ad
 +                case let .channelMessages(data):
 +                    messages = data.messages
 +                case .messagesNotModified:
-+                    messages = []
++                    // Never the answer to a request without a hash; not an empty history either.
++                    return nil
 +                }
-+                return messages.compactMap { message -> EcoHistoryMessage? in
++                var oldestId: Int32?
++                let parsed = messages.compactMap { message -> EcoHistoryMessage? in
++                    let id: Int32
++                    switch message {
++                    case let .message(data):
++                        id = data.id
++                    case let .messageService(data):
++                        id = data.id
++                    case let .messageEmpty(data):
++                        id = data.id
++                    }
++                    oldestId = min(oldestId ?? Int32.max, id)
 +                    switch message {
 +                    case let .message(data):
 +                        return EcoHistoryMessage(id: data.id, timestamp: data.date, isOutgoing: (data.flags & (1 << 1)) != 0, isService: false)
@@ -2142,8 +2166,9 @@ index 0000000000000000000000000000000000000000..59fd924fea5e5b0ba43aac70f2b081ad
 +                        return nil
 +                    }
 +                }
++                return EcoHistoryPage(messages: parsed, oldestId: oldestId)
 +            }
-+            |> `catch` { _ -> Signal<[EcoHistoryMessage]?, NoError> in
++            |> `catch` { _ -> Signal<EcoHistoryPage?, NoError> in
 +                return .single(nil)
 +            }
 +        }
@@ -6077,7 +6102,7 @@ index 0c879df848c396f6c5d07fde72b5bf56ffca26db..b6fd6099bcbfa1a852d7b8c56ee9ef80
                      self.videoNode?.removeFromSupernode()
                      
 diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift
-index e0f1b15309fa5085288c94e7e197705745487762..e474e877a84e03567f097618c053733df0a5f28c 100644
+index e0f1b15309fa5085288c94e7e197705745487762..9e4b2b79f0a1405434bd5d4bfd6115fe6f558fb6 100644
 --- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift
 +++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoHeaderNode.swift
 @@ -1,4 +1,7 @@
@@ -6103,7 +6128,7 @@ index e0f1b15309fa5085288c94e7e197705745487762..e474e877a84e03567f097618c053733d
 +    let titleStreakView = EcoStreakView()
 +    let titleExpandedStreakView = EcoStreakView()
 +    private var ecoStreak: EcoStreak?
-+    private var ecoStreakObservers: [NSObjectProtocol] = []
++    private var ecoMarksDisposable: Disposable?
 +    private var ecoStreakTapInstalled = false
 +    var displayEcoStreakInfo: ((EcoStreak) -> Void)?
 +    
@@ -6126,17 +6151,15 @@ index e0f1b15309fa5085288c94e7e197705745487762..e474e877a84e03567f097618c053733d
          self.titleExpandedStatusIconView = ComponentHostView<Empty>()
          self.titleNode.stateNode(forKey: TitleNodeStateExpanded)?.view.addSubview(self.titleExpandedStatusIconView)
          
-@@ -463,6 +490,9 @@ final class PeerInfoHeaderNode: ASDisplayNode {
+@@ -463,6 +490,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
      
      deinit {
          self.emojiStatusPackDisposable.dispose()
-+        for observer in self.ecoStreakObservers {
-+            NotificationCenter.default.removeObserver(observer)
-+        }
++        self.ecoMarksDisposable?.dispose()
      }
      
      /// VoiceOver: the avatar, name and status (with the buttons, in `PeerInfoHeaderRegularContentNode`), then the gifts
-@@ -507,6 +537,88 @@ final class PeerInfoHeaderNode: ASDisplayNode {
+@@ -507,6 +535,92 @@ final class PeerInfoHeaderNode: ASDisplayNode {
          self.navigateToForum?()
      }
      
@@ -6164,18 +6187,22 @@ index e0f1b15309fa5085288c94e7e197705745487762..e474e877a84e03567f097618c053733d
 +        }
 +    }
 +
-+    /// The streak of a user's profile, as the chat list counts it; observed so a count that ends while the profile is
-+    /// open shows.
++    /// The badges and the streak change outside the header's data (a list loaded, a count that ended, their settings): the
++    /// header is laid out again when they do, whoever's profile it is.
++    private func ecoObserveMarks() {
++        guard self.ecoMarksDisposable == nil else {
++            return
++        }
++        self.ecoMarksDisposable = (EcoTitleBadges.changes
++        |> deliverOnMainQueue).startStrict(next: { [weak self] _ in
++            self?.requestUpdateLayout?(false)
++        })
++    }
++
++    /// The streak of a user's profile, as the chat list counts it.
 +    private func ecoResolveStreak(peer: EnginePeer?) -> EcoStreak? {
 +        guard let peer, case let .user(user) = peer, user.id != self.context.account.peerId, !self.isSettings, !self.isMyProfile, user.botInfo == nil, !user.flags.contains(.isSupport), EcoPreferences.shared.streaks, EcoPreferences.shared.streaksInProfile else {
 +            return nil
-+        }
-+        if self.ecoStreakObservers.isEmpty {
-+            self.ecoStreakObservers = [EcoStreaks.didUpdate, EcoPreferences.didChange].map { name in
-+                return NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main, using: { [weak self] _ in
-+                    self?.requestUpdateLayout?(false)
-+                })
-+            }
 +        }
 +        return EcoStreaks.shared.streak(engine: self.context.engine, accountPeerId: self.context.account.peerId, peerId: user.id, lastTimestamp: nil)
 +    }
@@ -6225,10 +6252,11 @@ index e0f1b15309fa5085288c94e7e197705745487762..e474e877a84e03567f097618c053733d
      func invokeDisplayPremiumIntro() {
          self.displayPremiumIntro?(self.isAvatarExpanded ? self.titleExpandedCredibilityIconView : self.titleCredibilityIconView, nil, .never(), self.isAvatarExpanded)
      }
-@@ -711,6 +823,10 @@ final class PeerInfoHeaderNode: ASDisplayNode {
+@@ -711,6 +825,11 @@ final class PeerInfoHeaderNode: ASDisplayNode {
          var credibilityIcon: CredibilityIcon = .none
          var verifiedIcon: CredibilityIcon = .none
          var statusIcon: CredibilityIcon = .none
++        self.ecoObserveMarks()
 +        self.ecoBadges = peer.flatMap { peer in
 +            return peer.id.namespace == Namespaces.Peer.CloudUser || peer.id.namespace == Namespaces.Peer.CloudChannel ? EcoTitleBadges.resolve(id: peer.id.id._internalGetInt64Value(), isChannel: peer.id.namespace == Namespaces.Peer.CloudChannel) : .empty
 +        } ?? .empty
@@ -6236,7 +6264,7 @@ index e0f1b15309fa5085288c94e7e197705745487762..e474e877a84e03567f097618c053733d
          if let peer {
              if peer.id == self.context.account.peerId && !self.isSettings && !self.isMyProfile {
                  credibilityIcon = .none
-@@ -1002,6 +1118,10 @@ final class PeerInfoHeaderNode: ASDisplayNode {
+@@ -1002,6 +1121,10 @@ final class PeerInfoHeaderNode: ASDisplayNode {
          
          do {
              self.currentCredibilityIcon = credibilityIcon
@@ -6247,7 +6275,7 @@ index e0f1b15309fa5085288c94e7e197705745487762..e474e877a84e03567f097618c053733d
              
              var emojiStatusSize: CGSize?
              var currentEmojiStatus: PeerEmojiStatus?
-@@ -1300,7 +1420,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
+@@ -1300,7 +1423,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
                  title = "" //"\u{00A0}"
              }
              if title.isEmpty {
@@ -6256,7 +6284,7 @@ index e0f1b15309fa5085288c94e7e197705745487762..e474e877a84e03567f097618c053733d
                      title = formatPhoneNumber(context: self.context, number: phone)
                  } else if let addressName = peer.addressName {
                      title = "@\(addressName)"
-@@ -1314,10 +1434,10 @@ final class PeerInfoHeaderNode: ASDisplayNode {
+@@ -1314,10 +1437,10 @@ final class PeerInfoHeaderNode: ASDisplayNode {
              smallTitleAttributes = MultiScaleTextState.Attributes(font: Font.medium(28.0), color: .white, shadowColor: titleShadowColor)
              
              if self.isSettings, case let .user(user) = peer {
@@ -6269,7 +6297,7 @@ index e0f1b15309fa5085288c94e7e197705745487762..e474e877a84e03567f097618c053733d
                  }
                  subtitleStringText = subtitle
                  subtitleAttributes = MultiScaleTextState.Attributes(font: Font.regular(17.0), color: .white)
-@@ -1725,7 +1845,9 @@ final class PeerInfoHeaderNode: ASDisplayNode {
+@@ -1725,7 +1848,9 @@ final class PeerInfoHeaderNode: ASDisplayNode {
          var titleExpandedHorizontalOffset: CGFloat = 0.0
          var nextIconX: CGFloat = titleSize.width
          var nextExpandedIconX: CGFloat = titleExpandedSize.width
@@ -6280,7 +6308,7 @@ index e0f1b15309fa5085288c94e7e197705745487762..e474e877a84e03567f097618c053733d
          if let statusIconSize = self.statusIconSize, let titleExpandedStatusIconSize = self.titleExpandedStatusIconSize, statusIconSize.width > 0.0 {
              let offset = (statusIconSize.width + 4.0) / 2.0
             
-@@ -1754,6 +1876,9 @@ final class PeerInfoHeaderNode: ASDisplayNode {
+@@ -1754,6 +1879,9 @@ final class PeerInfoHeaderNode: ASDisplayNode {
              nextExpandedIconX += 4.0 + titleExpandedCredibilityIconSize.width
          }
                  
@@ -6290,7 +6318,7 @@ index e0f1b15309fa5085288c94e7e197705745487762..e474e877a84e03567f097618c053733d
          if let verifiedIconSize = self.verifiedIconSize, let titleExpandedVerifiedIconSize = self.titleExpandedVerifiedIconSize, verifiedIconSize.width > 0.0 {
              let leftOffset: CGFloat
              let leftExpandedOffset: CGFloat
-@@ -2030,10 +2155,12 @@ final class PeerInfoHeaderNode: ASDisplayNode {
+@@ -2030,10 +2158,12 @@ final class PeerInfoHeaderNode: ASDisplayNode {
          }
          transition.updateFrame(node: self.avatarListNode.listContainerNode, frame: avatarListContainerFrame)
          
@@ -6305,7 +6333,7 @@ index e0f1b15309fa5085288c94e7e197705745487762..e474e877a84e03567f097618c053733d
          let clippingNodeRadiusTransition = ContainedViewLayoutTransition.animated(duration: 0.15, curve: .easeInOut)
          clippingNodeRadiusTransition.updateCornerRadius(node: self.avatarClippingNode, cornerRadius: avatarClipOffset > 0.0 ? width / 2.5 : 0.0)
          
-@@ -2062,7 +2189,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
+@@ -2062,7 +2192,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
              transition.updateSublayerTransformScale(node: self.avatarListNode.listContainerTransformNode, scale: avatarListContainerScale)
          }
          
@@ -6314,7 +6342,7 @@ index e0f1b15309fa5085288c94e7e197705745487762..e474e877a84e03567f097618c053733d
              let maskValue = max(0.0, min(1.0, contentOffset / 120.0))
              self.avatarListNode.containerNode.view.mask = self.avatarListNode.maskNode.view
              if maskValue > 0.03 {
-@@ -2085,7 +2212,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
+@@ -2085,7 +2215,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
                  avatarMaskOffset -= contentOffset
              }
              
@@ -6323,7 +6351,7 @@ index e0f1b15309fa5085288c94e7e197705745487762..e474e877a84e03567f097618c053733d
              self.avatarListNode.maskNode.bounds = CGRect(origin: .zero, size: CGSize(width: 171.0, height: 171.0))
              
              self.avatarListNode.bottomCoverNode.position = self.avatarListNode.maskNode.position
-@@ -2937,6 +3064,19 @@ final class PeerInfoHeaderNode: ASDisplayNode {
+@@ -2937,6 +3067,19 @@ final class PeerInfoHeaderNode: ASDisplayNode {
              return self.avatarListNode.listContainerNode.setByYouNode.view
          }
          
@@ -6343,7 +6371,7 @@ index e0f1b15309fa5085288c94e7e197705745487762..e474e877a84e03567f097618c053733d
          if !(self.state?.isEditing ?? false) {
              switch self.currentCredibilityIcon {
              case .premium:
-@@ -3021,8 +3161,35 @@ final class PeerInfoHeaderNode: ASDisplayNode {
+@@ -3021,8 +3164,35 @@ final class PeerInfoHeaderNode: ASDisplayNode {
          }
      }
      
@@ -6639,18 +6667,30 @@ index db6637da5cc38c958d886184f704d3809394be06..5ca1b9b3c8890ebb8a3105b1362480ce
          }))
      }
 diff --git a/submodules/TelegramUI/Components/PeerInfo/ProfileScreen/BUILD b/submodules/TelegramUI/Components/PeerInfo/ProfileScreen/BUILD
-index 1028a8700d9da9df17cb85224fae9f9bce119e7c..114a2f548726f5c8ade08aed88a2dcf95c1a2528 100644
+index 1028a8700d9da9df17cb85224fae9f9bce119e7c..3df9bcc256fb9ab283c6b36577ae09d9a7cf7224 100644
 --- a/submodules/TelegramUI/Components/PeerInfo/ProfileScreen/BUILD
 +++ b/submodules/TelegramUI/Components/PeerInfo/ProfileScreen/BUILD
-@@ -55,6 +55,8 @@ swift_library(
+@@ -55,6 +55,12 @@ swift_library(
          ":ProfileScreenBundle",
      ],
      deps = [
 +        "//EcoGram/Preferences:EcoPreferences",
 +        "//EcoGram/ContextMenu:EcoContextMenu",
++        "//EcoGram/Badges:EcoBadges",
++        "//EcoGram/Streaks:EcoStreaks",
++        "//EcoGram/StreakInfo:EcoStreakInfo",
++        "//EcoGram/Strings:EcoStrings",
          "//submodules/AccountContext",
          "//submodules/AccountUtils",
          "//submodules/CallListUI",
+@@ -93,6 +99,7 @@ swift_library(
+         "//submodules/ImageBlur",
+         "//submodules/LegacyMediaPickerUI",
+         "//submodules/ListMessageItem",
++        "//submodules/LocalizedPeerData",
+         "//submodules/ManagedAnimationNode",
+         "//submodules/MediaPickerUI",
+         "//submodules/MediaResources",
 diff --git a/submodules/TelegramUI/Components/PeerInfo/ProfileScreen/Sources/Actions/ProfileMenuPresenter.swift b/submodules/TelegramUI/Components/PeerInfo/ProfileScreen/Sources/Actions/ProfileMenuPresenter.swift
 index 7a0012ae15a0c236acd2d06ccf90eb9571bc5ac8..230850e25a43f5bc0df09d5f93d78e7e24e89c62 100644
 --- a/submodules/TelegramUI/Components/PeerInfo/ProfileScreen/Sources/Actions/ProfileMenuPresenter.swift
@@ -6689,6 +6729,326 @@ index 7a0012ae15a0c236acd2d06ccf90eb9571bc5ac8..230850e25a43f5bc0df09d5f93d78e7e
          }
          let contextController = makeContextController(presentationData: self.environment.presentationData, source: source, items: items, gesture: gesture)
          if let passthroughTouchEvent {
+diff --git a/submodules/TelegramUI/Components/PeerInfo/ProfileScreen/Sources/EcoProfileMarks.swift b/submodules/TelegramUI/Components/PeerInfo/ProfileScreen/Sources/EcoProfileMarks.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..2c78b19f5d0c8b4cd1c8cf5c7339060d53c2b88c
+--- /dev/null
++++ b/submodules/TelegramUI/Components/PeerInfo/ProfileScreen/Sources/EcoProfileMarks.swift
+@@ -0,0 +1,139 @@
++import Foundation
++import UIKit
++import Display
++import ComponentFlow
++import SwiftSignalKit
++import TelegramCore
++import AccountContext
++import LocalizedPeerData
++import TelegramPresentationData
++import UndoUI
++import EcoBadges
++import EcoPreferences
++import EcoStreakInfo
++import EcoStreaks
++import EcoStrings
++
++/// ecoGram's marks after a profile's name, as the classic profile's header shows them (`PeerInfoHeaderNode`): the
++/// ecoGram and AyuGram badges before and after Telegram's own marks, then the streak.
++struct EcoProfileMarks: Equatable {
++    static let empty = EcoProfileMarks(badges: .empty, streak: nil)
++    static let badgeSide: CGFloat = 22.0
++    static let badgeSpacing: CGFloat = 4.0
++    static let streakFontSize: CGFloat = 20.0
++
++    var badges: EcoTitleBadges
++    var streak: EcoStreak?
++
++    init(badges: EcoTitleBadges, streak: EcoStreak?) {
++        self.badges = badges
++        self.streak = streak
++    }
++
++    init(context: AccountContext, peer: EnginePeer?) {
++        guard let peer, peer.id.namespace == Namespaces.Peer.CloudUser || peer.id.namespace == Namespaces.Peer.CloudChannel else {
++            self = .empty
++            return
++        }
++        self.badges = EcoTitleBadges.resolve(id: peer.id.id._internalGetInt64Value(), isChannel: peer.id.namespace == Namespaces.Peer.CloudChannel)
++        // The people the classic profile counts: not the account itself, bots or support.
++        if case let .user(user) = peer, user.id != context.account.peerId, user.botInfo == nil, !user.flags.contains(.isSupport), EcoPreferences.shared.streaks, EcoPreferences.shared.streaksInProfile {
++            self.streak = EcoStreaks.shared.streak(engine: context.engine, accountPeerId: context.account.peerId, peerId: user.id, lastTimestamp: nil)
++        } else {
++            self.streak = nil
++        }
++    }
++
++    /// The marks' widths in their order after the name; the leading badges stand before Telegram's marks.
++    var leadingWidth: CGFloat {
++        return EcoTitleBadges.width(count: self.badges.leading.count, side: EcoProfileMarks.badgeSide, spacing: EcoProfileMarks.badgeSpacing)
++    }
++
++    var trailingWidth: CGFloat {
++        return EcoTitleBadges.width(count: self.badges.trailing.count, side: EcoProfileMarks.badgeSide, spacing: EcoProfileMarks.badgeSpacing)
++    }
++
++    var streakWidth: CGFloat {
++        return self.streak.map { EcoStreakStyle.width($0, iconSide: EcoProfileMarks.badgeSide, fontSize: EcoProfileMarks.streakFontSize) } ?? 0.0
++    }
++}
++
++/// The views of `EcoProfileMarks`. The header lays them out after the name and moves them with it, as its own marks.
++final class EcoProfileMarksViews {
++    let leading = EcoBadgeStripView()
++    let trailing = EcoBadgeStripView()
++    let streak = EcoStreakView()
++
++    var onBadgeTap: ((EcoTitleBadge) -> Void)?
++    var onStreakTap: ((EcoStreak) -> Void)?
++
++    /// The streak's view is as tall as its count, a little taller than the fire.
++    private(set) var streakHeight: CGFloat = EcoProfileMarks.badgeSide
++
++    var all: [UIView] {
++        return [self.leading, self.trailing, self.streak]
++    }
++
++    init() {
++        for view in self.all {
++            view.isHidden = true
++            view.isUserInteractionEnabled = true
++        }
++        self.leading.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(self.badgeTapped(_:))))
++        self.trailing.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(self.badgeTapped(_:))))
++        self.streak.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(self.streakTapped)))
++    }
++
++    @objc private func badgeTapped(_ recognizer: UITapGestureRecognizer) {
++        guard let view = recognizer.view as? EcoBadgeStripView, let badge = view.badge(at: recognizer.location(in: view), slop: 6.0) else {
++            return
++        }
++        self.onBadgeTap?(badge)
++    }
++
++    @objc private func streakTapped() {
++        if let streak = self.streak.streak {
++            self.onStreakTap?(streak)
++        }
++    }
++
++    func update(marks: EcoProfileMarks, tintColor: UIColor, isDark: Bool, animatesStreak: Bool) {
++        let _ = self.leading.update(badges: marks.badges.leading, side: EcoProfileMarks.badgeSide, spacing: EcoProfileMarks.badgeSpacing, tintColor: tintColor)
++        let _ = self.trailing.update(badges: marks.badges.trailing, side: EcoProfileMarks.badgeSide, spacing: EcoProfileMarks.badgeSpacing, tintColor: tintColor)
++        if let streak = marks.streak {
++            self.streak.isVisibleForAnimations = animatesStreak
++            self.streakHeight = self.streak.update(streak: streak, iconSide: EcoProfileMarks.badgeSide, fontSize: EcoProfileMarks.streakFontSize, isDark: isDark).height
++            self.streak.isHidden = false
++        } else {
++            self.streak.isHidden = true
++        }
++    }
++}
++
++extension ProfilePageCore {
++    /// The marks' taps, and a layout when they change on their own: a badge list loaded, a streak counted or cleared.
++    func wireEcoMarks() {
++        self.headerView.ecoMarksViews.onBadgeTap = { [weak self] badge in
++            guard let self, let presentationData = self.presentationData, let peer = self.ecoMarksPeer, let controller = self.controller as? ViewController, let image = badge.image(side: 32.0)?.withTintColor(.white, renderingMode: .alwaysOriginal) else {
++                return
++            }
++            let text = EcoStrings(languageCode: presentationData.strings.baseLanguageCode).format(badge.infoKey, peer.compactDisplayTitle)
++            controller.present(UndoOverlayController(presentationData: presentationData, content: .image(image: image, title: nil, text: text, round: false, undoText: nil), elevatedLayout: false, action: { _ in
++                return false
++            }), in: .current)
++        }
++        self.headerView.ecoMarksViews.onStreakTap = { [weak self] streak in
++            guard let self, let context = self.context, let peer = self.ecoMarksPeer, let controller = self.controller as? ViewController else {
++                return
++            }
++            controller.push(EcoStreakInfoScreen(context: context, streak: streak, peerName: peer.compactDisplayTitle))
++        }
++        self.ecoMarksDisposable = (EcoTitleBadges.changes
++        |> deliverOnMainQueue).startStrict(next: { [weak self] _ in
++            guard let self, let context = self.context, let peer = self.ecoMarksPeer, EcoProfileMarks(context: context, peer: peer) != self.headerView.ecoMarks else {
++                return
++            }
++            self.host?.pageCoreNeedsUpdate(transition: .immediate)
++        })
++    }
++}
+diff --git a/submodules/TelegramUI/Components/PeerInfo/ProfileScreen/Sources/PageCore/ProfilePageCore+Layout.swift b/submodules/TelegramUI/Components/PeerInfo/ProfileScreen/Sources/PageCore/ProfilePageCore+Layout.swift
+index 7c29a49887b361fd85880763b9da6fea7873ba42..b1b0e56563d051770327233dbe5b2845d74b2e27 100644
+--- a/submodules/TelegramUI/Components/PeerInfo/ProfileScreen/Sources/PageCore/ProfilePageCore+Layout.swift
++++ b/submodules/TelegramUI/Components/PeerInfo/ProfileScreen/Sources/PageCore/ProfilePageCore+Layout.swift
+@@ -121,7 +121,10 @@ extension ProfilePageCore {
+             input.musicIslandWidth = ProfileMusicIslandView.measure(content)
+         }
+ 
+-        let nameLines = ProfileHeaderView.nameLines(snapshot: snapshot, maxWidth: profileHeaderLayout(input).nameMaxWidth)
++        self.ecoMarksPeer = page.headerPeer
++        let ecoMarks = EcoProfileMarks(context: context, peer: page.headerPeer)
++        self.headerView.ecoMarks = ecoMarks
++        let nameLines = ProfileHeaderView.nameLines(snapshot: snapshot, ecoMarks: ecoMarks, maxWidth: profileHeaderLayout(input).nameMaxWidth)
+         input.nameLineCount = nameLines.lines.count
+         let layout = profileHeaderLayout(input)
+ 
+diff --git a/submodules/TelegramUI/Components/PeerInfo/ProfileScreen/Sources/PageCore/ProfilePageCore.swift b/submodules/TelegramUI/Components/PeerInfo/ProfileScreen/Sources/PageCore/ProfilePageCore.swift
+index beaf876b200dc9cf25f4b31e76761184bbfd8c9b..eb3f99ff62c517dd040e6bdb80b3e768c41a4f1f 100644
+--- a/submodules/TelegramUI/Components/PeerInfo/ProfileScreen/Sources/PageCore/ProfilePageCore.swift
++++ b/submodules/TelegramUI/Components/PeerInfo/ProfileScreen/Sources/PageCore/ProfilePageCore.swift
+@@ -197,6 +197,9 @@ final class ProfilePageCore {
+     var clubAvatarCenter = CGPoint()
+     var clubAvatarRadius: CGFloat = 0.0
+     var giftOrbits: ProfileGiftOrbitsView?
++    /// The peer whose ecoGram marks the header shows, and the watch on their changes (`wireEcoMarks`).
++    var ecoMarksPeer: EnginePeer?
++    var ecoMarksDisposable: Disposable?
+     /// The pattern behind the avatar (`ProfileHeaderPatternView`) and what it shows; nil on a standard page.
+     var headerPattern: ProfileHeaderPatternView?
+     var headerPatternSpec: ProfileHeaderPatternView.Pattern?
+@@ -220,6 +223,7 @@ final class ProfilePageCore {
+ 
+     deinit {
+         self.storyListDisposable?.dispose()
++        self.ecoMarksDisposable?.dispose()
+     }
+ 
+     /// Adds the core's views to `view` in the page's order: the backdrop behind the page, then the page; in the page's
+@@ -247,6 +251,7 @@ final class ProfilePageCore {
+         self.pocketView.addSubview(self.headerColorPocketView)
+         self.wirePage()
+         self.wireHeader()
++        self.wireEcoMarks()
+     }
+ 
+     /// The header's and the photo's taps: the avatar (stories, the photo, the gallery), its menu, the expanded photo's
+diff --git a/submodules/TelegramUI/Components/PeerInfo/ProfileScreen/Sources/ProfileHeaderView.swift b/submodules/TelegramUI/Components/PeerInfo/ProfileScreen/Sources/ProfileHeaderView.swift
+index 9981ee45e1680423c98f479e334c0ead3f3772ac..40dbf0026cc9acda3d6f39aed9c028c95c8463e9 100644
+--- a/submodules/TelegramUI/Components/PeerInfo/ProfileScreen/Sources/ProfileHeaderView.swift
++++ b/submodules/TelegramUI/Components/PeerInfo/ProfileScreen/Sources/ProfileHeaderView.swift
+@@ -188,6 +188,9 @@ final class ProfileHeaderView: UIView {
+     private var appliedColors: Colors?
+     /// The transition the open tab's status takes its colour with (the update's, while it runs).
+     private var statusColorTransition: ComponentTransition = .immediate
++    /// ecoGram's badges and the streak, set before each layout (`ProfilePageCore.layOutHeader`), and their views.
++    var ecoMarks: EcoProfileMarks = .empty
++    let ecoMarksViews = EcoProfileMarksViews()
+     /// The name's badge was tapped (a Premium star or an emoji status), with the badge's view.
+     var onBadgeTap: ((UIView) -> Void)?
+     var onLevelTap: (() -> Void)?
+@@ -240,7 +243,7 @@ final class ProfileHeaderView: UIView {
+ 
+     /// The views beside the name and the status that move with them (the badge, the level).
+     var nameFollowers: [UIView] {
+-        return [self.verificationMark.view, self.statusMark.view, self.badge.view].compactMap { view in
++        return ([self.verificationMark.view, self.statusMark.view, self.badge.view] + self.ecoMarksViews.all).compactMap { view in
+             guard let view, !view.isHidden else {
+                 return nil
+             }
+@@ -250,8 +253,8 @@ final class ProfileHeaderView: UIView {
+ 
+     /// The room the marks take before and after the name, each with its gap: the verifier's icon and 4 pt on the left;
+     /// on the right the emoji status (6 pt after the name) and the credibility mark (4 pt after the status, or 6 after
+-    /// the name).
+-    static func markRooms(_ snapshot: ProfileSnapshot) -> (left: CGFloat, right: CGFloat) {
++    /// the name). ecoGram's badges and streak take theirs on the right, by the same gaps.
++    static func markRooms(_ snapshot: ProfileSnapshot, ecoMarks: EcoProfileMarks) -> (left: CGFloat, right: CGFloat) {
+         let left: CGFloat = snapshot.verificationIconFileId != nil ? ProfileHeaderView.emojiStatusBadgeSize + 4.0 : 0.0
+         var right: CGFloat = 0.0
+         if snapshot.emojiStatusFileId != nil {
+@@ -261,6 +264,9 @@ final class ProfileHeaderView: UIView {
+         if credibilitySize > 0.0 {
+             right += (right > 0.0 ? 4.0 : ProfileHeaderView.badgeGap) + credibilitySize
+         }
++        for width in [ecoMarks.leadingWidth, ecoMarks.trailingWidth, ecoMarks.streakWidth] where width > 0.0 {
++            right += (right > 0.0 ? 4.0 : ProfileHeaderView.badgeGap) + width
++        }
+         return (left, right)
+     }
+ 
+@@ -424,9 +430,9 @@ final class ProfileHeaderView: UIView {
+     }
+ 
+     /// The name's lines for `maxWidth`, for the layout's line count.
+-    static func nameLines(snapshot: ProfileSnapshot, maxWidth: CGFloat) -> ProfileNameLines {
++    static func nameLines(snapshot: ProfileSnapshot, ecoMarks: EcoProfileMarks, maxWidth: CGFloat) -> ProfileNameLines {
+         let attributes = ProfileHeaderView.nameAttributes(color: .white)
+-        let rooms = ProfileHeaderView.markRooms(snapshot)
++        let rooms = ProfileHeaderView.markRooms(snapshot, ecoMarks: ecoMarks)
+         let badgeRoom = rooms.left + rooms.right
+         return ProfileNameLines.make(title: snapshot.title, maxWidth: maxWidth, badgeRoom: badgeRoom, measure: { ProfileHeaderView.measure($0, attributes: attributes) })
+     }
+@@ -563,7 +569,7 @@ final class ProfileHeaderView: UIView {
+         }
+ 
+         let badgeSize = ProfileHeaderView.badgeSize(snapshot.badge)
+-        let rooms = ProfileHeaderView.markRooms(snapshot)
++        let rooms = ProfileHeaderView.markRooms(snapshot, ecoMarks: self.ecoMarks)
+         var firstLineMinX: CGFloat = 0.0
+         var firstLineCenterY: CGFloat = layout.nameCenterY
+         let windowMinX = bandMinX + (bandWidth - layout.nameMaxWidth) / 2.0
+@@ -653,7 +659,24 @@ final class ProfileHeaderView: UIView {
+ 
+         // The verifier's icon, 4 pt before the first line; the emoji status, 6 pt after the last.
+         let markSize = CGSize(width: ProfileHeaderView.emojiStatusBadgeSize, height: ProfileHeaderView.emojiStatusBadgeSize)
+-        var credibilityMinX = lastLineMaxX + ProfileHeaderView.badgeGap
++        // ecoGram's leading badges stand between the name and the emoji status.
++        self.ecoMarksViews.update(marks: self.ecoMarks, tintColor: colors.premiumBadge, isDark: colors.name.lightness > 0.5, animatesStreak: context.sharedContext.energyUsageSettings.loopEmoji)
++        var nextMarkMinX = lastLineMaxX + ProfileHeaderView.badgeGap
++        let placeEcoMark: (UIView, CGFloat, CGFloat) -> Void = { view, width, height in
++            guard width > 0.0 else {
++                return
++            }
++            if view.superview == nil {
++                self.addSubview(view)
++            }
++            let frame = CGRect(x: nextMarkMinX, y: lastLineCenterY - height / 2.0, width: width, height: height)
++            view.transform = .identity
++            view.alpha = 1.0
++            transition.setFrame(view: view, frame: frame)
++            self.rest.markCenters[ObjectIdentifier(view)] = CGPoint(x: frame.midX, y: frame.midY)
++            nextMarkMinX = frame.maxX + 4.0
++        }
++        placeEcoMark(self.ecoMarksViews.leading, self.ecoMarks.leadingWidth, EcoProfileMarks.badgeSide)
+         for (mark, fileId, isStatus) in [(self.verificationMark, snapshot.verificationIconFileId, false), (self.statusMark, snapshot.emojiStatusFileId, true)] {
+             guard let fileId else {
+                 mark.view?.isHidden = true
+@@ -687,8 +710,8 @@ final class ProfileHeaderView: UIView {
+                 view.isHidden = false
+                 let frame: CGRect
+                 if isStatus {
+-                    frame = CGRect(x: lastLineMaxX + ProfileHeaderView.badgeGap, y: lastLineCenterY - markSize.height / 2.0, width: markSize.width, height: markSize.height)
+-                    credibilityMinX = frame.maxX + 4.0
++                    frame = CGRect(x: nextMarkMinX, y: lastLineCenterY - markSize.height / 2.0, width: markSize.width, height: markSize.height)
++                    nextMarkMinX = frame.maxX + 4.0
+                 } else {
+                     frame = CGRect(x: firstLineMinX - 4.0 - markSize.width, y: firstLineCenterY - markSize.height / 2.0, width: markSize.width, height: markSize.height)
+                 }
+@@ -749,13 +772,16 @@ final class ProfileHeaderView: UIView {
+                 badgeView.isHidden = false
+                 badgeView.transform = .identity
+                 badgeView.alpha = 1.0
+-                let badgeFrame = CGRect(x: credibilityMinX, y: lastLineCenterY - size.height / 2.0, width: size.width, height: size.height)
++                let badgeFrame = CGRect(x: nextMarkMinX, y: lastLineCenterY - size.height / 2.0, width: size.width, height: size.height)
++                nextMarkMinX = badgeFrame.maxX + 4.0
+                 transition.setFrame(view: badgeView, frame: badgeFrame)
+                 self.rest.markCenters[ObjectIdentifier(badgeView)] = CGPoint(x: badgeFrame.midX, y: badgeFrame.midY)
+             }
+         } else {
+             self.badge.view?.isHidden = true
+         }
++        placeEcoMark(self.ecoMarksViews.trailing, self.ecoMarks.trailingWidth, EcoProfileMarks.badgeSide)
++        placeEcoMark(self.ecoMarksViews.streak, self.ecoMarks.streakWidth, self.ecoMarksViews.streakHeight)
+ 
+         // Status, shifted right of the band centre when a level badge sits left of it (and left when "when?" follows it).
+         let statusWidth = ProfileHeaderView.statusWidth(snapshot)
+@@ -1032,7 +1058,7 @@ final class ProfileHeaderView: UIView {
+         writer.center(self.titleLineLabel, CGPoint(x: rest.bandMidX + titles.titleShift - titles.nameCenter.x + nameSize.width / 2.0, y: nameSize.height / 2.0))
+         writer.transform(self.titleLineLabel, CGAffineTransform(scaleX: titles.titleLineScale, y: titles.titleLineScale))
+         writer.alpha(self.titleLineLabel, titles.titleLineAlpha)
+-        for view in [self.verificationMark.view, self.statusMark.view, self.badge.view] {
++        for view in [self.verificationMark.view, self.statusMark.view, self.badge.view] + self.ecoMarksViews.all {
+             guard let view, let markRest = rest.markCenters[ObjectIdentifier(view)] else {
+                 continue
+             }
 diff --git a/submodules/TelegramUI/Components/PeerInfo/ProfileScreen/Sources/ProfileScreenComponent.swift b/submodules/TelegramUI/Components/PeerInfo/ProfileScreen/Sources/ProfileScreenComponent.swift
 index 2ed1688f60c40e4b71d0105f2c7ba18a8a3b63e3..123d400c5a7f6a8add96fa6a938aed580c4a29cd 100644
 --- a/submodules/TelegramUI/Components/PeerInfo/ProfileScreen/Sources/ProfileScreenComponent.swift

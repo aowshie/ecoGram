@@ -86,30 +86,66 @@ public final class EcoStreaks {
     private var jobs: [Job] = []
     private var isRunning = false
     private var currentCounter: AnyObject?
+    /// Goes up with every clear: a count started before one joins days that were forgotten, so its result is dropped.
+    private var generation = 0
     private let defaults = UserDefaults.standard
-    private let storageKey = "ecogram.streaks.v3"
+    private let storageKey = "ecogram.streaks.v4"
     private let queue = Queue(name: "ecogram.streaks")
 
     private init() {
         // Earlier builds counted with `messages.search`, whose answers could leave a side without days: drop them.
         self.defaults.removeObject(forKey: "ecogram.streaks.v1")
         self.defaults.removeObject(forKey: "ecogram.streaks.v2")
-        if let stored = self.defaults.dictionary(forKey: self.storageKey) as? [String: [Int]] {
-            for (key, values) in stored {
-                let parts = key.split(separator: ":")
-                guard parts.count == 2, let account = Int64(parts[0]), let peer = Int64(parts[1]), let entry = Entry(values) else {
-                    continue
-                }
-                self.entries[Key(account: account, peer: peer)] = entry
-            }
+        self.entries = self.load(storageKey: self.storageKey)
+        // v3 took a page shorter than asked for as the beginning of the chat, so its streaks could be too short, never too
+        // long: they are kept as unfinished counts, which go on from the days they have.
+        for (key, entry) in self.load(storageKey: "ecogram.streaks.v3") where entry.streak > 0 && self.entries[key] == nil {
+            var entry = entry
+            entry.isComplete = false
+            self.entries[key] = entry
+        }
+        self.queue.async {
+            self.persist()
+            self.defaults.removeObject(forKey: "ecogram.streaks.v3")
         }
     }
 
     // MARK: Storage
 
+    private func load(storageKey: String) -> [Key: Entry] {
+        var result: [Key: Entry] = [:]
+        for (key, values) in self.defaults.dictionary(forKey: storageKey) as? [String: [Int]] ?? [:] {
+            let parts = key.split(separator: ":")
+            guard parts.count == 2, let account = Int64(parts[0]), let peer = Int64(parts[1]), let entry = Entry(values) else {
+                continue
+            }
+            result[Key(account: account, peer: peer)] = entry
+        }
+        return result
+    }
+
+    private func encodedEntries() -> [String: [Int]] {
+        self.lock.lock()
+        defer {
+            self.lock.unlock()
+        }
+        return Dictionary(uniqueKeysWithValues: self.entries.map { ($0.key.storageKey, $0.value.encoded) })
+    }
+
+    /// Writes the entries as they are now. Only on `queue`, so an older state is never written over a newer one.
+    private func persist() {
+        let stored = self.encodedEntries()
+        if stored.isEmpty {
+            self.defaults.removeObject(forKey: self.storageKey)
+        } else {
+            self.defaults.set(stored, forKey: self.storageKey)
+        }
+    }
+
     /// The bytes the counted streaks take on disk, as Storage Usage lists them.
     public var storageSize: Int64 {
-        guard let stored = self.defaults.object(forKey: self.storageKey), let data = try? PropertyListSerialization.data(fromPropertyList: stored, format: .binary, options: 0) else {
+        let stored = self.encodedEntries()
+        guard !stored.isEmpty, let data = try? PropertyListSerialization.data(fromPropertyList: stored, format: .binary, options: 0) else {
             return 0
         }
         return Int64(data.count)
@@ -118,10 +154,15 @@ public final class EcoStreaks {
     /// Forgets every counted streak, from Storage Usage; chats count theirs again as they show.
     public func clearStored() {
         self.lock.lock()
+        self.generation += 1
         self.entries.removeAll()
         self.failedAt.removeAll()
+        self.jobs.removeAll()
+        self.queued.removeAll()
         self.lock.unlock()
-        self.defaults.removeObject(forKey: self.storageKey)
+        self.queue.async {
+            self.persist()
+        }
         DispatchQueue.main.async {
             NotificationCenter.default.post(name: EcoStreaks.didUpdate, object: nil)
         }
@@ -226,6 +267,7 @@ public final class EcoStreaks {
         }
         let job = self.jobs.removeFirst()
         let previous = self.entries[job.key]
+        let generation = self.generation
         self.lock.unlock()
 
         let counter = StreakCounter(engine: job.engine, peerId: job.peerId, previous: previous.flatMap { $0.streak > 0 ? $0 : nil }, queue: self.queue)
@@ -236,6 +278,13 @@ public final class EcoStreaks {
             }
             self.currentCounter = nil
             self.lock.lock()
+            guard generation == self.generation else {
+                self.lock.unlock()
+                self.queue.after(EcoStreaks.requestSpacing, {
+                    self.runNext()
+                })
+                return
+            }
             var changed = false
             if let entry = result.entry {
                 let checkedTimestamp = max(job.lastTimestamp, previous?.checkedTimestamp ?? 0)
@@ -249,9 +298,8 @@ public final class EcoStreaks {
             } else {
                 self.queued.remove(job.key)
             }
-            let stored = Dictionary(uniqueKeysWithValues: self.entries.map { ($0.key.storageKey, $0.value.encoded) })
             self.lock.unlock()
-            self.defaults.set(stored, forKey: self.storageKey)
+            self.persist()
             if changed {
                 DispatchQueue.main.async {
                     NotificationCenter.default.post(name: EcoStreaks.didUpdate, object: nil)
@@ -293,6 +341,8 @@ public final class EcoStreaks {
         private var oldestTimestamp: Int32?
         private var oldestId: Int32?
         private var exhausted = false
+        /// The last day whose end a page was asked from, so one that told nothing of it is followed by older messages.
+        private var lastJumpDay: Int?
 
         init(engine: TelegramEngine, peerId: EnginePeer.Id, previous: Entry?, queue: Queue) {
             self.engine = engine
@@ -399,10 +449,11 @@ public final class EcoStreaks {
             let offsetId: Int32
             let offsetDate: Int32
             let nextDayStart = EcoStreaks.dayStart(day + 1)
-            if let oldestTimestamp = self.oldestTimestamp, oldestTimestamp >= nextDayStart {
+            if let oldestTimestamp = self.oldestTimestamp, oldestTimestamp >= nextDayStart, self.lastJumpDay != day {
                 // Still above `day`: the days in between are decided, so skip straight to the end of `day`.
                 offsetId = 0
                 offsetDate = nextDayStart
+                self.lastJumpDay = day
             } else if let oldestId = self.oldestId {
                 offsetId = oldestId
                 offsetDate = 0
@@ -421,19 +472,21 @@ public final class EcoStreaks {
                     completion(.failed)
                     return
                 }
-                for message in page where !message.isService {
+                for message in page.messages where !message.isService {
                     if message.isOutgoing {
                         self.outgoingDays.insert(EcoStreaks.day(message.timestamp))
                     } else {
                         self.incomingDays.insert(EcoStreaks.day(message.timestamp))
                     }
                 }
-                if let oldest = page.min(by: { $0.id < $1.id }) {
-                    self.oldestId = oldest.id
-                    self.oldestTimestamp = min(self.oldestTimestamp ?? Int32.max, page.map { $0.timestamp }.min() ?? oldest.timestamp)
+                if let oldestTimestamp = page.messages.map({ $0.timestamp }).min() {
+                    self.oldestTimestamp = min(self.oldestTimestamp ?? Int32.max, oldestTimestamp)
                 }
-                if Int32(page.count) < EcoStreaks.pageSize {
-                    // Nothing older than this page.
+                if let oldestId = page.oldestId {
+                    self.oldestId = min(self.oldestId ?? Int32.max, oldestId)
+                } else {
+                    // Nothing older. Only an empty page says so: the server may return fewer messages than asked for in
+                    // the middle of a chat.
                     self.exhausted = true
                 }
                 self.queue.after(EcoStreaks.requestSpacing, {
