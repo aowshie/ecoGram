@@ -18,7 +18,13 @@ extension EcoPreferences {
         result.merge(values, uniquingKeysWith: { current, _ in current })
     }
 
-    static let sharedOptionDefaults: [String: Any] = EcoPreferences.sharedMediaDefaults.merging(EcoPreferences.sharedNotificationDefaults, uniquingKeysWith: { current, _ in current })
+    static let sharedOptionDefaults: [String: Any] = [
+        EcoPreferences.sharedMediaDefaults,
+        EcoPreferences.sharedNotificationDefaults,
+        EcoPreferences.sharedAppearanceDefaults
+    ].reduce(into: [:]) { result, values in
+        result.merge(values, uniquingKeysWith: { current, _ in current })
+    }
 
     func bool(_ key: String) -> Bool {
         return self.defaults.bool(forKey: key)

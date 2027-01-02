@@ -7,6 +7,7 @@ import EcoStrings
 let ecoHasDynamicIsland = DeviceMetrics(screenSize: UIScreen.main.bounds.size, scale: UIScreen.main.scale, statusBarHeight: 0.0, onScreenNavigationHeight: nil).hasDynamicIsland
 
 enum EcoFeatureCategory: String, CaseIterable {
+    case appearance
     case profile
     case tabs
     case folders
@@ -22,11 +23,20 @@ enum EcoFeatureCategory: String, CaseIterable {
     case other
     case integrations
 
-    static let interface: [EcoFeatureCategory] = [.profile, .tabs, .folders, .chatList, .stories, .experiments]
+    static let interface: [EcoFeatureCategory] = {
+        let categories: [EcoFeatureCategory] = [.profile, .tabs, .folders, .chatList, .stories, .experiments]
+        // Before iOS 26 there is no Liquid Glass to turn off.
+        if #available(iOS 26.0, *) {
+            return [.appearance] + categories
+        }
+        return categories
+    }()
     static let media: [EcoFeatureCategory] = [.photos, .stickers, .roundVideos, .calls, .translation]
 
     var icon: String {
         switch self {
+        case .appearance:
+            return "Chat/Context Menu/ApplyTheme"
         case .profile:
             return "Chat/Context Menu/User"
         case .tabs:
@@ -60,6 +70,8 @@ enum EcoFeatureCategory: String, CaseIterable {
 
     func title(_ strings: EcoSettingsStrings) -> String {
         switch self {
+        case .appearance:
+            return strings.get(.appearance)
         case .profile:
             return strings.get(.profile)
         case .tabs:
@@ -125,6 +137,10 @@ func ecoOptionalTabCounts(environment: EcoFeatureEnvironment) -> (enabled: Int, 
 func ecoFeatureSections(_ category: EcoFeatureCategory, strings: EcoSettingsStrings, legacyStrings: EcoStrings, environment: EcoFeatureEnvironment) -> [EcoFeatureSection] {
     let s = strings.get
     switch category {
+    case .appearance:
+        return [
+            EcoFeatureSection(.toggles([EcoFeatureToggle(s(.disableLiquidGlass), \.disableLiquidGlass, requiresRestart: true)]), footer: s(.disableLiquidGlassFooter))
+        ]
     case .profile:
         var appearance = [EcoFeatureToggle(legacyStrings.get(.hideProfileShortcuts), \.hideProfileShortcuts)]
         var appearanceFooter: String?

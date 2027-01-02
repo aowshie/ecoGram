@@ -964,6 +964,275 @@ index efae560fe2bed26b99a11d4e44006b94f94a1bcf..9055793b1f89217e6a64cc9f01aa3304
          
      public init(
          setupReplyMessage: @escaping (EngineMessage.Id?, EngineMessageReplyInnerSubject?, @escaping (ContainedViewLayoutTransition, @escaping () -> Void) -> Void) -> Void,
+diff --git a/submodules/ContextUI/Sources/ContextMenuCooldown.swift b/submodules/ContextUI/Sources/ContextMenuCooldown.swift
+index 9dacc5e13f32d971a072ebf22e2f744d9a34918f..9b28a38870b25a700e1538875b5dec5ff23ecd72 100644
+--- a/submodules/ContextUI/Sources/ContextMenuCooldown.swift
++++ b/submodules/ContextUI/Sources/ContextMenuCooldown.swift
+@@ -1,5 +1,6 @@
+ import Foundation
+ import QuartzCore
++import Display
+ 
+ /// Keeps a glass button's context menu from opening and closing faster than its liquid morph can follow: opened again
+ /// right after closing, or closed right after opening, the morph glitches. An open waits until the interval has passed
+@@ -7,6 +8,9 @@ import QuartzCore
+ /// (`dismissDelay`). One cooldown per button.
+ public final class ContextMenuCooldown {
+     public static var interval: Double {
++        if !usesSystemGlass {
++            return 0.0
++        }
+         if #available(iOS 27.0, *) {
+             return 1.0
+         } else if #available(iOS 26.0, *) {
+diff --git a/submodules/Display/BUILD b/submodules/Display/BUILD
+index 79405e35791ecca84d058278bd810a083f87945f..9e05467723c6e33b9ea070dc7898da737407275f 100644
+--- a/submodules/Display/BUILD
++++ b/submodules/Display/BUILD
+@@ -14,6 +14,7 @@ swift_library(
+         "-warnings-as-errors",
+     ],
+     deps = [
++        "//EcoGram/Preferences:EcoPreferences",
+     	"//submodules/ObjCRuntimeUtils:ObjCRuntimeUtils",
+     	"//submodules/UIKitRuntimeUtils:UIKitRuntimeUtils",
+         "//submodules/AppBundle:AppBundle",
+diff --git a/submodules/Display/Source/ContextContentSourceNode.swift b/submodules/Display/Source/ContextContentSourceNode.swift
+index c4762616860453f904f3c67b701b86ee220be16d..63fed39eafc41d01b3a8610e4c1477ab5b35ae52 100644
+--- a/submodules/Display/Source/ContextContentSourceNode.swift
++++ b/submodules/Display/Source/ContextContentSourceNode.swift
+@@ -12,7 +12,7 @@ public extension UIView {
+     /// handed out as a button's `menuSourceView`.
+     var morphsIntoContextMenu: Bool {
+         get {
+-            return (objc_getAssociatedObject(self, &morphsIntoContextMenuKey) as? Bool) ?? false
++            return usesSystemGlass && (objc_getAssociatedObject(self, &morphsIntoContextMenuKey) as? Bool) ?? false
+         }
+         set {
+             objc_setAssociatedObject(self, &morphsIntoContextMenuKey, newValue ? true : nil, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+diff --git a/submodules/Display/Source/EcoClassicInterface.swift b/submodules/Display/Source/EcoClassicInterface.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..14831c506b6cb78acbaf2b31d25b42dfba1a3b0b
+--- /dev/null
++++ b/submodules/Display/Source/EcoClassicInterface.swift
+@@ -0,0 +1,195 @@
++import Foundation
++import UIKit
++import EcoPreferences
++
++/// Whether the interface is drawn with the system's Liquid Glass: iOS 26 and later, unless turned off in the ecoGram
++/// settings. Otherwise it looks as it does on iOS 18. Read once: views choose their implementation when created, so a
++/// change applies after a restart.
++public let usesSystemGlass: Bool = {
++    if #available(iOS 26.0, *) {
++        return !EcoPreferences.shared.disableLiquidGlass
++    }
++    return false
++}()
++
++/// A switch in the style of the interface: the system's, or on iOS 26 and later without Liquid Glass the iOS 18 one.
++public func makeSwitchView() -> UISwitch {
++    if #available(iOS 26.0, *), !usesSystemGlass {
++        return ClassicSwitchView()
++    }
++    return UISwitch()
++}
++
++/// The iOS 18 switch. It stays a `UISwitch` for the code that sets it up and reads it, and for VoiceOver, but draws and
++/// tracks itself: the system's own views are hidden under it.
++open class ClassicSwitchView: UISwitch {
++    public static let size = CGSize(width: 51.0, height: 31.0)
++    private static let knobSize: CGFloat = 27.0
++    private static let knobInset: CGFloat = 2.0
++    private static let pressedKnobStretch: CGFloat = 7.0
++
++    private let trackView = UIView()
++    public let knobView = UIView()
++
++    private var onColor: UIColor?
++    private var offColor: UIColor?
++    private var isPressed = false
++    private var didDrag = false
++
++    public override init(frame: CGRect) {
++        super.init(frame: frame)
++
++        self.disablesInteractiveTransitionGestureRecognizer = true
++
++        self.trackView.isUserInteractionEnabled = false
++        self.trackView.frame = CGRect(origin: CGPoint(), size: ClassicSwitchView.size)
++        self.trackView.layer.cornerRadius = ClassicSwitchView.size.height * 0.5
++        self.addSubview(self.trackView)
++
++        self.knobView.backgroundColor = .white
++        self.knobView.layer.cornerRadius = ClassicSwitchView.knobSize * 0.5
++        self.knobView.layer.shadowColor = UIColor.black.cgColor
++        self.knobView.layer.shadowOpacity = 0.15
++        self.knobView.layer.shadowRadius = 4.0
++        self.knobView.layer.shadowOffset = CGSize(width: 0.0, height: 3.0)
++        self.trackView.addSubview(self.knobView)
++
++        self.hideSystemViews()
++        self.updateAppearance()
++    }
++
++    required public init?(coder: NSCoder) {
++        fatalError("init(coder:) has not been implemented")
++    }
++
++    // `UISwitch` replaces the size it is given with its own, which is wider.
++    override open var frame: CGRect {
++        get {
++            return super.frame
++        } set(value) {
++            self.layer.frame = CGRect(origin: value.origin, size: ClassicSwitchView.size)
++        }
++    }
++
++    override open var bounds: CGRect {
++        get {
++            return super.bounds
++        } set(value) {
++            self.layer.bounds = CGRect(origin: value.origin, size: ClassicSwitchView.size)
++        }
++    }
++
++    override open var intrinsicContentSize: CGSize {
++        return ClassicSwitchView.size
++    }
++
++    override open func sizeThatFits(_ size: CGSize) -> CGSize {
++        return ClassicSwitchView.size
++    }
++
++    override open var onTintColor: UIColor? {
++        get {
++            return self.onColor
++        } set(value) {
++            self.onColor = value
++            self.updateAppearance()
++        }
++    }
++
++    override open var tintColor: UIColor! {
++        get {
++            return super.tintColor
++        } set(value) {
++            super.tintColor = value
++            self.offColor = value
++            self.updateAppearance()
++        }
++    }
++
++    override open var isEnabled: Bool {
++        didSet {
++            self.updateAppearance()
++        }
++    }
++
++    override open func setOn(_ on: Bool, animated: Bool) {
++        super.setOn(on, animated: false)
++        self.updateAppearance(animated: animated && self.window != nil)
++        self.valueUpdated(animated: animated && self.window != nil)
++    }
++
++    /// The value changed, by the user or not.
++    open func valueUpdated(animated: Bool) {
++    }
++
++    override open func layoutSubviews() {
++        super.layoutSubviews()
++        self.hideSystemViews()
++    }
++
++    private func hideSystemViews() {
++        for view in self.subviews where view !== self.trackView && !view.isHidden {
++            view.isHidden = true
++        }
++    }
++
++    private func updateAppearance(animated: Bool = false) {
++        let update = {
++            let knobWidth = ClassicSwitchView.knobSize + (self.isPressed ? ClassicSwitchView.pressedKnobStretch : 0.0)
++            let knobX = self.isOn ? ClassicSwitchView.size.width - ClassicSwitchView.knobInset - knobWidth : ClassicSwitchView.knobInset
++            self.knobView.frame = CGRect(x: knobX, y: ClassicSwitchView.knobInset, width: knobWidth, height: ClassicSwitchView.knobSize)
++            self.trackView.backgroundColor = self.isOn ? (self.onColor ?? .systemGreen) : (self.offColor ?? .secondarySystemFill)
++            self.trackView.alpha = self.isEnabled ? 1.0 : 0.5
++        }
++        if animated {
++            UIView.animate(withDuration: 0.35, delay: 0.0, usingSpringWithDamping: 0.85, initialSpringVelocity: 0.0, options: [.beginFromCurrentState, .allowUserInteraction], animations: update)
++        } else {
++            update()
++        }
++    }
++
++    override open func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
++        guard self.isUserInteractionEnabled, self.isEnabled, !self.isHidden, self.alpha > 0.01, self.point(inside: point, with: event) else {
++            return nil
++        }
++        return self
++    }
++
++    private func toggleByUser() {
++        self.setOn(!self.isOn, animated: true)
++        UIImpactFeedbackGenerator(style: .light).impactOccurred()
++        self.sendActions(for: .valueChanged)
++    }
++
++    override open func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
++        self.isPressed = true
++        self.didDrag = false
++        self.updateAppearance(animated: true)
++    }
++
++    override open func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
++        guard let touch = touches.first else {
++            return
++        }
++        // As on iOS 18, the switch flips under the finger once it reaches the other side.
++        let x = touch.location(in: self).x
++        if (self.isOn && x < ClassicSwitchView.size.width * 0.25) || (!self.isOn && x > ClassicSwitchView.size.width * 0.75) {
++            self.didDrag = true
++            self.toggleByUser()
++        }
++    }
++
++    override open func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
++        self.isPressed = false
++        if self.didDrag {
++            self.updateAppearance(animated: true)
++        } else {
++            self.toggleByUser()
++        }
++    }
++
++    override open func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
++        self.isPressed = false
++        self.updateAppearance(animated: true)
++    }
++}
+diff --git a/submodules/Display/Source/SwitchNode.swift b/submodules/Display/Source/SwitchNode.swift
+index 1204a3a58553a8e04cf9311213c67736b413fc50..f169b70ff482c2c67014b57370f1f753b1312785 100644
+--- a/submodules/Display/Source/SwitchNode.swift
++++ b/submodules/Display/Source/SwitchNode.swift
+@@ -64,7 +64,7 @@ open class SwitchNode: ASDisplayNode {
+         super.init()
+         
+         self.setViewBlock({
+-            return SwitchNodeView()
++            return usesSystemGlass ? SwitchNodeView() : makeSwitchView()
+         })
+     }
+     
+@@ -90,7 +90,7 @@ open class SwitchNode: ASDisplayNode {
+     }
+     
+     override open func calculateSizeThatFits(_ constrainedSize: CGSize) -> CGSize {
+-        if #available(iOS 26.0, *) {
++        if #available(iOS 26.0, *), usesSystemGlass {
+             return CGSize(width: 63.0, height: 28.0)
+         } else {
+             return CGSize(width: 51.0, height: 31.0)
 diff --git a/submodules/GalleryData/Sources/GalleryData.swift b/submodules/GalleryData/Sources/GalleryData.swift
 index b9274cc23eae00653ca4378bd41eb9c5086ff02f..3148075ecbf4b625ab20c76807e3b06c37d23269 100644
 --- a/submodules/GalleryData/Sources/GalleryData.swift
@@ -1213,11 +1482,24 @@ index e424d03ce94d1a75a155a85249a43fbbc8915427..a9799a694987e48bf4cd06451e2823bc
                          
                          strongSelf.backgroundNode.frame = CGRect(origin: CGPoint(x: 0.0, y: -min(insets.top, separatorHeight)), size: CGSize(width: params.width, height: contentSize.height + min(insets.top, separatorHeight) + min(insets.bottom, separatorHeight)))
                          strongSelf.maskNode.frame = strongSelf.backgroundNode.frame.inset(by: UIEdgeInsets(top: 0.0, left: params.leftInset, bottom: 0.0, right: params.rightInset))
+diff --git a/submodules/ItemListUI/Sources/Items/ItemListSwitchItem.swift b/submodules/ItemListUI/Sources/Items/ItemListSwitchItem.swift
+index a43101e4d1eb0464ce1230d24b9c4b0588a93f31..3a451cc41dc2ee94a264b43be27dad6910c4a8c0 100644
+--- a/submodules/ItemListUI/Sources/Items/ItemListSwitchItem.swift
++++ b/submodules/ItemListUI/Sources/Items/ItemListSwitchItem.swift
+@@ -599,7 +599,7 @@ public class ItemListSwitchItemNode: ListViewItemNode, ItemListItemNode {
+                             switch item.systemStyle {
+                             case .glass:
+                                 let offset: CGPoint
+-                                if #available(iOS 26.0, *) {
++                                if #available(iOS 26.0, *), usesSystemGlass {
+                                     offset = .zero
+                                 } else {
+                                     offset = CGPoint(x: 5.0, y: 1.0)
 diff --git a/submodules/LegacyComponents/Sources/TGMediaAssetsController.m b/submodules/LegacyComponents/Sources/TGMediaAssetsController.m
 index 81432ff6815e0e51c23d175d5da06f763808e11c..654895f23d5eab7fe8c05df88bc9769cd4313eee 100644
 --- a/submodules/LegacyComponents/Sources/TGMediaAssetsController.m
 +++ b/submodules/LegacyComponents/Sources/TGMediaAssetsController.m
-@@ -1308,6 +1308,8 @@ static TGVideoEditAdjustments *TGMediaAssetsPatchedLivePhotoAdjustments(PGPhotoE
+@@ -1308,6 +1308,8 @@ + (NSArray *)resultSignalsForSelectionContext:(TGMediaSelectionContext *)selecti
                                      }
                                  } else {
                                      dict[@"livePhoto"] = @true;
@@ -1230,7 +1512,7 @@ diff --git a/submodules/LegacyComponents/Sources/TGMediaEditingContext.m b/submo
 index 3f81865ab6719f5bbbf53d2c6ab51cc31055d6bf..4ecb79ab336b2ea58cd930aa16e8ccc600bf4a0b 100644
 --- a/submodules/LegacyComponents/Sources/TGMediaEditingContext.m
 +++ b/submodules/LegacyComponents/Sources/TGMediaEditingContext.m
-@@ -229,6 +229,7 @@
+@@ -229,6 +229,7 @@ - (instancetype)init
          _cropPipe = [[SPipe alloc] init];
          _captionAbovePipe = [[SPipe alloc] init];
          _highQualityPhotoPipe = [[SPipe alloc] init];
@@ -1242,7 +1524,7 @@ diff --git a/submodules/LegacyComponents/Sources/TGVideoMessageCaptureController
 index e255fd4a0767b09dc9633b139a1cb8f85dfe76c3..8ead331f878e1084520b2a3b270dffc7a7a3798c 100644
 --- a/submodules/LegacyComponents/Sources/TGVideoMessageCaptureController.m
 +++ b/submodules/LegacyComponents/Sources/TGVideoMessageCaptureController.m
-@@ -178,7 +178,7 @@ typedef enum
+@@ -178,7 +178,7 @@ - (instancetype)initWithContext:(id<LegacyComponentsContext>)context forStory:(b
          _queue = [[SQueue alloc] init];
          
          _previousDuration = 0.0;
@@ -1251,7 +1533,7 @@ index e255fd4a0767b09dc9633b139a1cb8f85dfe76c3..8ead331f878e1084520b2a3b270dffc7
          
          self.isImportant = true;
          _controlsFrame = controlsFrame;
-@@ -1068,7 +1068,7 @@ typedef enum
+@@ -1068,7 +1068,7 @@ - (void)finishWithURL:(NSURL *)url dimensions:(CGSize)dimensions duration:(NSTim
      CGFloat minSize = MIN(thumbnailImage.size.width, thumbnailImage.size.height);
      CGFloat maxSize = MAX(thumbnailImage.size.width, thumbnailImage.size.height);
      
@@ -1431,7 +1713,7 @@ diff --git a/submodules/MozjpegBinding/Sources/MozjpegBinding.mm b/submodules/Mo
 index 92bf294f119d7ab83d3aae197acaeb6f5118c02c..7536f14c1925447910f1bc89bf1242ef6aeabd95 100644
 --- a/submodules/MozjpegBinding/Sources/MozjpegBinding.mm
 +++ b/submodules/MozjpegBinding/Sources/MozjpegBinding.mm
-@@ -422,7 +422,7 @@ NSData * _Nullable compressJPEGData(UIImage * _Nonnull sourceImage) {
+@@ -422,7 +422,7 @@ static inline float JXLGetDistance(int32_t quality) {
      return result;
  }
  #else
@@ -1440,7 +1722,7 @@ index 92bf294f119d7ab83d3aae197acaeb6f5118c02c..7536f14c1925447910f1bc89bf1242ef
      FILE *outfile = fopen([tempFilePath UTF8String], "w");
      if (!outfile) {
          return nil;
-@@ -484,7 +484,7 @@ NSData * _Nullable compressJPEGData(UIImage * _Nonnull sourceImage, NSString * _
+@@ -484,7 +484,7 @@ static inline float JXLGetDistance(int32_t quality) {
      cinfo.arith_code = FALSE;
      cinfo.dct_method = JDCT_ISLOW;
      cinfo.optimize_coding = TRUE;
@@ -1449,7 +1731,7 @@ index 92bf294f119d7ab83d3aae197acaeb6f5118c02c..7536f14c1925447910f1bc89bf1242ef
      jpeg_simple_progression(&cinfo);
      jpeg_start_compress(&cinfo, 1);
      
-@@ -507,6 +507,10 @@ NSData * _Nullable compressJPEGData(UIImage * _Nonnull sourceImage, NSString * _
+@@ -507,6 +507,10 @@ static inline float JXLGetDistance(int32_t quality) {
      
      return result;
  }
@@ -1725,7 +2007,7 @@ index b8c181cf531d02bacf45dc7e11a30693dbb43865..38195d56699595e4a17cbc125da9240d
  {
      NSMutableArray *itemSignals = [[NSMutableArray alloc] init];
      NSMutableArray *providers = [[NSMutableArray alloc] init];
-@@ -59,7 +59,7 @@
+@@ -59,7 +59,7 @@ @implementation TGItemProviderSignals
          else if ([provider hasItemConformingToTypeIdentifier:UTTypeGIF.identifier])
              dataSignal = [self signalForDataItemProvider:provider];
          else if ([provider hasItemConformingToTypeIdentifier:UTTypeImage.identifier])
@@ -1750,7 +2032,7 @@ index b8c181cf531d02bacf45dc7e11a30693dbb43865..38195d56699595e4a17cbc125da9240d
          NSDictionary *imageOptions = @{
              NSItemProviderPreferredImageSizeKey: [NSValue valueWithCGSize:maxSize]
          };
-@@ -235,10 +235,10 @@ __unused static CGSize TGFitSize(CGSize size, CGSize maxSize) {
+@@ -235,10 +235,10 @@ + (MTSignal *)signalForImageItemProvider:(NSItemProvider *)itemProvider
                              NSString *tempPath = [NSTemporaryDirectory() stringByAppendingPathComponent:[[NSString alloc] initWithFormat:@"img%d", (int)arc4random()]];
                              CFURLRef tempUrl = (__bridge CFURLRef)[NSURL fileURLWithPath:tempPath];
                              CGImageDestinationRef destination = CGImageDestinationCreateWithURL(tempUrl, (__bridge CFStringRef)UTTypeJPEG.identifier, 1, NULL);
@@ -1815,6 +2097,137 @@ index 9fad2953b1f34adb51e558422e52698bf574d27e..2859fda7afd0a99fe9de3fdb62635a0f
                  return .single(.preparing(true))
                  |> then(
                      standaloneUploadedImage(postbox: postbox, network: network, peerId: peerId, text: "", source: .data(imageData), dimensions: PixelDimensions(width: Int32(scaledImage.size.width), height: Int32(scaledImage.size.height)))
+diff --git a/submodules/SwitchNode/Sources/IconSwitchNode.swift b/submodules/SwitchNode/Sources/IconSwitchNode.swift
+index 83b3b46d61bc66122c178024e216566a87ed41de..7af588200342085c079965fb1b34df4b337acdde 100644
+--- a/submodules/SwitchNode/Sources/IconSwitchNode.swift
++++ b/submodules/SwitchNode/Sources/IconSwitchNode.swift
+@@ -16,6 +16,77 @@ private final class IconSwitchNodeView: TGIconSwitchView {
+     }
+ }
+ 
++private protocol IconSwitchView: UISwitch {
++    func setPositiveContentColor(_ color: UIColor!)
++    func setNegativeContentColor(_ color: UIColor!)
++    func updateIsLocked(_ isLocked: Bool)
++}
++
++extension IconSwitchNodeView: IconSwitchView {
++}
++
++/// `TGIconSwitchView` for the iOS 18 switch: a check or a cross on the knob over a green or red track, or a lock.
++private final class ClassicIconSwitchView: ClassicSwitchView, IconSwitchView {
++    private let iconView = UIImageView()
++    private var positiveColor: UIColor = .clear
++    private var negativeColor: UIColor = .clear
++    private var isLocked = false
++
++    override init(frame: CGRect) {
++        super.init(frame: frame)
++        self.iconView.contentMode = .center
++        self.iconView.frame = self.knobView.bounds
++        self.iconView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
++        self.knobView.addSubview(self.iconView)
++    }
++
++    required init?(coder: NSCoder) {
++        fatalError("init(coder:) has not been implemented")
++    }
++
++    private var showsValueIcons: Bool {
++        return !self.positiveColor.isEqual(UIColor.clear)
++    }
++
++    func setPositiveContentColor(_ color: UIColor!) {
++        self.positiveColor = color
++        if self.showsValueIcons {
++            self.tintColor = .red
++        }
++        self.updateIcon()
++    }
++
++    func setNegativeContentColor(_ color: UIColor!) {
++        self.negativeColor = color
++        self.updateIcon()
++    }
++
++    func updateIsLocked(_ isLocked: Bool) {
++        self.isLocked = isLocked
++        self.updateIcon()
++    }
++
++    override func valueUpdated(animated: Bool) {
++        if animated, self.showsValueIcons, !self.isLocked {
++            UIView.transition(with: self.iconView, duration: 0.25, options: [.transitionCrossDissolve, .allowUserInteraction], animations: {
++                self.updateIcon()
++            })
++        } else {
++            self.updateIcon()
++        }
++    }
++
++    private func updateIcon() {
++        if self.isLocked {
++            self.iconView.image = generateTintedImage(image: TGComponentsImageNamed("Item List/SwitchLockIcon"), color: self.negativeColor)
++        } else if self.showsValueIcons {
++            self.iconView.image = generateTintedImage(image: TGComponentsImageNamed(self.isOn ? "PermissionSwitchOn.png" : "PermissionSwitchOff.png"), color: self.isOn ? self.positiveColor : self.negativeColor)
++        } else {
++            self.iconView.image = nil
++        }
++    }
++}
++
+ open class IconSwitchNode: ASDisplayNode {
+     public var valueUpdated: ((Bool) -> Void)?
+     
+@@ -43,14 +114,14 @@ open class IconSwitchNode: ASDisplayNode {
+     public var positiveContentColor = UIColor(rgb: 0x00ff00) {
+         didSet {
+             if self.isNodeLoaded {
+-                (self.view as! IconSwitchNodeView).setPositiveContentColor(self.positiveContentColor)
++                (self.view as! IconSwitchView).setPositiveContentColor(self.positiveContentColor)
+             }
+         }
+     }
+     public var negativeContentColor = UIColor(rgb: 0xff0000) {
+         didSet {
+             if self.isNodeLoaded {
+-                (self.view as! IconSwitchNodeView).setNegativeContentColor(self.negativeContentColor)
++                (self.view as! IconSwitchView).setNegativeContentColor(self.negativeContentColor)
+             }
+         }
+     }
+@@ -75,6 +146,9 @@ open class IconSwitchNode: ASDisplayNode {
+         super.init()
+         
+         self.setViewBlock({
++            if #available(iOS 26.0, *), !usesSystemGlass {
++                return ClassicIconSwitchView()
++            }
+             return IconSwitchNodeView()
+         })
+     }
+@@ -85,9 +159,9 @@ open class IconSwitchNode: ASDisplayNode {
+         (self.view as! UISwitch).backgroundColor = self.backgroundColor
+         (self.view as! UISwitch).tintColor = self.frameColor
+         (self.view as! UISwitch).onTintColor = self.contentColor
+-        (self.view as? TGIconSwitchView)?.updateIsLocked(self._isLocked)
+-        (self.view as! IconSwitchNodeView).setNegativeContentColor(self.negativeContentColor)
+-        (self.view as! IconSwitchNodeView).setPositiveContentColor(self.positiveContentColor)
++        (self.view as? IconSwitchView)?.updateIsLocked(self._isLocked)
++        (self.view as! IconSwitchView).setNegativeContentColor(self.negativeContentColor)
++        (self.view as! IconSwitchView).setPositiveContentColor(self.positiveContentColor)
+         
+         (self.view as! UISwitch).setOn(self._isOn, animated: false)
+         
+@@ -107,7 +181,7 @@ open class IconSwitchNode: ASDisplayNode {
+         }
+         self._isLocked = value
+         if self.isNodeLoaded {
+-            (self.view as? TGIconSwitchView)?.updateIsLocked(value)
++            (self.view as? IconSwitchView)?.updateIsLocked(value)
+         }
+     }
+     
 diff --git a/submodules/TabBarUI/BUILD b/submodules/TabBarUI/BUILD
 index 950db81185c38d91fdc8ab8cacc3878a15b21420..9f78906a4634b99fd75c50bfbce02cac9ffbc03f 100644
 --- a/submodules/TabBarUI/BUILD
@@ -4204,6 +4617,19 @@ index 22e73b77c090cb7be5d80cd8308ab6849fc151a7..06985fad21d5ca20b2b84d2d4f2fad1a
          
          var cleanText = text
          let removeSequences: [String] = ["\u{202d}", "\u{202c}"]
+diff --git a/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/InputIconButtonComponent.swift b/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/InputIconButtonComponent.swift
+index 74572b0e12200359bb7ca3eaa3af751e8c7bb498..4898bd8f867de5830b1eedf3868832e45b2301d1 100644
+--- a/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/InputIconButtonComponent.swift
++++ b/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/InputIconButtonComponent.swift
+@@ -55,7 +55,7 @@ final class InputIconButtonComponent: Component {
+                 guard let self else {
+                     return
+                 }
+-                if #available(iOS 26.0, *) {
++                if #available(iOS 26.0, *), usesSystemGlass {
+                 } else {
+                     self.iconView.alpha = highlighted ? 1.0 : 0.7
+                 }
 diff --git a/submodules/TelegramUI/Components/ChatControllerInteraction/Sources/ChatControllerInteraction.swift b/submodules/TelegramUI/Components/ChatControllerInteraction/Sources/ChatControllerInteraction.swift
 index 8ebe8b4a4b2f7ee59200a200010de76400b17915..e0b1673d06c06f8b0d4730bb5714c2c2249c8f6f 100644
 --- a/submodules/TelegramUI/Components/ChatControllerInteraction/Sources/ChatControllerInteraction.swift
@@ -5530,8 +5956,21 @@ index c7b08f6fa26bd411d9402d3012fb8d7f0a3e39ae..2552b1c047a4781f380698a5f2b38a84
                  itemLayoutType: .compact,
                  itemContentUniqueId: nil,
                  searchState: .empty(hasResults: false),
+diff --git a/submodules/TelegramUI/Components/GlassBackgroundComponent/Sources/GlassBackgroundComponent.swift b/submodules/TelegramUI/Components/GlassBackgroundComponent/Sources/GlassBackgroundComponent.swift
+index 5ebf3511802292ef78fc1a3f05ebafbb9b053454..c77b8dc583c7d987523daa8a837f885be00f5e6e 100644
+--- a/submodules/TelegramUI/Components/GlassBackgroundComponent/Sources/GlassBackgroundComponent.swift
++++ b/submodules/TelegramUI/Components/GlassBackgroundComponent/Sources/GlassBackgroundComponent.swift
+@@ -651,7 +651,7 @@ public class GlassBackgroundView: UIView {
+     /// The shape the legacy shadow image was drawn for (the clamped radii for a custom one).
+     private var shadowImageShape: Shape?
+ 
+-    public static var useCustomGlassImpl: Bool = false
++    public static var useCustomGlassImpl: Bool = !usesSystemGlass
+ 
+     /// The backdrop luminance native glass sees (`EffectSettingsContainerView`'s limits, applied to every luma UIKit
+     /// reports by the `backdropLayer:didChangeLuma:` override in UIKitRuntimeUtils): the whole range on the theme's
 diff --git a/submodules/TelegramUI/Components/HorizontalTabsComponent/Sources/HorizontalTabsComponent.swift b/submodules/TelegramUI/Components/HorizontalTabsComponent/Sources/HorizontalTabsComponent.swift
-index befddbbdbf1957f946305c8bd6a49875b13ade25..cf1fcca0f8b80f067961962b214aedf8a303eacd 100644
+index befddbbdbf1957f946305c8bd6a49875b13ade25..70030dd2848c73c571ee50857c536ed8f7368452 100644
 --- a/submodules/TelegramUI/Components/HorizontalTabsComponent/Sources/HorizontalTabsComponent.swift
 +++ b/submodules/TelegramUI/Components/HorizontalTabsComponent/Sources/HorizontalTabsComponent.swift
 @@ -308,6 +308,7 @@ public final class HorizontalTabsComponent: Component {
@@ -5570,6 +6009,15 @@ index befddbbdbf1957f946305c8bd6a49875b13ade25..cf1fcca0f8b80f067961962b214aedf8
          return true
      }
      
+@@ -815,7 +821,7 @@ public final class HorizontalTabsComponent: Component {
+             if !component.liftWhileSwitching || layoutData.isSelectionHidden {
+                 isLifted = false
+             }
+-            if #available(iOS 26.0, *) {
++            if #available(iOS 26.0, *), usesSystemGlass {
+             } else {
+                 isLifted = false
+             }
 @@ -924,7 +930,8 @@ public final class HorizontalTabsComponent: Component {
                          tab: tab,
                          isSelected: false,
@@ -5627,6 +6075,58 @@ index befddbbdbf1957f946305c8bd6a49875b13ade25..cf1fcca0f8b80f067961962b214aedf8
              let badgeSpacing: CGFloat = 5.0
              
              var size = CGSize(width: sideInset, height: availableSize.height)
+diff --git a/submodules/TelegramUI/Components/LensTransition/Sources/LensTransitionContainer.swift b/submodules/TelegramUI/Components/LensTransition/Sources/LensTransitionContainer.swift
+index a60b03c8badce1f0934413d5253551b8ea5219f8..4ff51bbbd10c5e913647a72774bcb884db52f036 100644
+--- a/submodules/TelegramUI/Components/LensTransition/Sources/LensTransitionContainer.swift
++++ b/submodules/TelegramUI/Components/LensTransition/Sources/LensTransitionContainer.swift
+@@ -42,7 +42,7 @@ public final class LensTransitionContainer: UIView {
+     private var closingLift: (() -> Void)?
+ 
+     public static var isMorphSupported: Bool {
+-        if #available(iOS 26.0, *) {
++        if #available(iOS 26.0, *), usesSystemGlass {
+             return LiquidMorphTransition.isSupported
+         }
+         return false
+diff --git a/submodules/TelegramUI/Components/LiquidGlassShapes/Sources/LiquidGlassShapesLayer.swift b/submodules/TelegramUI/Components/LiquidGlassShapes/Sources/LiquidGlassShapesLayer.swift
+index 77af567c931bff8d70a872e7c25508219c7c48cd..01d67e80f23ad9f3081523104b6ccb050a345670 100644
+--- a/submodules/TelegramUI/Components/LiquidGlassShapes/Sources/LiquidGlassShapesLayer.swift
++++ b/submodules/TelegramUI/Components/LiquidGlassShapes/Sources/LiquidGlassShapesLayer.swift
+@@ -231,7 +231,7 @@ public final class LiquidGlassShapesLayer: SimpleLayer, MetalEngineSubject {
+         let bounds = CGRect(origin: CGPoint(), size: self.bounds.size)
+ 
+         var wantsGlass = false
+-        if #available(iOS 26.0, *) {
++        if #available(iOS 26.0, *), usesSystemGlass {
+             wantsGlass = !self.isFlat
+         }
+         if wantsGlass {
+diff --git a/submodules/TelegramUI/Components/LiquidLens/Sources/LiquidLensView.swift b/submodules/TelegramUI/Components/LiquidLens/Sources/LiquidLensView.swift
+index 83e77f03f0b4d67bffba8616272d4a408fe1af63..61cbd78434fd9db9fece6bbcf5a5ce7bc2b623b2 100644
+--- a/submodules/TelegramUI/Components/LiquidLens/Sources/LiquidLensView.swift
++++ b/submodules/TelegramUI/Components/LiquidLens/Sources/LiquidLensView.swift
+@@ -294,7 +294,7 @@ public final class LiquidLensView: UIView {
+         }
+         self.containerView.isUserInteractionEnabled = false
+         
+-        if #available(iOS 26.0, *) {
++        if #available(iOS 26.0, *), usesSystemGlass {
+             if let viewClass = NSClassFromString("_UILiquidLensView") as AnyObject as? NSObjectProtocol {
+                 let allocSelector = NSSelectorFromString("alloc")
+                 let initSelector = NSSelectorFromString("initWithRestingBackground:")
+diff --git a/submodules/TelegramUI/Components/ListActionItemComponent/Sources/ListActionItemComponent.swift b/submodules/TelegramUI/Components/ListActionItemComponent/Sources/ListActionItemComponent.swift
+index 0787e7768bf8ac06768aefe51719c13aeeb5bf8e..211c5de0a9377ff72c0b21cbd87e875c5f1dae5f 100644
+--- a/submodules/TelegramUI/Components/ListActionItemComponent/Sources/ListActionItemComponent.swift
++++ b/submodules/TelegramUI/Components/ListActionItemComponent/Sources/ListActionItemComponent.swift
+@@ -1074,7 +1074,7 @@ public final class ListActionItemComponent: Component {
+                         
+                         if let image = lockView.image {
+                             let originX: CGFloat
+-                            if #available(iOS 26.0, *) {
++                            if #available(iOS 26.0, *), usesSystemGlass {
+                                 originX = switchFrame.minX + 14.0 - UIScreenPixel
+                             } else {
+                                 originX = switchFrame.minX + 8.0 + UIScreenPixel
 diff --git a/submodules/TelegramUI/Components/MediaEditorScreen/BUILD b/submodules/TelegramUI/Components/MediaEditorScreen/BUILD
 index e5dcef4d65626e219f79d180ab6d84b86af9c9c1..4d849cb5a0e02bc6e9fe46a6a6a867fd59c827fa 100644
 --- a/submodules/TelegramUI/Components/MediaEditorScreen/BUILD
@@ -6920,6 +7420,32 @@ index beaf876b200dc9cf25f4b31e76761184bbfd8c9b..eb3f99ff62c517dd040e6bdb80b3e768
      }
  
      /// The header's and the photo's taps: the avatar (stories, the photo, the gallery), its menu, the expanded photo's
+diff --git a/submodules/TelegramUI/Components/PeerInfo/ProfileScreen/Sources/ProfileBotRowContents.swift b/submodules/TelegramUI/Components/PeerInfo/ProfileScreen/Sources/ProfileBotRowContents.swift
+index ccd535ec4d709b1e75f9a31d876e891de81119d2..f64876c09f89aeb3762626784d91652c2e1af56d 100644
+--- a/submodules/TelegramUI/Components/PeerInfo/ProfileScreen/Sources/ProfileBotRowContents.swift
++++ b/submodules/TelegramUI/Components/PeerInfo/ProfileScreen/Sources/ProfileBotRowContents.swift
+@@ -41,7 +41,7 @@ final class ProfileSwitchRowContent: ProfileInfoRowCustomContent {
+ 
+     private let iconView = UIImageView()
+     private let titleLabel = ProfileTintText()
+-    private let switchView = UISwitch()
++    private let switchView = makeSwitchView()
+     private let lockView = UIImageView()
+     private var didLayOut = false
+ 
+diff --git a/submodules/TelegramUI/Components/PeerInfo/ProfileScreen/Sources/ProfileHeaderPillView.swift b/submodules/TelegramUI/Components/PeerInfo/ProfileScreen/Sources/ProfileHeaderPillView.swift
+index 995971ad0179e3d56504cec93822d65e0709c153..e8225569a8b0444c37e523ad213f997e38f779d8 100644
+--- a/submodules/TelegramUI/Components/PeerInfo/ProfileScreen/Sources/ProfileHeaderPillView.swift
++++ b/submodules/TelegramUI/Components/PeerInfo/ProfileScreen/Sources/ProfileHeaderPillView.swift
+@@ -218,7 +218,7 @@ final class ProfileHeaderPillView: UIView {
+ 
+     /// The press: on glass, the interactive glass's own from iOS 26; a fill, and glass before iOS 26, dims.
+     private var dimsOnPress: Bool {
+-        if self.glassStyle != nil, #available(iOS 26.0, *) {
++        if self.glassStyle != nil, #available(iOS 26.0, *), usesSystemGlass {
+             return false
+         }
+         return true
 diff --git a/submodules/TelegramUI/Components/PeerInfo/ProfileScreen/Sources/ProfileHeaderView.swift b/submodules/TelegramUI/Components/PeerInfo/ProfileScreen/Sources/ProfileHeaderView.swift
 index 9981ee45e1680423c98f479e334c0ead3f3772ac..40dbf0026cc9acda3d6f39aed9c028c95c8463e9 100644
 --- a/submodules/TelegramUI/Components/PeerInfo/ProfileScreen/Sources/ProfileHeaderView.swift
@@ -7192,6 +7718,63 @@ index 7fc6ee30b4cb857332749f0e7efd7f5e1f4af472..33ddb2012267020296b70d018fad2340
                  parts.append(formatPhoneNumber(context: context, number: phone))
              }
              if let username = user.addressName, !username.isEmpty {
+diff --git a/submodules/TelegramUI/Components/QrStudioScreen/Sources/QrStudioGlassButtonView.swift b/submodules/TelegramUI/Components/QrStudioScreen/Sources/QrStudioGlassButtonView.swift
+index c8d994ec0807826d9cbcf43f96985f74b9f8cc7a..ce967224241a1e99f1e89e171f0ad12cb24fbbb4 100644
+--- a/submodules/TelegramUI/Components/QrStudioScreen/Sources/QrStudioGlassButtonView.swift
++++ b/submodules/TelegramUI/Components/QrStudioScreen/Sources/QrStudioGlassButtonView.swift
+@@ -6,7 +6,7 @@ import GlassBackgroundComponent
+ 
+ enum QrStudioGlass {
+     static func tint(_ backdrop: QrStudioBackdrop) -> GlassBackgroundView.TintColor {
+-        if #available(iOS 27.0, *) {
++        if #available(iOS 27.0, *), usesSystemGlass {
+         } else {
+             return GlassBackgroundView.TintColor(kind: .custom(style: .clear, color: .clear))
+         }
+diff --git a/submodules/TelegramUI/Components/SegmentControlComponent/Sources/SegmentControlComponent.swift b/submodules/TelegramUI/Components/SegmentControlComponent/Sources/SegmentControlComponent.swift
+index 3bf717ce81b453ebca56fc1aba2af272ad2e30a6..9fe2aa3776e662195e503ac613bebefe2a00f4cd 100644
+--- a/submodules/TelegramUI/Components/SegmentControlComponent/Sources/SegmentControlComponent.swift
++++ b/submodules/TelegramUI/Components/SegmentControlComponent/Sources/SegmentControlComponent.swift
+@@ -180,7 +180,7 @@ public final class SegmentControlComponent: Component {
+             self.component = component
+             
+             var controlSize = CGSize()
+-            if #available(iOS 26.0, *) {
++            if #available(iOS 26.0, *), usesSystemGlass {
+                 let segmentedView: SegmentedControlView
+                 if let current = self.nativeSegmentedView {
+                     segmentedView = current
+diff --git a/submodules/TelegramUI/Components/Settings/WallpaperGalleryScreen/Sources/WallpaperOptionButtonNode.swift b/submodules/TelegramUI/Components/Settings/WallpaperGalleryScreen/Sources/WallpaperOptionButtonNode.swift
+index 9d235e2095ec2f1d398e99b5a1dd84a6a0cddd5e..614faf5ca01a2d9b55fdc4f637227c159383f4c6 100644
+--- a/submodules/TelegramUI/Components/Settings/WallpaperGalleryScreen/Sources/WallpaperOptionButtonNode.swift
++++ b/submodules/TelegramUI/Components/Settings/WallpaperGalleryScreen/Sources/WallpaperOptionButtonNode.swift
+@@ -42,7 +42,7 @@ public enum WallpaperControlsGlass {
+     /// The dimming the dark glass carries before iOS 27, so that white content stays readable over a light wallpaper
+     /// (what the stock dark `.clear` glass uses). iOS 27's glass takes no tint.
+     public static var dimColor: UIColor {
+-        if #available(iOS 27.0, *) {
++        if #available(iOS 27.0, *), usesSystemGlass {
+             return .clear
+         } else {
+             return UIColor(white: 0.0, alpha: 0.28)
+@@ -51,7 +51,7 @@ public enum WallpaperControlsGlass {
+ 
+     public static func tint(isDark: Bool) -> GlassBackgroundView.TintColor {
+         let color: UIColor = isDark ? WallpaperControlsGlass.dimColor : .clear
+-        if #available(iOS 27.0, *) {
++        if #available(iOS 27.0, *), usesSystemGlass {
+             return GlassBackgroundView.TintColor(kind: .custom(style: .default, color: color))
+         } else {
+             return GlassBackgroundView.TintColor(kind: .custom(style: .clear, color: color))
+@@ -59,7 +59,7 @@ public enum WallpaperControlsGlass {
+     }
+ 
+     public static var isClear: Bool {
+-        if #available(iOS 27.0, *) {
++        if #available(iOS 27.0, *), usesSystemGlass {
+             return false
+         } else {
+             return true
 diff --git a/submodules/TelegramUI/Components/ShareExtensionContext/Sources/ShareExtensionContext.swift b/submodules/TelegramUI/Components/ShareExtensionContext/Sources/ShareExtensionContext.swift
 index 3475001afd964793b33d37d5d277d3f8db8377de..7f5fbaf497c7f159cefd18622136393ee00c1451 100644
 --- a/submodules/TelegramUI/Components/ShareExtensionContext/Sources/ShareExtensionContext.swift
@@ -7205,6 +7788,19 @@ index 3475001afd964793b33d37d5d277d3f8db8377de..7f5fbaf497c7f159cefd18622136393e
                                  return preparedShareItems(postbox: account.stateManager.postbox, network: account.stateManager.network, to: peerIds[0], dataItems: rawSignals)
                                  |> map(Optional.init)
                                  |> `catch` { error -> Signal<PreparedShareItems?, ShareControllerError> in
+diff --git a/submodules/TelegramUI/Components/SliderComponent/Sources/SliderComponent.swift b/submodules/TelegramUI/Components/SliderComponent/Sources/SliderComponent.swift
+index dbf6bc2736c89c91f97e6424522bb7ca509a9ade..1ab0f17a38a0b83c1c048a8bcaa9182495b57217 100644
+--- a/submodules/TelegramUI/Components/SliderComponent/Sources/SliderComponent.swift
++++ b/submodules/TelegramUI/Components/SliderComponent/Sources/SliderComponent.swift
+@@ -295,7 +295,7 @@ public final class SliderComponent: Component {
+             
+             let size = CGSize(width: availableSize.width, height: 44.0)
+             
+-            if #available(iOS 26.0, *), component.useNative {
++            if #available(iOS 26.0, *), usesSystemGlass, component.useNative {
+                 if let sliderView = self.sliderView {
+                     self.sliderView = nil
+                     sliderView.removeFromSuperview()
 diff --git a/submodules/TelegramUI/Components/StorageUsageScreen/BUILD b/submodules/TelegramUI/Components/StorageUsageScreen/BUILD
 index 9ea321a379440562b83a3f1dfce7e974a25766f6..98483255c64b0eb3f974eda0a9f3fe03ab05f6af 100644
 --- a/submodules/TelegramUI/Components/StorageUsageScreen/BUILD
@@ -7833,6 +8429,19 @@ index 85259ebb70a3835b0d09ca74cb9349712ad285c4..0ccfcb122ba34d5f807224aa556e7886
          self.validLayout = (size, bottomInset)
          
          transition.updateFrame(view: self.blurredView, frame: CGRect(origin: CGPoint(), size: size))
+diff --git a/submodules/TelegramUI/Components/SwitchComponent/Sources/SwitchComponent.swift b/submodules/TelegramUI/Components/SwitchComponent/Sources/SwitchComponent.swift
+index 8858bdaecd33494637fa53f3b6764ae43b2c8b12..1fa1958ca720311543522c4489f354157c0a8599 100644
+--- a/submodules/TelegramUI/Components/SwitchComponent/Sources/SwitchComponent.swift
++++ b/submodules/TelegramUI/Components/SwitchComponent/Sources/SwitchComponent.swift
+@@ -38,7 +38,7 @@ public final class SwitchComponent: Component {
+         private var component: SwitchComponent?
+         
+         override init(frame: CGRect) {
+-            self.switchView = UISwitch()
++            self.switchView = makeSwitchView()
+             
+             super.init(frame: frame)
+             
 diff --git a/submodules/TelegramUI/Components/TabBarComponent/BUILD b/submodules/TelegramUI/Components/TabBarComponent/BUILD
 index a6655efb0baf0ae0ab0c5025531d25d8b1ea8e9f..052ac82c45c5082b21f20bca9a2acec38ebb1c02 100644
 --- a/submodules/TelegramUI/Components/TabBarComponent/BUILD
@@ -9321,9 +9930,27 @@ index 325213867a80ddb366ea4c053f55b8eb90ca4096..085c949647a67b933484c4d3ece39616
                  if GalleryController.maybeExpandPIP(context: params.context, messageId: params.message.id) {
                      return true
 diff --git a/submodules/TelegramUI/Sources/SharedAccountContext.swift b/submodules/TelegramUI/Sources/SharedAccountContext.swift
-index 6182073cca8334142f9da00c7d9ca1e54567820e..39e29dfda84e976f2818ea4397549368f78edf1a 100644
+index 6182073cca8334142f9da00c7d9ca1e54567820e..53bbee069171c9b6fe85aba9f84c9dc7f31fd62c 100644
 --- a/submodules/TelegramUI/Sources/SharedAccountContext.swift
 +++ b/submodules/TelegramUI/Sources/SharedAccountContext.swift
+@@ -603,7 +603,7 @@ public final class SharedAccountContextImpl: SharedAccountContext {
+         let immediateExperimentalUISettingsValue = self.immediateExperimentalUISettingsValue
+         let _ = immediateExperimentalUISettingsValue.swap(initialPresentationDataAndSettings.experimentalUISettings)
+         
+-        GlassBackgroundView.useCustomGlassImpl = immediateExperimentalUISettingsValue.with({ $0.fakeGlass })
++        GlassBackgroundView.useCustomGlassImpl = !usesSystemGlass || immediateExperimentalUISettingsValue.with({ $0.fakeGlass })
+         ManagedAudioSessionImpl.respectsSystemRecordingInput = immediateExperimentalUISettingsValue.with({ $0.respectSystemMicrophone })
+         MediaEditorVideoExport.forceLegacyStoryWriter = immediateExperimentalUISettingsValue.with({ $0.storyLegacyVideoWriter })
+         MediaEditorVideoExport.forceLegacyChatWriter = immediateExperimentalUISettingsValue.with({ $0.chatLegacyVideoWriter })
+@@ -614,7 +614,7 @@ public final class SharedAccountContextImpl: SharedAccountContext {
+                 let _ = immediateExperimentalUISettingsValue.swap(settings)
+                 
+                 flatBuffers_checkedGet = settings.checkSerializedData
+-                GlassBackgroundView.useCustomGlassImpl = settings.fakeGlass
++                GlassBackgroundView.useCustomGlassImpl = !usesSystemGlass || settings.fakeGlass
+                 ManagedAudioSessionImpl.respectsSystemRecordingInput = settings.respectSystemMicrophone
+                 MediaEditorVideoExport.forceLegacyStoryWriter = settings.storyLegacyVideoWriter
+                 MediaEditorVideoExport.forceLegacyChatWriter = settings.chatLegacyVideoWriter
 @@ -2810,6 +2810,10 @@ public final class SharedAccountContextImpl: SharedAccountContext {
          return self.makeStandaloneChatMessageItem(context: context, messages: messages, theme: theme, strings: strings, wallpaper: wallpaper, fontSize: fontSize, chatBubbleCorners: chatBubbleCorners, dateTimeFormat: dateTimeFormat, nameOrder: nameOrder, forcedResourceStatus: forcedResourceStatus, tapMessage: tapMessage, clickThroughMessage: clickThroughMessage, backgroundNode: backgroundNode, availableReactions: availableReactions, accountPeer: accountPeer, isCentered: isCentered, isPreview: isPreview, isStandalone: isStandalone, rank: rank, rankRole: rankRole, isGiftMessageComposerPreview: isGiftMessageComposerPreview, activateGiftMessageInput: activateGiftMessageInput, feedActions: nil, requestUpdate: requestUpdate)
      }

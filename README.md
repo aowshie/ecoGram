@@ -38,6 +38,7 @@ ecoGram
 
 ### <img src="Branding/Readme/ecogram.svg" width="20" height="20"> Appearance
 
+- Liquid Glass: turn it off on iOS 26 and later, for the look ecoGram has on iOS 18
 - Profile: Dynamic Island animation on any iPhone, hidden profile suggestions
 - <img src="Branding/Readme/swiftgram.png" width="14" height="14"> Profile details: profile ID, data center, registration and creation dates, phone hidden in Settings, account color saturation with a live preview
 - <img src="Branding/Readme/swiftgram.png" width="14" height="14"> Tabs: hide the tab bar, Contacts and Calls tabs, tab names, search button, wide tab bar

@@ -6,6 +6,9 @@ public struct EcoSettingsStrings {
         case restartRequired
         case restartNow
         case mediaHeader
+        case appearance
+        case disableLiquidGlass
+        case disableLiquidGlassFooter
         case profile
         case experiments
         case tabs
@@ -121,6 +124,9 @@ public struct EcoSettingsStrings {
     private static let table: [Key: (en: String, ru: String, ja: String)] = [
         .interfaceHeader: ("INTERFACE", "ИНТЕРФЕЙС", "インターフェース"),
         .mediaHeader: ("MEDIA AND CALLS", "МЕДИА И ЗВОНКИ", "メディアと通話"),
+        .appearance: ("Appearance", "Оформление", "外観"),
+        .disableLiquidGlass: ("Disable Liquid Glass", "Отключить Liquid Glass", "Liquid Glassを無効化"),
+        .disableLiquidGlassFooter: ("Panels, buttons, menus and switches look as they do on iOS 18. The keyboard and system windows keep the iOS look.", "Панели, кнопки, меню и переключатели выглядят как на iOS 18. Клавиатура и системные окна остаются в стиле iOS.", "パネル、ボタン、メニュー、スイッチがiOS 18と同じ見た目になります。キーボードとシステム画面はiOSの外観のままです。"),
         .profile: ("Profile", "Профиль", "プロフィール"),
         .experiments: ("Experiments", "Эксперименты", "実験的機能"),
         .tabs: ("Tabs", "Вкладки", "タブ"),
